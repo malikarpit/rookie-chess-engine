@@ -1,0 +1,18 @@
+{
+  "name": "ChessBot",
+  "author": "DeepMind Pair",
+  "version": "1.0.0-tournament",
+  "protocol": "UCI",
+  "target": "Lichess Tournament Candidate",
+  "commit": "b270a8d",
+  "features": [
+    "Bitboard 64-bit board representation",
+    "Magic bitboard attacks for sliding pieces",
+    "Transposition Table with packed 16-byte TTEntry and Zobrist hashing",
+    "Quiescence search with stand-pat, MVV-LVA ordering, and delta pruning",
+    "Move ordering: TT move, promotions, MVV-LVA captures, killer moves, history heuristic",
+    "Tapered 9-feature heuristic evaluation with game-phase interpolation",
+    "Adaptive time management with movestogo budgeting and safety reserves",
+    "Streaming UCI search diagnostics with PV extraction and NPS reporting"
+  ]
+}

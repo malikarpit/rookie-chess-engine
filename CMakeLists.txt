@@ -58,3 +58,11 @@ target_include_directories(chess_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
 include(GoogleTest)
 gtest_discover_tests(chess_tests)
+
+# ── Lichess Adapter Integration Tests (docs/17 Phase 14) ──────────────────────
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND)
+    add_test(NAME lichess_adapter_integration
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/test_lichess_adapter.py
+    )
+endif()
