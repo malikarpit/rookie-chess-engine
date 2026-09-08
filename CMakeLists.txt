@@ -1,0 +1,39 @@
+cmake_minimum_required(VERSION 3.20)
+project(ChessBot LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+# Compiler warnings
+add_compile_options(-Wall -Wextra -Wpedantic -Werror=return-type)
+
+# ── Engine library ───────────────────────────────────────────────────────────
+add_library(chess_engine STATIC
+    src/board/position.cpp
+)
+target_include_directories(chess_engine PUBLIC ${CMAKE_SOURCE_DIR}/src)
+
+# ── GoogleTest ──────────────────────────────────────────────────────────────────
+include(FetchContent)
+FetchContent_Declare(
+    googletest
+    URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip
+)
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(googletest)
+
+enable_testing()
+
+# ── Tests ───────────────────────────────────────────────────────────────────────
+add_executable(chess_tests
+    tests/test_types.cpp
+    tests/test_bitboard.cpp
+    tests/test_move.cpp
+    tests/test_position.cpp
+)
+target_link_libraries(chess_tests PRIVATE chess_engine GTest::gtest_main)
+target_include_directories(chess_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+
+include(GoogleTest)
+gtest_discover_tests(chess_tests)
