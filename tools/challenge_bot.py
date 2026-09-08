@@ -55,9 +55,9 @@ def main():
     try:
         with request.urlopen(req, timeout=10) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-            challenge = data.get("challenge", {})
-            cid = challenge.get("id")
-            curl = challenge.get("url")
+            challenge = data.get("challenge", data)
+            cid = challenge.get("id") or data.get("id")
+            curl = challenge.get("url") or data.get("url")
             print("=" * 60)
             print(f"Challenge sent successfully to @{args.opponent}!")
             print(f"Challenge ID: {cid}")
