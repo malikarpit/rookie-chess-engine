@@ -487,3 +487,123 @@ TEST(MakeUnmakeStress, AllLegalMovesKiwipete) {
         EXPECT_EQ(pos.zobrist_key(), key_before);
     }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Phase 5 exit criteria: "Thousands of randomized make/unmake tests restore
+// exact state." This test recursively makes every legal move from 6 diverse
+// positions to depth 3, verifying FEN + Zobrist + consistency at EVERY node.
+// ─────────────────────────────────────────────────────────────────────────────
+
+namespace {
+    int verify_make_unmake_recursive(Position& pos, int depth) {
+        if (depth == 0) return 1;
+
+        std::string fen_before = pos.to_fen();
+        uint64_t key_before = pos.zobrist_key();
+        int count = 0;
+
+        MoveList moves;
+        generate_legal_moves(pos, moves);
+
+        for (auto m : moves) {
+            pos.make_move(m);
+
+            // Verify consistency after make
+            EXPECT_TRUE(pos.is_consistent())
+                << "Inconsistent after make from " << fen_before;
+            EXPECT_EQ(pos.zobrist_key(), pos.recompute_zobrist())
+                << "Zobrist mismatch after make from " << fen_before;
+
+            count += verify_make_unmake_recursive(pos, depth - 1);
+
+            pos.unmake_move(m);
+
+            // Verify exact restoration after unmake
+            EXPECT_EQ(pos.to_fen(), fen_before)
+                << "FEN not restored after unmake";
+            EXPECT_EQ(pos.zobrist_key(), key_before)
+                << "Zobrist not restored after unmake";
+        }
+        return count;
+    }
+}
+
+TEST(MakeUnmakeStress, DeepRecursiveVerification) {
+    // 6 diverse positions covering all move types
+    const char* fens[] = {
+        // Start position (quiet moves, double pushes)
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        // Kiwipete (captures, castling, all piece types)
+        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+        // Position 3 (endgame, promotions possible)
+        "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+        // Position 4 (promotion captures, castling)
+        "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
+        // Position 5 (promotions in d-file)
+        "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
+        // EP position (en passant captures)
+        "rnbqkbnr/ppppp1pp/8/4Pp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3",
+    };
+
+    int total_nodes = 0;
+    for (const char* fen : fens) {
+        Position pos;
+        pos.set_fen(fen);
+        total_nodes += verify_make_unmake_recursive(pos, 3);
+    }
+
+    // Expect thousands of nodes verified
+    EXPECT_GT(total_nodes, 5000)
+        << "Not enough nodes tested: " << total_nodes;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Phase 6 exit criteria: "Known FEN positions load correctly and round-trip
+// where expected." Explicit FEN round-trip for all standard perft positions.
+// ─────────────────────────────────────────────────────────────────────────────
+
+TEST(FENRoundTrip, AllPerftPositions) {
+    const char* fens[] = {
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+        "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+        "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
+        "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
+        "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/3P1N1P/PPP1NPP1/R2Q1RK1 w - - 0 10",
+    };
+
+    for (const char* fen : fens) {
+        Position pos;
+        EXPECT_TRUE(pos.set_fen(fen)) << "Failed to parse: " << fen;
+        EXPECT_EQ(pos.to_fen(), std::string(fen))
+            << "FEN round-trip failed for: " << fen;
+        EXPECT_TRUE(pos.is_consistent())
+            << "Inconsistent after loading: " << fen;
+        EXPECT_EQ(pos.zobrist_key(), pos.recompute_zobrist())
+            << "Zobrist mismatch for: " << fen;
+    }
+}
+
+TEST(FENRoundTrip, AfterMakeMoveStillRoundTrips) {
+    // Load a position, make a move, verify the resulting FEN round-trips
+    Position pos;
+    pos.set_startpos();
+
+    MoveList moves;
+    generate_legal_moves(pos, moves);
+
+    for (auto m : moves) {
+        pos.make_move(m);
+        std::string fen_after = pos.to_fen();
+
+        // Load the generated FEN into a fresh position and compare
+        Position pos2;
+        EXPECT_TRUE(pos2.set_fen(fen_after));
+        EXPECT_EQ(pos2.to_fen(), fen_after)
+            << "FEN round-trip failed after make_move";
+        EXPECT_EQ(pos2.zobrist_key(), pos.zobrist_key())
+            << "Zobrist mismatch between make_move and set_fen";
+
+        pos.unmake_move(m);
+    }
+}
