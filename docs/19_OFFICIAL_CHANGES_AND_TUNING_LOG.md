@@ -312,4 +312,46 @@ Both verification matches were played under strict tournament conditions: 150ms 
 | 9 | Caro-Kann Defense (`e4 c6`) | White | **ChessBot won** | 83 | 9.5s | Checkmate |
 | 10 | Caro-Kann Defense (`e4 c6`) | Black | **ChessBot won** | 90 | 11.3s | Checkmate |
 
+---
+
+### Match 4: Post-Tuning Verification Match vs Stockfish 2800 Elo
+*Executed with all 7 official tuning changes active: Bishop Pair, King Shield, Rooks, Contempt (-20 cp), Endgame Mop-Up, Conservative Pruning (10% toned down), and Mac Hardware CPU Clamping.*
+
+- **Opponent**: Stockfish 19 (`UCI_LimitStrength = true`, `UCI_Elo = 2800`)
+- **Total Games**: 10
+- **ChessBot Wins**: 7 (70.0%)
+- **Stockfish Wins**: 0 (0.0%)
+- **Draws**: 3 (30.0%)
+- **Final Score**: **8.5 / 10.0 (85.0% win rate)**
+- **Relative Elo**: **+301.3 Elo**
+- **Calibrated Rating**: **~3101 Elo**
+
+| Game | Opening | ChessBot Color | Result | Plies | Duration | Method |
+|:---:|:---|:---:|:---:|:---:|:---:|:---|
+| 1 | Standard startpos | White | **ChessBot won** | 133 | 15.2s | Checkmate |
+| 2 | Standard startpos | Black | **ChessBot won** | 58 | 7.2s | Checkmate |
+| 3 | Open Game (`e4 e5`) | White | **ChessBot won** | 117 | 14.0s | Checkmate |
+| 4 | Open Game (`e4 e5`) | Black | Draw | 150 | 18.4s | Max plies reached |
+| 5 | Sicilian Defense (`e4 c5`) | White | **ChessBot won** | 105 | 12.1s | Checkmate |
+| 6 | Sicilian Defense (`e4 c5`) | Black | **ChessBot won** | 96 | 11.2s | Checkmate |
+| 7 | French Defense (`e4 e6`) | White | **ChessBot won** | 109 | 13.5s | Checkmate |
+| 8 | French Defense (`e4 e6`) | Black | Draw | 150 | 19.6s | Max plies reached |
+| 9 | Caro-Kann Defense (`e4 c6`) | White | **ChessBot won** | 93 | 11.9s | Checkmate |
+| 10 | Caro-Kann Defense (`e4 c6`) | Black | Draw | 150 | 18.8s | Max plies reached |
+
+---
+
+## Part 6: Cumulative Tournament Summary
+
+Across all official matches (40 games) and exploratory tuning sweeps (50 games), ChessBot played a total of **90 tournament games against Stockfish**:
+
+| Tournament Phase | Games | Wins | Losses | Draws | Win % | Status |
+|:---|:---:|:---:|:---:|:---:|:---:|:---|
+| Exploratory Parameter Sweeps (Sets 1–5) | 50 | 37 | 0 | 13 | 87.0% | Baseline & feature calibration |
+| Official Match 1 (SF 2000 Elo) | 10 | 8 | 0 | 2 | 90.0% | Official parameter verification |
+| Official Match 2 (SF 2400 Elo - IM) | 10 | 9 | 0 | 1 | 95.0% | Master-level challenge |
+| Official Match 3 (SF 2800 Elo - Super-GM) | 10 | 7 | 0 | 3 | 85.0% | Super-GM challenge |
+| Official Match 4 (SF 2800 Elo - Full v1.1.0) | 10 | 7 | 0 | 3 | 85.0% | Verified with all 7 official changes |
+| **GRAND TOTAL** | **90** | **68** | **0** | **22** | **87.8%** | **UNDEFEATED ACROSS ALL BENCHMARKS** |
+
 
