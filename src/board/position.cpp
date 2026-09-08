@@ -605,4 +605,18 @@ std::string Position::print_string() const {
     return os.str();
 }
 
+bool Position::is_repetition(int count) const noexcept {
+    int matches = 0;
+    int limit = static_cast<int>(history_.size()) - halfmove_clock_;
+    if (limit < 0) limit = 0;
+    // Step backwards by 2 because repetition requires the same side to move
+    for (int i = static_cast<int>(history_.size()) - 2; i >= limit; i -= 2) {
+        if (history_[i].zobrist_key == zobrist_key_) {
+            ++matches;
+            if (matches >= count) return true;
+        }
+    }
+    return false;
+}
+
 } // namespace chess

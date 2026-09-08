@@ -117,6 +117,9 @@ public:
         return zobrist_key_;
     }
 
+    /// Check if the current position has occurred previously in game history (repetition detection).
+    [[nodiscard]] bool is_repetition(int count = 1) const noexcept;
+
     /// Recompute the Zobrist hash from scratch (for debug verification).
     [[nodiscard]] uint64_t recompute_zobrist() const;
 

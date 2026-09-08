@@ -45,8 +45,17 @@ For the full detailed engineering documentation with mathematical models and pha
   - `W_ROOK_SEMI_OPEN` = `{ 15, 15 }` (MG: 15 cp, EG: 15 cp)
   - `W_ROOK_7TH_RANK` = `{ 35, 45 }` (MG: 35 cp, EG: 45 cp)
 - **Rationale**: Rooks controlling open files and infiltrating the 7th rank ("pig on the 7th") attack opponent pawn chains from behind and trap the enemy king, providing crushing endgame conversion when paired with bishops.
-- **Candidate Values**:
   - Positional / Balanced: `OPEN={25, 20}, SEMI={12, 12}, 7TH={28, 38}`
+  - Hyper-Active Batteries: `OPEN={35, 30}, SEMI={18, 18}, 7TH={45, 60}`
+
+### 4. Win-Nudging Contempt & Anti-Draw Bias (`CONTEMPT_DRAW_SCORE`)
+- **Previous Value**: `SCORE_DRAW = 0`
+- **Official Value**: `CONTEMPT_DRAW_SCORE = -20` (-20 cp penalty for accepting repetition/50-move draws)
+- **Rationale**: Prevents premature draws by nudging the bot to keep pieces on the board in equal positions; draws are only accepted if all alternate moves lead to worse positions (< -20 cp).
+- **Candidate Values**:
+  - Conservative: `-10 cp`
+  - Official: `-20 cp`
+  - Aggressive: `-35 cp`
 ### Official Benchmark Tournament Records
 
 | Match | Opponent | Games | Score (W-L-D) | Win % | Rel. Elo | Est. Absolute Elo | Match Character |

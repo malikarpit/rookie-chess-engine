@@ -133,6 +133,16 @@ void clear_tt() {
     s_global_tt.clear();
 }
 
+// ── Win-Nudging Contempt & Anti-Draw Factor (Official Step 1) ────────────────
+// Why: Nudges the bot to play for a win. A repetition/50-move draw is scored
+// as -20 centipawns rather than 0. The engine will only take a draw if all
+// other alternative moves lead to a worse position (i.e. < -20 cp).
+// Candidate options:
+//   - Conservative:  -10 cp
+//   - Official:      -20 cp
+//   - Aggressive:    -35 cp
+static constexpr Score CONTEMPT_DRAW_SCORE = -20;
+
 // ── Negamax alpha-beta ──────────────────────────────────────────────────────
 
 static Score negamax(Position& pos, int depth, Score alpha, Score beta,
@@ -140,6 +150,13 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
     ++state.nodes;
     state.check_time();
     if (state.stop) return SCORE_ZERO;
+
+    // ── Repetition & 50-Move Draw Detection with Win-Nudging Contempt ──
+    if (ply > 0) {
+        if (pos.is_repetition(1) || pos.halfmove_clock() >= 100) {
+            return CONTEMPT_DRAW_SCORE;
+        }
+    }
 
     // ── Transposition Table Probe (docs/10 §12, §22) ────────────────────────
     TTEntry tt_entry;

@@ -141,6 +141,22 @@ Based on 50 tournament games evaluated against official **Stockfish calibrated t
 
 ---
 
+### Official Change 4: Win-Nudging Contempt & Anti-Draw Evaluation (`CONTEMPT_DRAW_SCORE`)
+*Implemented to eliminate premature repetition draws and nudge the engine to play for a win.*
+
+- **Previous Behavior**: Repetition and 50-move draws were scored as a neutral `SCORE_DRAW = 0`.
+- **Official Value**: `CONTEMPT_DRAW_SCORE = -20` (-20 centipawns penalty for accepting a draw when alternatives exist).
+- **Why We Made This Change**:
+  - In equal or slightly favorable positions, the engine previously accepted 3-fold repetitions rather than continuing to press.
+  - By scoring draws at $-20\text{ cp}$, ChessBot actively rejects repetition draws if keeping pieces on the board yields a neutral or positive score.
+  - It will **only** choose the draw if all other candidate moves lead to a worse position ($< -20\text{ cp}$), fulfilling the exact mandate: *"nudge to win; if no way to win, then draw"*.
+- **Alternative Candidate Values**:
+  - *Conservative*: `-10 cp` (Subtle nudge, easily accepts draws under slight pressure).
+  - *Standard Official*: `-20 cp` (Balanced ambition, refuses draws in equal positions).
+  - *Aggressive*: `-35 cp` (Highly combative, will take minor positional concessions to avoid draws).
+
+---
+
 ## Part 4: Verification & Test Suite Compliance
 
 All 3 official parameter changes have been compiled and verified against the full engine test suite:
