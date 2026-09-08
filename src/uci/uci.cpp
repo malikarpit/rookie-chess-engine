@@ -6,6 +6,7 @@
 #include "board/movegen.hpp"
 #include "search/tt.hpp"
 
+#include <algorithm>
 #include <cctype>
 #include <vector>
 
@@ -113,6 +114,7 @@ void UCIEngine::handle_uci() {
     out_ << "id name ChessBot\n";
     out_ << "id author DeepMind Pair\n";
     out_ << "option name Hash type spin default 16 min 1 max 1024\n";
+    out_ << "option name Threads type spin default 1 min 1 max 2\n";
     out_ << "uciok\n";
     out_.flush();
 }
@@ -133,6 +135,9 @@ void UCIEngine::handle_setoption(std::istringstream& ss) {
     if (ss >> name_keyword >> opt_name >> val_keyword >> val) {
         if (opt_name == "Hash" && val >= 1 && val <= 1024) {
             set_tt_size_mb(static_cast<size_t>(val));
+        } else if (opt_name == "Threads") {
+            // Hardware thermal/CPU safety threshold: strictly clamp between 1 and 2
+            threads_ = std::clamp(val, 1, 2);
         }
     }
 }
@@ -253,6 +258,15 @@ void UCIEngine::handle_go(std::istringstream& ss) {
         out_ << "\n";
         out_.flush();
     };
+
+    // Instant forced move optimization: if only 1 legal move, play it immediately (0ms)
+    MoveList legals;
+    generate_legal_moves(pos_, legals);
+    if (legals.size() == 1) {
+        out_ << "bestmove " << move_to_uci(legals[0]) << "\n";
+        out_.flush();
+        return;
+    }
 
     SearchResult result = search(pos_, limits);
 

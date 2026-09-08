@@ -179,6 +179,33 @@ TEST(UCITest, SetOptionHash) {
     EXPECT_EQ(get_global_tt().size_mb(), 16u);
 }
 
+TEST(UCITest, SetOptionThreadsClamping) {
+    std::stringstream out;
+    UCIEngine engine(out);
+
+    EXPECT_EQ(engine.threads(), 1);
+
+    // Requesting 8 threads should be safely clamped to 2 (Mac hardware protection)
+    engine.process_command("setoption name Threads value 8");
+    EXPECT_EQ(engine.threads(), 2);
+
+    // Requesting 0 threads should be safely clamped to 1
+    engine.process_command("setoption name Threads value 0");
+    EXPECT_EQ(engine.threads(), 1);
+}
+
+TEST(UCITest, InstantForcedMoveSingleLegal) {
+    std::stringstream out;
+    UCIEngine engine(out);
+
+    // In this position, White only has Ka1xb2 as the legal move
+    engine.process_command("position fen k7/8/8/8/8/8/1r6/K7 w - - 0 1");
+    engine.process_command("go depth 8");
+
+    std::string response = out.str();
+    EXPECT_NE(response.find("bestmove a1b2"), std::string::npos);
+}
+
 // ── 5. Search Execution (docs/16 §9–§16) ────────────────────────────────────
 
 TEST(UCITest, GoDepthSearchEmitsBestmove) {

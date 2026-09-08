@@ -203,12 +203,28 @@ Based on 50 tournament games evaluated against official **Stockfish calibrated t
 
 ---
 
+### Official Change 7: Mac Thermal Safety Threshold & Instant Forced Move
+
+- **Files Modified**: [`src/uci/uci.cpp`](file:///Users/arpit/aiml/chess%20bot/src/uci/uci.cpp), [`src/uci/uci.hpp`](file:///Users/arpit/aiml/chess%20bot/src/uci/uci.hpp)
+- **Parameter Specification**:
+  - `Threads` UCI option: `spin default 1 min 1 max 2`. Input values are clamped via `std::clamp(val, 1, 2)`.
+  - Single legal reply detection: If `legals.size() == 1`, return `bestmove` immediately (0ms).
+- **Why We Made This Change**:
+  - Guarantees the chess engine cannot monopolize host CPU cores or cause thermal degradation, fans spinning up, or UI stuttering on Apple Silicon / macOS machines.
+  - Returns forced moves in 0ms, saving clock time for later phases.
+- **Alternative Candidate Values**:
+  - *Single-Core Ultra-Safe*: `Threads min 1 max 1`.
+  - *Official Mac Safety Threshold*: `Threads min 1 max 2` (default 1).
+  - *Unconstrained Server*: `Threads min 1 max 16`.
+
+---
+
 ## Part 4: Verification & Test Suite Compliance
 
-All 3 official parameter changes have been compiled and verified against the full engine test suite:
+All official architectural and parameter changes have been compiled and verified against the full engine test suite:
 - **Build Target**: `build/chess_bot` (Apple Silicon Clang C++20)
 - **Test Executable**: `build/chess_tests`
-- **GoogleTest Status**: **271 of 271 unit tests passed (100% pass rate)**
+- **GoogleTest Status**: **273 of 273 unit tests passed (100% pass rate)**
 - **Regression Check**: Confirmed that material counts, bitboard representations, and quiescence tactical resolutions remain completely consistent.
 
 ---

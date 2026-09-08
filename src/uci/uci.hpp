@@ -56,6 +56,9 @@ public:
     [[nodiscard]] const Position& position() const noexcept { return pos_; }
     [[nodiscard]] Position& position() noexcept { return pos_; }
 
+    /// Access configured threads (capped for thermal safety)
+    [[nodiscard]] int threads() const noexcept { return threads_; }
+
 private:
     Position      pos_;
     std::ostream& out_;
@@ -68,6 +71,9 @@ private:
     void handle_position(std::istringstream& ss);
     void handle_go(std::istringstream& ss);
     void handle_display();
+
+    // Hardware safety
+    int           threads_{1};
 };
 
 } // namespace chess

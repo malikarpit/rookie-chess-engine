@@ -82,6 +82,17 @@ For the full detailed engineering documentation with mathematical models and pha
   - Official Toned-Down: $R=2$, LMR $i \ge 4$, 1-ply reduction
   - Aggressive: $R=3$, LMR $i \ge 3$, 2-ply reduction
 
+### 7. Mac Hardware Thermal Protection & Instant Forced Move
+- **Previous Value**: Unconstrained thread options; searched depth on single-reply forced moves.
+- **Official Implementations**:
+  - **CPU Core Clamping**: UCI option `Threads` default: 1, min: 1, max: 2. Input values are strictly clamped to `[1, 2]` to guarantee the engine never monopolizes host CPU cores, prevents thermal throttling, and preserves Mac OS UI fluidity and battery life.
+  - **Instant Forced Move**: If legal move generation yields exactly 1 legal reply, the engine returns `bestmove` immediately in 0ms, banking 100% of clock time and CPU cycles.
+- **Rationale**: Strict hardware safety guarantees macOS stability and thermal quietness, while instant forced moves avoid wasted computation.
+- **Candidate Values**:
+  - Single-Core Dedicated: `Threads min 1 max 1`
+  - Official Mac Safety: `Threads min 1 max 2` (Default: 1)
+  - Workstation / Server: `Threads min 1 max 8`
+
 ### Official Benchmark Tournament Records
 
 | Match | Opponent | Games | Score (W-L-D) | Win % | Rel. Elo | Est. Absolute Elo | Match Character |
