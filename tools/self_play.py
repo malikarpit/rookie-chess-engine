@@ -42,11 +42,17 @@ class EngineProcess:
     def __init__(self, path: str, name: str = "Engine", elo_limit: int = 0, hash_mb: int = 64):
         self.path = path
         self.name = name
+        self.elo_limit = elo_limit
+        self.hash_mb = hash_mb
+        self.proc = None
+        self._start()
+
+    def _start(self):
         self.proc = subprocess.Popen(
-            [path],
+            [self.path],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
             text=True,
             bufsize=1
         )
@@ -54,32 +60,51 @@ class EngineProcess:
         while True:
             raw = self.proc.stdout.readline()
             if not raw:
-                raise RuntimeError(f"Engine {name} ({path}) terminated during UCI handshake")
+                raise RuntimeError(f"Engine {self.name} ({self.path}) terminated during UCI handshake")
             if raw.strip() == "uciok":
                 break
 
         # Set hash table size if supported
-        if hash_mb > 0:
-            self.send(f"setoption name Hash value {hash_mb}")
+        if self.hash_mb > 0:
+            self.send(f"setoption name Hash value {self.hash_mb}")
 
         # Configure Stockfish Elo limiting if requested
-        if elo_limit > 0 and "stockfish" in path.lower():
+        if self.elo_limit > 0 and "stockfish" in self.path.lower():
             self.send("setoption name UCI_LimitStrength value true")
-            self.send(f"setoption name UCI_Elo value {elo_limit}")
+            self.send(f"setoption name UCI_Elo value {self.elo_limit}")
 
+        self.sync_ready()
+
+    def is_alive(self) -> bool:
+        return self.proc is not None and self.proc.poll() is None
+
+    def restart(self):
+        self.stop()
+        self._start()
+
+    def send(self, cmd: str):
+        if not self.is_alive():
+            self._start()
+        try:
+            self.proc.stdin.write(cmd + "\n")
+            self.proc.stdin.flush()
+        except (BrokenPipeError, OSError):
+            self._start()
+            self.proc.stdin.write(cmd + "\n")
+            self.proc.stdin.flush()
+
+    def sync_ready(self):
         self.send("isready")
         while True:
             raw = self.proc.stdout.readline()
             if not raw:
-                raise RuntimeError(f"Engine {name} ({path}) terminated while waiting for readyok")
+                break
             if raw.strip() == "readyok":
                 break
 
-    def send(self, cmd: str):
-        self.proc.stdin.write(cmd + "\n")
-        self.proc.stdin.flush()
-
     def get_move(self, moves_str: str, time_ms: int = 0, depth: int = 0) -> str:
+        if not self.is_alive():
+            self._start()
         if moves_str:
             self.send(f"position startpos moves {moves_str}")
         else:
@@ -94,7 +119,10 @@ class EngineProcess:
 
         bestmove = ""
         while True:
-            line = self.proc.stdout.readline().strip()
+            raw = self.proc.stdout.readline()
+            if not raw:
+                break
+            line = raw.strip()
             if line.startswith("bestmove "):
                 tokens = line.split()
                 if len(tokens) >= 2:
@@ -104,10 +132,18 @@ class EngineProcess:
 
     def stop(self):
         try:
-            self.send("quit")
-            self.proc.wait(timeout=1.0)
+            if self.is_alive():
+                self.proc.stdin.write("quit\n")
+                self.proc.stdin.flush()
+                self.proc.wait(timeout=0.5)
         except Exception:
-            self.proc.kill()
+            pass
+        finally:
+            try:
+                if self.proc and self.proc.poll() is None:
+                    self.proc.kill()
+            except Exception:
+                pass
 
 
 def calculate_elo_diff(score_pct: float) -> str:
@@ -124,10 +160,15 @@ def calculate_elo_diff(score_pct: float) -> str:
 def play_game(engine_w: EngineProcess, engine_b: EngineProcess, time_ms: int = 0,
               depth: int = 0, initial_moves_str: str = "", max_plies: int = 150):
     moves = initial_moves_str.split() if initial_moves_str else []
+    if not engine_w.is_alive():
+        engine_w.restart()
+    if not engine_b.is_alive():
+        engine_b.restart()
+
     engine_w.send("ucinewgame")
-    engine_w.send("isready")
+    engine_w.sync_ready()
     engine_b.send("ucinewgame")
-    engine_b.send("isready")
+    engine_b.sync_ready()
 
     for ply in range(len(moves), max_plies):
         moves_str = " ".join(moves)

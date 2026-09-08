@@ -44,6 +44,8 @@ The engine's authoritative design is specified across 18 comprehensive documents
 ### Group 5 — Interfaces, Testing and Deployment
 - [`16_UCI_LICHESS_TESTING_AND_DEPLOYMENT.md`](docs/16_UCI_LICHESS_TESTING_AND_DEPLOYMENT.md) — UCI protocol commands, Lichess bridge, deployment ops.
 - [`17_DEVELOPMENT_ROADMAP_AND_RELEASE_PROCESS.md`](docs/17_DEVELOPMENT_ROADMAP_AND_RELEASE_PROCESS.md) — Milestones (v0.1 to v1.0), exit gates, verification suites.
+- [`18_TESTING_PLAYING_AND_BENCHMARKING_GUIDE.md`](docs/18_TESTING_PLAYING_AND_BENCHMARKING_GUIDE.md) — Operating guide for human play, self-play, Stockfish Elo benchmarking, and Lichess bot matchmaking.
+- [`19_OFFICIAL_CHANGES_AND_TUNING_LOG.md`](docs/19_OFFICIAL_CHANGES_AND_TUNING_LOG.md) — Official engineering register tracking all architectural, algorithmic, and parameter changes from inception.
 
 ### Standalone Context Briefing
 - [`heuristic/HEURISTIC_AI_BRIEF.md`](heuristic/HEURISTIC_AI_BRIEF.md) — Portable briefing package for AI-assisted heuristic exploration.
