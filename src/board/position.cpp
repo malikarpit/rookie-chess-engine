@@ -65,6 +65,236 @@ void Position::remove_piece(Square sq) {
     zobrist_key_ ^= zobrist::piece_key(pc, sq);
 }
 
+void Position::move_piece(Square from, Square to) {
+    Piece pc = board_[static_cast<int>(from)];
+    assert(pc != NO_PIECE);
+    assert(board_[static_cast<int>(to)] == NO_PIECE);
+
+    Color c = piece_color(pc);
+    PieceType pt = piece_type(pc);
+
+    Bitboard from_to = square_bb(from) | square_bb(to);
+    board_[static_cast<int>(from)] = NO_PIECE;
+    board_[static_cast<int>(to)] = pc;
+    piece_bb_[c][pt] ^= from_to;
+    color_bb_[c] ^= from_to;
+
+    if (pt == KING)
+        king_sq_[c] = to;
+
+    zobrist_key_ ^= zobrist::piece_key(pc, from) ^ zobrist::piece_key(pc, to);
+}
+
+// ── Castling rights update table ────────────────────────────────────────────
+// When a piece moves FROM or TO one of these squares, AND out the mask.
+// This handles king moves, rook moves, and rook captures in one lookup.
+
+static constexpr auto CASTLING_MASK = []() {
+    std::array<CastlingRights, 64> m{};
+    for (int i = 0; i < 64; ++i)
+        m[i] = ANY_CASTLING;
+
+    // White king or rook moving from home squares
+    m[static_cast<int>(SQ_E1)] = static_cast<CastlingRights>(~WHITE_BOTH & 0xF);
+    m[static_cast<int>(SQ_A1)] = static_cast<CastlingRights>(~WHITE_OOO & 0xF);
+    m[static_cast<int>(SQ_H1)] = static_cast<CastlingRights>(~WHITE_OO & 0xF);
+
+    // Black king or rook moving from home squares
+    m[static_cast<int>(SQ_E8)] = static_cast<CastlingRights>(~BLACK_BOTH & 0xF);
+    m[static_cast<int>(SQ_A8)] = static_cast<CastlingRights>(~BLACK_OOO & 0xF);
+    m[static_cast<int>(SQ_H8)] = static_cast<CastlingRights>(~BLACK_OO & 0xF);
+
+    return m;
+}();
+
+// ── Make Move ───────────────────────────────────────────────────────────────
+
+void Position::make_move(Move m) {
+    // Save undo state
+    UndoInfo undo;
+    undo.castling = castling_rights_;
+    undo.ep_square = ep_square_;
+    undo.halfmove_clock = halfmove_clock_;
+    undo.zobrist_key = zobrist_key_;
+    undo.captured = NO_PIECE;
+
+    Square from = m.from();
+    Square to   = m.to();
+    MoveFlag flags = m.flags();
+    Piece moving = board_[static_cast<int>(from)];
+    Color us = side_to_move_;
+    Color them = ~us;
+
+    assert(moving != NO_PIECE);
+    assert(piece_color(moving) == us);
+
+    PieceType pt = piece_type(moving);
+
+    // ── Remove old EP from hash ─────────────────────────────────────────
+    if (ep_square_ != SQ_NONE)
+        zobrist_key_ ^= zobrist::ep_key(file_of(ep_square_));
+    ep_square_ = SQ_NONE;
+
+    // ── Remove old castling from hash ───────────────────────────────────
+    zobrist_key_ ^= zobrist::castling_key(castling_rights_);
+
+    // ── Handle by move type ─────────────────────────────────────────────
+
+    if (flags == MF_QUIET || flags == MF_DOUBLE_PAWN_PUSH) {
+        move_piece(from, to);
+
+        if (flags == MF_DOUBLE_PAWN_PUSH) {
+            // Set EP square (between from and to)
+            ep_square_ = static_cast<Square>((static_cast<int>(from) + static_cast<int>(to)) / 2);
+        }
+    }
+    else if (flags == MF_CAPTURE) {
+        Piece captured = board_[static_cast<int>(to)];
+        assert(captured != NO_PIECE);
+        assert(piece_color(captured) == them);
+        undo.captured = captured;
+
+        remove_piece(to);
+        move_piece(from, to);
+
+        // Captured rook on home square → update castling
+        castling_rights_ &= CASTLING_MASK[static_cast<int>(to)];
+    }
+    else if (flags == MF_EP_CAPTURE) {
+        // The captured pawn is NOT on 'to'; it's on the same rank as 'from',
+        // same file as 'to'
+        Square cap_sq = make_square(file_of(to), rank_of(from));
+        undo.captured = board_[static_cast<int>(cap_sq)];
+        assert(undo.captured != NO_PIECE);
+        assert(piece_type(undo.captured) == PAWN);
+
+        remove_piece(cap_sq);
+        move_piece(from, to);
+    }
+    else if (flags == MF_KING_CASTLE) {
+        // Move king e→g, rook h→f
+        Square rook_from = (us == WHITE) ? SQ_H1 : SQ_H8;
+        Square rook_to   = (us == WHITE) ? SQ_F1 : SQ_F8;
+        move_piece(from, to);          // King
+        move_piece(rook_from, rook_to); // Rook
+    }
+    else if (flags == MF_QUEEN_CASTLE) {
+        // Move king e→c, rook a→d
+        Square rook_from = (us == WHITE) ? SQ_A1 : SQ_A8;
+        Square rook_to   = (us == WHITE) ? SQ_D1 : SQ_D8;
+        move_piece(from, to);          // King
+        move_piece(rook_from, rook_to); // Rook
+    }
+    else if (m.is_promotion()) {
+        PieceType promo_pt = m.promotion_piece_type();
+        Piece promo_piece = make_piece(us, promo_pt);
+
+        if (m.is_capture()) {
+            Piece captured = board_[static_cast<int>(to)];
+            assert(captured != NO_PIECE);
+            assert(piece_color(captured) == them);
+            undo.captured = captured;
+            remove_piece(to);
+            // Captured rook on home square → update castling
+            castling_rights_ &= CASTLING_MASK[static_cast<int>(to)];
+        }
+
+        // Remove pawn from source
+        remove_piece(from);
+        // Place promoted piece on destination
+        put_piece(promo_piece, to);
+    }
+
+    // ── Update castling rights (moving piece) ───────────────────────────
+    castling_rights_ &= CASTLING_MASK[static_cast<int>(from)];
+
+    // ── Castling rights hash ────────────────────────────────────────────
+    zobrist_key_ ^= zobrist::castling_key(castling_rights_);
+
+    // ── EP hash ─────────────────────────────────────────────────────────
+    if (ep_square_ != SQ_NONE)
+        zobrist_key_ ^= zobrist::ep_key(file_of(ep_square_));
+
+    // ── Clocks ──────────────────────────────────────────────────────────
+    if (pt == PAWN || m.is_capture())
+        halfmove_clock_ = 0;
+    else
+        ++halfmove_clock_;
+
+    if (us == BLACK)
+        ++fullmove_number_;
+
+    // ── Side to move ────────────────────────────────────────────────────
+    side_to_move_ = them;
+    zobrist_key_ ^= zobrist::side_key();
+
+    // ── Push undo info ──────────────────────────────────────────────────
+    history_.push_back(undo);
+}
+
+// ── Unmake Move ─────────────────────────────────────────────────────────────
+
+void Position::unmake_move(Move m) {
+    assert(!history_.empty());
+    UndoInfo undo = history_.back();
+    history_.pop_back();
+
+    // ── Restore side ────────────────────────────────────────────────────
+    side_to_move_ = ~side_to_move_;
+    Color us = side_to_move_;
+
+    Square from = m.from();
+    Square to   = m.to();
+    MoveFlag flags = m.flags();
+
+    // ── Reverse by move type ────────────────────────────────────────────
+
+    if (flags == MF_QUIET || flags == MF_DOUBLE_PAWN_PUSH) {
+        move_piece(to, from);
+    }
+    else if (flags == MF_CAPTURE) {
+        move_piece(to, from);
+        put_piece(undo.captured, to);
+    }
+    else if (flags == MF_EP_CAPTURE) {
+        move_piece(to, from);
+        Square cap_sq = make_square(file_of(to), rank_of(from));
+        put_piece(undo.captured, cap_sq);
+    }
+    else if (flags == MF_KING_CASTLE) {
+        Square rook_from = (us == WHITE) ? SQ_H1 : SQ_H8;
+        Square rook_to   = (us == WHITE) ? SQ_F1 : SQ_F8;
+        move_piece(rook_to, rook_from); // Rook back
+        move_piece(to, from);            // King back
+    }
+    else if (flags == MF_QUEEN_CASTLE) {
+        Square rook_from = (us == WHITE) ? SQ_A1 : SQ_A8;
+        Square rook_to   = (us == WHITE) ? SQ_D1 : SQ_D8;
+        move_piece(rook_to, rook_from); // Rook back
+        move_piece(to, from);            // King back
+    }
+    else if (m.is_promotion()) {
+        // Remove promoted piece from destination
+        remove_piece(to);
+        // Restore pawn on source
+        put_piece(make_piece(us, PAWN), from);
+
+        if (m.is_capture()) {
+            put_piece(undo.captured, to);
+        }
+    }
+
+    // ── Restore saved state ─────────────────────────────────────────────
+    castling_rights_ = undo.castling;
+    ep_square_ = undo.ep_square;
+    halfmove_clock_ = undo.halfmove_clock;
+    zobrist_key_ = undo.zobrist_key;
+
+    // Fullmove number
+    if (us == BLACK)
+        --fullmove_number_;
+}
+
 // ── FEN Parsing ─────────────────────────────────────────────────────────────
 
 bool Position::set_fen(std::string_view fen) {

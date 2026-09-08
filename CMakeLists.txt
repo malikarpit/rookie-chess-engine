@@ -11,6 +11,7 @@ add_compile_options(-Wall -Wextra -Wpedantic -Werror=return-type)
 # ── Engine library ───────────────────────────────────────────────────────────
 add_library(chess_engine STATIC
     src/board/position.cpp
+    src/board/movegen.cpp
 )
 target_include_directories(chess_engine PUBLIC ${CMAKE_SOURCE_DIR}/src)
 
@@ -32,6 +33,7 @@ add_executable(chess_tests
     tests/test_move.cpp
     tests/test_position.cpp
     tests/test_attacks.cpp
+    tests/test_movegen.cpp
 )
 target_link_libraries(chess_tests PRIVATE chess_engine GTest::gtest_main)
 target_include_directories(chess_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)

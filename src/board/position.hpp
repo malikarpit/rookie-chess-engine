@@ -142,10 +142,21 @@ public:
     /// Return a bitboard of all attackers of `sq` from both sides.
     [[nodiscard]] Bitboard attackers_to(Square sq) const;
 
-    // ── Board modification (used by FEN parser internally) ──────────────
+    // ── Make / Unmake (Phase 4) ─────────────────────────────────────────
+
+    /// Apply a move to the position. Saves undo state to history stack.
+    void make_move(Move m);
+
+    /// Undo the most recent make_move. Restores exact prior state.
+    void unmake_move(Move m);
+
+    // ── Board modification (used by FEN parser and make/unmake) ─────────
 
     void put_piece(Piece pc, Square sq);
     void remove_piece(Square sq);
+
+    /// Move a piece from one square to another (no capture handling).
+    void move_piece(Square from, Square to);
 
     // ── Debug ───────────────────────────────────────────────────────────
 
