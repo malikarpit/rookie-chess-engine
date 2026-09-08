@@ -25,6 +25,98 @@ Score evaluate(const Position& pos) {
     return heuristic_evaluate(pos);
 }
 
+// ── Quiescence search (docs/10 §2–§8) ──────────────────────────────────────
+// Resolves tactical instability at search leaves by searching captures and
+// promotions until the position is quiet. Uses stand-pat, alpha-beta pruning,
+// and a q-depth safety guard.
+
+static constexpr int MAX_QDEPTH = 32;
+
+static int mvv_lva_score(const Position& pos, Move m) {
+    Square to = m.to();
+    Square from = m.from();
+    Piece victim = pos.piece_on(to);
+    Piece attacker = pos.piece_on(from);
+    PieceType victim_pt = (victim != NO_PIECE) ? piece_type(victim)
+                        : (m.is_en_passant() ? PAWN : NO_PIECE_TYPE);
+    PieceType attacker_pt = (attacker != NO_PIECE) ? piece_type(attacker) : PAWN;
+
+    int score = (victim_pt != NO_PIECE_TYPE ? piece_value(victim_pt) : 0) * 10 - piece_value(attacker_pt);
+    if (m.is_promotion()) {
+        score += piece_value(m.promotion_piece_type());
+    }
+    return score;
+}
+
+static Score quiescence(Position& pos, Score alpha, Score beta,
+                        int ply, int qdepth, SearchState& state) {
+    ++state.nodes;
+    state.check_time();
+    if (state.stop) return SCORE_ZERO;
+
+    // Stand-pat: static evaluation as a lower bound (docs/10 §4)
+    Score stand_pat = evaluate(pos);
+
+    // Beta cutoff: position is already too good
+    if (stand_pat >= beta) {
+        return stand_pat;
+    }
+
+    // Raise alpha if stand-pat is better
+    if (stand_pat > alpha) {
+        alpha = stand_pat;
+    }
+
+    // Q-depth safety guard (docs/10 §6)
+    if (qdepth >= MAX_QDEPTH) {
+        return stand_pat;
+    }
+
+    // Generate only tactical moves (captures + promotions)
+    MoveList captures;
+    generate_legal_captures(pos, captures);
+
+    // MVV-LVA Move Ordering (docs/10 §7, docs/11 §3)
+    // Sort captures so best captures are tried first, maximizing cutoffs
+    std::sort(captures.begin(), captures.end(), [&](Move a, Move b) {
+        return mvv_lva_score(pos, a) > mvv_lva_score(pos, b);
+    });
+
+    for (Move m : captures) {
+        // Delta pruning (docs/10 §8): if stand_pat + victim value + margin < alpha,
+        // this capture cannot possibly raise alpha unless it's a promotion.
+        if (!m.is_promotion()) {
+            Square to = m.to();
+            Piece victim = pos.piece_on(to);
+            PieceType victim_pt = (victim != NO_PIECE) ? piece_type(victim)
+                                : (m.is_en_passant() ? PAWN : NO_PIECE_TYPE);
+            Score victim_val = (victim_pt != NO_PIECE_TYPE) ? piece_value(victim_pt) : 0;
+            if (stand_pat + victim_val + 200 < alpha) {
+                continue;
+            }
+        }
+
+        pos.make_move(m);
+
+        Score score = -quiescence(pos, -beta, -alpha, ply + 1, qdepth + 1, state);
+
+        pos.unmake_move(m);
+
+        if (state.stop) return SCORE_ZERO;
+
+        if (score > alpha) {
+            alpha = score;
+        }
+
+        // Beta cutoff
+        if (alpha >= beta) {
+            return alpha;
+        }
+    }
+
+    return alpha;
+}
+
 // ── Negamax alpha-beta ──────────────────────────────────────────────────────
 
 static Score negamax(Position& pos, int depth, Score alpha, Score beta,
@@ -48,9 +140,9 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
         }
     }
 
-    // Depth limit → static evaluation
+    // Depth limit → quiescence search (docs/10 §3)
     if (depth <= 0) {
-        return evaluate(pos);
+        return quiescence(pos, alpha, beta, ply, 0, state);
     }
 
     // Node limit check

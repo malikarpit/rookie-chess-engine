@@ -38,6 +38,7 @@ add_executable(chess_tests
     tests/test_movegen.cpp
     tests/test_search.cpp
     tests/test_heuristic.cpp
+    tests/test_quiescence.cpp
 )
 target_link_libraries(chess_tests PRIVATE chess_engine GTest::gtest_main)
 target_include_directories(chess_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)

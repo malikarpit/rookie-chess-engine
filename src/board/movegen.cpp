@@ -62,7 +62,20 @@ static void generate_pawn_moves(const Position& pos, MoveList& moves,
             }
         }
 
-        if (captures_only) continue;
+        // ── Non-capture promotions (also needed for quiescence) ─────────
+        // In captures_only mode, generate queen promotions via push
+        // (docs/10 §5: captures + promotions in quiescence)
+        if (captures_only) {
+            int pre_promo_rank = (us == WHITE) ? 6 : 1;
+            if (r == pre_promo_rank) {
+                Square one_sq = sq + push_dir;
+                if (is_valid_square(static_cast<int>(one_sq)) &&
+                    pos.piece_on(one_sq) == NO_PIECE) {
+                    add_move(moves, sq, one_sq, MF_QUEEN_PROMO);
+                }
+            }
+            continue;
+        }
 
         // ── Single push ─────────────────────────────────────────────────
         Square one_sq = sq + push_dir;
