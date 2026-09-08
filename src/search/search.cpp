@@ -361,6 +361,11 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
         // If we found a forced mate, stop searching
         if (is_mate_score(completed.score)) break;
 
+        // Soft time limit: stop if current iteration used >= 50% of allocated budget
+        // (the next depth takes 3-5x longer and would fail to finish)
+        if (limits.move_time_ms > 0 && completed.time_ms >= limits.move_time_ms / 2)
+            break;
+
         // Node limit check
         if (limits.max_nodes > 0 && state.nodes >= static_cast<uint64_t>(limits.max_nodes))
             break;

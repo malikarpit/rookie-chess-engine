@@ -222,8 +222,10 @@ void UCIEngine::handle_go(std::istringstream& ss) {
     } else if (wtime > 0 || btime > 0) {
         int time_left = (pos_.side_to_move() == WHITE) ? wtime : btime;
         int inc = (pos_.side_to_move() == WHITE) ? winc : binc;
-        int moves_left = (movestogo > 0) ? std::min(movestogo, 50) : 30;
+        int moves_left = (movestogo > 0) ? std::min(movestogo, 50) : 35;
         int target = (time_left / moves_left) + (inc * 3 / 4);
+        // Cap maximum thinking time to 2500ms so moves feel responsive and snappy
+        if (target > 2500) target = 2500;
         int max_allowed = std::max(10, time_left - 50);
         if (target > max_allowed) target = max_allowed;
         if (target < 5) target = 5;
