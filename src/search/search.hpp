@@ -59,6 +59,7 @@ struct SearchState {
     bool stop = false;
     std::chrono::steady_clock::time_point start_time;
     int64_t time_limit_ms = 0;
+    Color root_color = WHITE;
     TranspositionTable* tt = nullptr;
     MoveOrderer orderer;
 

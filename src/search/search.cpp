@@ -135,13 +135,11 @@ void clear_tt() {
 
 // ── Win-Nudging Contempt & Anti-Draw Factor (Official Step 1) ────────────────
 // Why: Nudges the bot to play for a win. A repetition/50-move draw is scored
-// as -20 centipawns rather than 0. The engine will only take a draw if all
-// other alternative moves lead to a worse position (i.e. < -20 cp).
-// Candidate options:
-//   - Conservative:  -10 cp
-//   - Official:      -20 cp
-//   - Aggressive:    -35 cp
-static constexpr Score CONTEMPT_DRAW_SCORE = -20;
+// as -20 centipawns from the root engine's perspective.
+// In Negamax, return values must be relative to pos.side_to_move():
+// If side_to_move() == root_color, a draw is -CONTEMPT (root avoids taking draws).
+// If side_to_move() != root_color, a draw is +CONTEMPT (opponent takes draws against root).
+static constexpr Score CONTEMPT_DRAW_SCORE = 20;
 
 // ── Negamax alpha-beta ──────────────────────────────────────────────────────
 
@@ -154,7 +152,7 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
     // ── Repetition & 50-Move Draw Detection with Win-Nudging Contempt ──
     if (ply > 0) {
         if (pos.is_repetition(1) || pos.halfmove_clock() >= 100) {
-            return CONTEMPT_DRAW_SCORE;
+            return (pos.side_to_move() == state.root_color) ? -CONTEMPT_DRAW_SCORE : CONTEMPT_DRAW_SCORE;
         }
     }
 
@@ -239,11 +237,11 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
         Score score;
         bool is_quiet = !m.is_capture() && !m.is_promotion();
 
-        // ── Late Move Reductions (Official Step 3: Conservative i >= 4, depth >= 3, 1-ply reduction) ──
-        if (i >= 4 && depth >= 3 && is_quiet && !in_check) {
+        // ── Late Move Reductions (Conservative i >= 6, depth >= 4, 1-ply reduction) ──
+        if (i >= 6 && depth >= 4 && is_quiet && !in_check) {
             score = -negamax(pos, depth - 2, -alpha - 1, -alpha, ply + 1, state);
             // Re-search at full depth if reduced move unexpectedly beats alpha
-            if (score > alpha && score < beta) {
+            if (score > alpha) {
                 score = -negamax(pos, depth - 1, -beta, -alpha, ply + 1, state);
             }
         } else {
@@ -363,6 +361,7 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
     SearchState state;
     state.start_time = std::chrono::steady_clock::now();
     state.time_limit_ms = limits.move_time_ms;
+    state.root_color = pos.side_to_move();
     state.tt = &tt;
     tt.new_search();
     state.orderer.clear();
@@ -417,7 +416,7 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
         // If we found a forced mate, stop searching
         if (is_mate_score(completed.score)) break;
 
-        // ── Easy Move Early Exit (Official Step 3: Conservative depth >= 6 and 3 stable iterations) ──
+        // ── Easy Move Early Exit (Cautious: depth >= 8, 4 stable depths, >= 65% time) ──
         if (depth == 1) {
             last_best_move = completed.best_move;
             stable_depths = 1;
@@ -428,13 +427,13 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
             stable_depths = 1;
         }
 
-        if (depth >= 6 && stable_depths >= 3 && limits.move_time_ms > 0 && completed.time_ms >= limits.move_time_ms / 3) {
-            break; // Bank remaining 67% clock time!
+        if (depth >= 8 && stable_depths >= 4 && limits.move_time_ms > 0 && completed.time_ms >= (limits.move_time_ms * 13 / 20)) {
+            break; // Bank remaining 35% clock time only when deep and thoroughly stable!
         }
 
-        // Soft time limit: stop if current iteration used >= 50% of allocated budget
+        // Soft time limit: stop if current iteration used >= 60% of allocated budget
         // (the next depth takes 3-5x longer and would fail to finish)
-        if (limits.move_time_ms > 0 && completed.time_ms >= limits.move_time_ms / 2)
+        if (limits.move_time_ms > 0 && completed.time_ms >= (limits.move_time_ms * 3 / 5))
             break;
 
         // Node limit check
