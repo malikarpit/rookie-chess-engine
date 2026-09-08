@@ -7,10 +7,11 @@
 //   - Terminal detection: checkmate/stalemate (docs/09 §10)
 //   - Mate distance scoring (docs/09 §11)
 //   - Iterative deepening with time control (docs/09 §13–§16)
-//   - Simple material evaluator (placeholder for Phase 8 heuristic)
+//   - Full tapered heuristic evaluator (Phase 8)
 //
 // ============================================================================
 #include "search/search.hpp"
+#include "eval/heuristic.hpp"
 #include "board/movegen.hpp"
 #include "board/bitboard.hpp"
 
@@ -18,28 +19,10 @@
 
 namespace chess {
 
-// ── Simple material evaluator (Phase 7 placeholder) ─────────────────────────
-// Returns score from the side-to-move's perspective.
-// Will be replaced by the full tapered heuristic in Phase 8.
+// ── Evaluator: delegates to full tapered heuristic ──────────────────────────
 
 Score evaluate(const Position& pos) {
-    Score mg = SCORE_ZERO;
-
-    // Material balance
-    for (int pt = PAWN; pt <= QUEEN; ++pt) {
-        PieceType ptype = static_cast<PieceType>(pt);
-        int white_count = popcount(pos.pieces(WHITE, ptype));
-        int black_count = popcount(pos.pieces(BLACK, ptype));
-        mg += piece_value(ptype) * (white_count - black_count);
-    }
-
-    // Simple positional bonus: center pawns
-    Bitboard white_center = pos.pieces(WHITE, PAWN) & CENTER_CORE;
-    Bitboard black_center = pos.pieces(BLACK, PAWN) & CENTER_CORE;
-    mg += 10 * (popcount(white_center) - popcount(black_center));
-
-    // Return from side-to-move perspective
-    return (pos.side_to_move() == WHITE) ? mg : -mg;
+    return heuristic_evaluate(pos);
 }
 
 // ── Negamax alpha-beta ──────────────────────────────────────────────────────
