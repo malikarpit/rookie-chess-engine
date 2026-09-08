@@ -1,30 +1,45 @@
 #!/usr/bin/env python3
 """
 Automated Match & Elo Evaluation Tool for ChessBot.
-Runs automated matches between two engines (or ChessBot vs itself/Stockfish)
-and calculates Win/Loss/Draw stats and estimated Elo rating.
+Runs tournament matches between ChessBot and external baselines (like Stockfish),
+using paired opening books and calculating Win/Loss/Draw and Elo ratings.
 
 Usage:
-  python3 tools/self_play.py --games 10 --time 500
-  python3 tools/self_play.py --engine1 ./build/chess_bot --engine2 /opt/homebrew/bin/stockfish --games 20
+  # Play 10 games against Stockfish calibrated to 1500 Elo:
+  python3 tools/self_play.py --engine2 stockfish --stockfish-elo 1500 --games 10 --time 250
+
+  # Play against Stockfish calibrated to 1700 Elo:
+  python3 tools/self_play.py --engine2 stockfish --stockfish-elo 1700 --games 10 --time 250
 """
 
 import os
 import sys
 import math
 import time
+import shutil
 import argparse
 import subprocess
 
-UNICODE_PIECES = {
-    'P': '♙', 'N': '♘', 'B': '♗', 'R': '♖', 'Q': '♕', 'K': '♔',
-    'p': '♟', 'n': '♞', 'b': '♝', 'r': '♜', 'q': '♛', 'k': '♚',
-    '.': '·'
-}
+STANDARD_OPENINGS = [
+    "",                             # Standard startpos
+    "e2e4 e7e5",                    # Open Game
+    "e2e4 c7c5",                    # Sicilian Defense
+    "e2e4 e7e6",                    # French Defense
+    "e2e4 c7c6",                    # Caro-Kann Defense
+    "d2d4 d7d5",                    # Queen's Pawn / Queen's Gambit
+    "d2d4 g8f6",                    # Indian Defenses
+    "c2c4 e7e5",                    # English Opening
+    "g1f3 d7d5",                    # Reti Opening
+    "e2e4 e7e5 g1f3 b8c6 f1c4",    # Italian Game
+    "e2e4 e7e5 g1f3 b8c6 f1b5",    # Ruy Lopez
+    "d2d4 d7d5 c2c4 c7c6",          # Slav Defense
+    "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4",# Open Sicilian
+    "d2d4 g8f6 c2c4 g7g6",          # King's Indian Defense
+]
 
 
 class EngineProcess:
-    def __init__(self, path: str, name: str = "Engine"):
+    def __init__(self, path: str, name: str = "Engine", elo_limit: int = 0):
         self.path = path
         self.name = name
         self.proc = subprocess.Popen(
@@ -40,6 +55,12 @@ class EngineProcess:
             line = self.proc.stdout.readline().strip()
             if line == "uciok":
                 break
+
+        # Configure Stockfish Elo limiting if requested
+        if elo_limit > 0 and "stockfish" in path.lower():
+            self.send("setoption name UCI_LimitStrength value true")
+            self.send(f"setoption name UCI_Elo value {elo_limit}")
+
         self.send("isready")
         while True:
             line = self.proc.stdout.readline().strip()
@@ -86,14 +107,15 @@ def calculate_elo_diff(score_pct: float) -> str:
     return f"{sign}{diff:.1f}"
 
 
-def play_game(engine_w: EngineProcess, engine_b: EngineProcess, time_ms: int, max_plies: int = 150):
-    moves = []
+def play_game(engine_w: EngineProcess, engine_b: EngineProcess, time_ms: int,
+              initial_moves_str: str = "", max_plies: int = 150):
+    moves = initial_moves_str.split() if initial_moves_str else []
     engine_w.send("ucinewgame")
     engine_w.send("isready")
     engine_b.send("ucinewgame")
     engine_b.send("isready")
 
-    for ply in range(max_plies):
+    for ply in range(len(moves), max_plies):
         moves_str = " ".join(moves)
         current_engine = engine_w if ply % 2 == 0 else engine_b
 
@@ -113,38 +135,54 @@ def play_game(engine_w: EngineProcess, engine_b: EngineProcess, time_ms: int, ma
     return "Draw", moves, "max plies reached"
 
 
+def resolve_binary_path(path: str) -> str:
+    if os.path.isfile(path):
+        return os.path.abspath(path)
+    # Check PATH (e.g. for 'stockfish')
+    which_path = shutil.which(path)
+    if which_path:
+        return which_path
+    if path == "stockfish" and os.path.isfile("/opt/homebrew/bin/stockfish"):
+        return "/opt/homebrew/bin/stockfish"
+    return path
+
+
 def main():
     parser = argparse.ArgumentParser(description="ChessBot Automated Match Runner & Elo Calculator")
     parser.add_argument("--engine1", default="./build/chess_bot", help="Path to Engine 1 (default: ChessBot)")
-    parser.add_argument("--engine2", default="./build/chess_bot", help="Path to Engine 2 (default: ChessBot)")
-    parser.add_argument("--name1", default="ChessBot-A", help="Name for Engine 1")
-    parser.add_argument("--name2", default="ChessBot-B", help="Name for Engine 2")
+    parser.add_argument("--engine2", default="stockfish", help="Path to Engine 2 (default: stockfish)")
+    parser.add_argument("--name1", default="ChessBot", help="Name for Engine 1")
+    parser.add_argument("--name2", default="Stockfish", help="Name for Engine 2")
+    parser.add_argument("--stockfish-elo", type=int, default=1500,
+                        help="Calibrated Elo rating for Stockfish baseline (e.g. 1400, 1500, 1600, 1800)")
     parser.add_argument("--games", type=int, default=10, help="Number of games to play (default: 10)")
     parser.add_argument("--time", type=int, default=250, help="Move time in milliseconds (default: 250ms)")
     args = parser.parse_args()
 
+    e1_path = resolve_binary_path(args.engine1)
+    e2_path = resolve_binary_path(args.engine2)
+
     print("=" * 65)
     print("        ChessBot Automated Tournament & Elo Benchmark")
     print("=" * 65)
-    print(f"Engine 1: {args.name1} ({args.engine1})")
-    print(f"Engine 2: {args.name2} ({args.engine2})")
+    print(f"Engine 1: {args.name1} ({e1_path})")
+    name2_full = f"{args.name2} (Elo: {args.stockfish_elo})" if "stockfish" in e2_path.lower() else args.name2
+    print(f"Engine 2: {name2_full} ({e2_path})")
     print(f"Games: {args.games} | Thinking Time: {args.time} ms/move")
-    print("-" * 65)
+    print("-" * 65, flush=True)
 
-    if not os.path.isfile(args.engine1):
-        print(f"\nError: Engine 1 binary not found at '{args.engine1}'")
+    if not os.path.isfile(e1_path):
+        print(f"\nError: Engine 1 binary not found at '{e1_path}'")
         print("Tip: Build the engine first with: cmake --build build --parallel")
         sys.exit(1)
 
-    if not os.path.isfile(args.engine2):
-        print(f"\nError: Engine 2 binary not found at '{args.engine2}'")
-        print(f"Tip: To benchmark against a baseline copy, create it with:")
-        print(f"       cp {args.engine1} {args.engine2}")
-        print("     Or run self-play with: python3 tools/self_play.py --games 10")
+    if not os.path.isfile(e2_path):
+        print(f"\nError: Engine 2 binary not found at '{e2_path}'")
+        print("Tip: Install Stockfish via 'brew install stockfish'")
         sys.exit(1)
 
-    e1 = EngineProcess(args.engine1, args.name1)
-    e2 = EngineProcess(args.engine2, args.name2)
+    e1 = EngineProcess(e1_path, args.name1)
+    e2 = EngineProcess(e2_path, args.name2, elo_limit=args.stockfish_elo)
 
     e1_wins = 0
     e2_wins = 0
@@ -152,7 +190,11 @@ def main():
 
     try:
         for g in range(1, args.games + 1):
-            # Alternate colors
+            # Select opening from book (pairing games with same opening)
+            opening_idx = ((g - 1) // 2) % len(STANDARD_OPENINGS)
+            opening_str = STANDARD_OPENINGS[opening_idx]
+
+            # Alternate colors: Game 1=E1 White, Game 2=E1 Black (same opening)
             e1_is_white = (g % 2 == 1)
             white_eng = e1 if e1_is_white else e2
             black_eng = e2 if e1_is_white else e1
@@ -160,7 +202,7 @@ def main():
             b_name = args.name2 if e1_is_white else args.name1
 
             start_t = time.time()
-            result, moves, reason = play_game(white_eng, black_eng, args.time)
+            result, moves, reason = play_game(white_eng, black_eng, args.time, initial_moves_str=opening_str)
             dur = time.time() - start_t
 
             if result == "White":
@@ -179,7 +221,8 @@ def main():
                 game_res = "Draw"
                 draws += 1
 
-            print(f"Game {g:2d}/{args.games}: {game_res:15s} | Plies: {len(moves):3d} | Time: {dur:.1f}s ({reason})", flush=True)
+            op_label = f"[{opening_str[:18]}...]" if opening_str else "[startpos]"
+            print(f"Game {g:2d}/{args.games}: {game_res:16s} {op_label:22s} | Plies: {len(moves):3d} | Time: {dur:.1f}s ({reason})", flush=True)
 
     except KeyboardInterrupt:
         print("\nMatch aborted early by user.", flush=True)
@@ -202,11 +245,18 @@ def main():
     print(f"Draws          : {draws}")
     print(f"Total Games    : {total_completed}")
     print("-" * 65)
-    if args.engine1 != args.engine2:
-        print(f"Estimated Elo Difference ({args.name1} vs {args.name2}): {calculate_elo_diff(pct1)} Elo")
-    else:
-        print("Self-play test completed successfully (deterministic baseline consistency verified).")
-    print("=" * 65)
+    if e1_path != e2_path:
+        elo_diff = calculate_elo_diff(pct1)
+        print(f"Estimated Elo Difference ({args.name1} vs {args.name2}): {elo_diff} Elo")
+        if "stockfish" in e2_path.lower():
+            try:
+                base_elo = float(args.stockfish_elo)
+                num_diff = float(elo_diff.replace("+", "").replace(" ", "").split("(")[0])
+                est_bot_elo = base_elo + num_diff
+                print(f"Estimated {args.name1} Absolute Elo: ~{est_bot_elo:.0f} Elo (calibrated against Stockfish {args.stockfish_elo})")
+            except Exception:
+                pass
+    print("=" * 65, flush=True)
 
 
 if __name__ == "__main__":
