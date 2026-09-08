@@ -123,6 +123,25 @@ public:
     /// Verify that all internal invariants hold (debug assertion).
     [[nodiscard]] bool is_consistent() const;
 
+    // ── Attack detection (Phase 3) ──────────────────────────────────────
+
+    /// Is `sq` attacked by any piece of color `by`?
+    /// Tests pawn, knight, king, bishop/queen diagonals, rook/queen lines.
+    [[nodiscard]] bool is_square_attacked(Square sq, Color by) const;
+
+    /// Is the side `c`'s king currently in check?
+    [[nodiscard]] bool in_check(Color c) const {
+        return is_square_attacked(king_square(c), ~c);
+    }
+
+    /// Is the side to move currently in check?
+    [[nodiscard]] bool in_check() const {
+        return in_check(side_to_move_);
+    }
+
+    /// Return a bitboard of all attackers of `sq` from both sides.
+    [[nodiscard]] Bitboard attackers_to(Square sq) const;
+
     // ── Board modification (used by FEN parser internally) ──────────────
 
     void put_piece(Piece pc, Square sq);

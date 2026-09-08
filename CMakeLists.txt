@@ -31,6 +31,7 @@ add_executable(chess_tests
     tests/test_bitboard.cpp
     tests/test_move.cpp
     tests/test_position.cpp
+    tests/test_attacks.cpp
 )
 target_link_libraries(chess_tests PRIVATE chess_engine GTest::gtest_main)
 target_include_directories(chess_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)

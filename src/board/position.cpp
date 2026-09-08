@@ -223,6 +223,65 @@ uint64_t Position::recompute_zobrist() const {
     return key;
 }
 
+// ── Attack detection (Phase 3) ──────────────────────────────────────────────
+
+bool Position::is_square_attacked(Square sq, Color by) const {
+    Bitboard occ = all_pieces();
+
+    // Pawn attacks: from sq, look at squares that *could* attack it via pawns.
+    // A pawn on square X attacks sq if sq is in pawn_attacks(by, X).
+    // Equivalently: X is in pawn_attacks(~by, sq).  (reverse perspective)
+    if (attacks::pawn_attacks(~by, sq) & pieces(by, PAWN))
+        return true;
+
+    // Knight attacks
+    if (attacks::knight_attacks(sq) & pieces(by, KNIGHT))
+        return true;
+
+    // King attacks
+    if (attacks::king_attacks(sq) & pieces(by, KING))
+        return true;
+
+    // Bishop / Queen (diagonal rays)
+    Bitboard bq = pieces(by, BISHOP) | pieces(by, QUEEN);
+    if (bishop_attacks(sq, occ) & bq)
+        return true;
+
+    // Rook / Queen (straight rays)
+    Bitboard rq = pieces(by, ROOK) | pieces(by, QUEEN);
+    if (rook_attacks(sq, occ) & rq)
+        return true;
+
+    return false;
+}
+
+Bitboard Position::attackers_to(Square sq) const {
+    Bitboard occ = all_pieces();
+    Bitboard att = BB_EMPTY;
+
+    // Pawns from both sides
+    att |= attacks::pawn_attacks(BLACK, sq) & pieces(WHITE, PAWN);
+    att |= attacks::pawn_attacks(WHITE, sq) & pieces(BLACK, PAWN);
+
+    // Knights from both sides
+    att |= attacks::knight_attacks(sq) & (pieces(WHITE, KNIGHT) | pieces(BLACK, KNIGHT));
+
+    // Kings from both sides
+    att |= attacks::king_attacks(sq) & (pieces(WHITE, KING) | pieces(BLACK, KING));
+
+    // Bishops + Queens (diagonal)
+    Bitboard diag = bishop_attacks(sq, occ);
+    att |= diag & (pieces(WHITE, BISHOP) | pieces(BLACK, BISHOP) |
+                    pieces(WHITE, QUEEN)  | pieces(BLACK, QUEEN));
+
+    // Rooks + Queens (straight)
+    Bitboard straight = rook_attacks(sq, occ);
+    att |= straight & (pieces(WHITE, ROOK)   | pieces(BLACK, ROOK) |
+                       pieces(WHITE, QUEEN)  | pieces(BLACK, QUEEN));
+
+    return att;
+}
+
 // ── Consistency check ───────────────────────────────────────────────────────
 
 bool Position::is_consistent() const {

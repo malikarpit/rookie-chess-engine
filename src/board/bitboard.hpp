@@ -153,9 +153,81 @@ constexpr Bitboard adjacent_files(int file) noexcept {
         return shift_se(pawns) | shift_sw(pawns);
 }
 
-// ── Precomputed attack tables (initialized at startup) ──────────────────────
-// Knight and King attacks are fixed patterns; sliding-piece attacks will be
-// added in Phase 3 (move generation).
+// ── Sliding piece attacks (Phase 3) ─────────────────────────────────────────
+// Classical ray-loop approach: walk each ray direction one square at a time,
+// stopping when we hit a blocker or the board edge. Correct and readable;
+// can be replaced with magic bitboards later if profiling demands it.
+
+/// Bishop attacks from `sq` given `occupied` blocker board.
+[[nodiscard]] inline Bitboard bishop_attacks(Square sq, Bitboard occupied) noexcept {
+    Bitboard attacks = BB_EMPTY;
+    int r = rank_of(sq), f = file_of(sq);
+
+    // NE
+    for (int rr = r+1, ff = f+1; rr < 8 && ff < 8; ++rr, ++ff) {
+        Bitboard b = square_bb(make_square(ff, rr));
+        attacks |= b;
+        if (occupied & b) break;
+    }
+    // NW
+    for (int rr = r+1, ff = f-1; rr < 8 && ff >= 0; ++rr, --ff) {
+        Bitboard b = square_bb(make_square(ff, rr));
+        attacks |= b;
+        if (occupied & b) break;
+    }
+    // SE
+    for (int rr = r-1, ff = f+1; rr >= 0 && ff < 8; --rr, ++ff) {
+        Bitboard b = square_bb(make_square(ff, rr));
+        attacks |= b;
+        if (occupied & b) break;
+    }
+    // SW
+    for (int rr = r-1, ff = f-1; rr >= 0 && ff >= 0; --rr, --ff) {
+        Bitboard b = square_bb(make_square(ff, rr));
+        attacks |= b;
+        if (occupied & b) break;
+    }
+    return attacks;
+}
+
+/// Rook attacks from `sq` given `occupied` blocker board.
+[[nodiscard]] inline Bitboard rook_attacks(Square sq, Bitboard occupied) noexcept {
+    Bitboard attacks = BB_EMPTY;
+    int r = rank_of(sq), f = file_of(sq);
+
+    // North
+    for (int rr = r+1; rr < 8; ++rr) {
+        Bitboard b = square_bb(make_square(f, rr));
+        attacks |= b;
+        if (occupied & b) break;
+    }
+    // South
+    for (int rr = r-1; rr >= 0; --rr) {
+        Bitboard b = square_bb(make_square(f, rr));
+        attacks |= b;
+        if (occupied & b) break;
+    }
+    // East
+    for (int ff = f+1; ff < 8; ++ff) {
+        Bitboard b = square_bb(make_square(ff, r));
+        attacks |= b;
+        if (occupied & b) break;
+    }
+    // West
+    for (int ff = f-1; ff >= 0; --ff) {
+        Bitboard b = square_bb(make_square(ff, r));
+        attacks |= b;
+        if (occupied & b) break;
+    }
+    return attacks;
+}
+
+/// Queen attacks = bishop + rook from same square and occupied.
+[[nodiscard]] inline Bitboard queen_attacks(Square sq, Bitboard occupied) noexcept {
+    return bishop_attacks(sq, occupied) | rook_attacks(sq, occupied);
+}
+
+// ── Precomputed non-sliding attack tables ───────────────────────────────────
 
 namespace attacks {
 
