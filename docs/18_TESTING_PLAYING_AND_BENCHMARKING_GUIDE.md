@@ -74,20 +74,24 @@ Your running `./deployment/launch.sh` will automatically play the match.
 
 ---
 
-### Method 2: Offline Self-Play & Elo Measurement (`tools/self_play.py`)
-Run automated matches locally on your Mac with zero internet:
-```bash
-# 10 self-play games at 250ms/move:
-python3 tools/self_play.py --games 10 --time 250
+### Method 2: Offline Stockfish Benchmark & Elo Measurement (`tools/self_play.py`)
+Run automated matches locally on your Mac against **Stockfish** (calibrated to any Elo rating):
 
-# Play against another engine (e.g. Stockfish):
-python3 tools/self_play.py \
-  --engine1 ./build/chess_bot --name1 ChessBot \
-  --engine2 /opt/homebrew/bin/stockfish --name2 Stockfish \
-  --games 20 --time 500
+```bash
+# Benchmark against Stockfish 1500 Elo (10 games):
+python3 tools/self_play.py --engine2 stockfish --stockfish-elo 1500 --games 10 --time 250
+
+# Benchmark against Stockfish 1700 Elo (10 games):
+python3 tools/self_play.py --engine2 stockfish --stockfish-elo 1700 --games 10 --time 250
+
+# Benchmark against Stockfish 2000 Elo (10 games):
+python3 tools/self_play.py --engine2 stockfish --stockfish-elo 2000 --games 10 --time 350
 ```
-Outputs win/draw/loss counts and computes exact Elo difference using the standard logistic equation:
-$$\Delta\text{Elo} = -400 \log_{10}\left(\frac{1}{S} - 1\right)$$
+
+Matches automatically alternate Black and White across standard tournament openings (Sicilian, French, Queen's Gambit, Italian, etc.) and calculate:
+- Win / Loss / Draw stats
+- Winrate %
+- Estimated Elo rating relative to Stockfish!
 
 ---
 
