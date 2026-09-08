@@ -135,11 +135,11 @@ void clear_tt() {
 
 // ── Win-Nudging Contempt & Anti-Draw Factor (Official Step 1) ────────────────
 // Why: Nudges the bot to play for a win. A repetition/50-move draw is scored
-// as -20 centipawns from the root engine's perspective.
+// as -10 centipawns from the root engine's perspective.
 // In Negamax, return values must be relative to pos.side_to_move():
 // If side_to_move() == root_color, a draw is -CONTEMPT (root avoids taking draws).
 // If side_to_move() != root_color, a draw is +CONTEMPT (opponent takes draws against root).
-static constexpr Score CONTEMPT_DRAW_SCORE = 20;
+static constexpr Score CONTEMPT_DRAW_SCORE = 10;
 
 // ── Negamax alpha-beta ──────────────────────────────────────────────────────
 
@@ -431,9 +431,9 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
             break; // Bank remaining 35% clock time only when deep and thoroughly stable!
         }
 
-        // Soft time limit: stop if current iteration used >= 60% of allocated budget
+        // Soft time limit: stop if current iteration used >= 80% of allocated budget
         // (the next depth takes 3-5x longer and would fail to finish)
-        if (limits.move_time_ms > 0 && completed.time_ms >= (limits.move_time_ms * 3 / 5))
+        if (limits.move_time_ms > 0 && completed.time_ms >= (limits.move_time_ms * 4 / 5))
             break;
 
         // Node limit check

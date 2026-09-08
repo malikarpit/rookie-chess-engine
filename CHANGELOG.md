@@ -100,7 +100,13 @@ For the full detailed engineering documentation with mathematical models and pha
   - **Cautious Easy Move Early Exit**: In `src/search/search.cpp`, raised early exit thresholds to `depth >= 8`, 4 consecutive stable iterations, and at least 65% time spent. This prevents the bot from hastily skipping deep tactics or checkmates.
   - **Asymmetric Root Contempt**: In `src/search/search.cpp`, aligned negamax return values with the root player: `pos.side_to_move() == root_color ? -20 : +20`. Eliminates the sign bug that caused the engine to shuffle kings for a false +20 cp bonus.
   - **LMR Threshold Shift**: Pushed Late Move Reduction threshold from move 4 to `move_count >= 6` and `depth >= 4`, ensuring the top 6 candidate moves receive 100% full-depth calculation.
-- **Rationale**: Eliminates hasty, shallow moves and king-shuffling; forces decisive tactical conversion when winning.
+### 9. Tournament Strength Tuning (v1.1.1): Soft Cutoff 80%, Contempt 10 cp & 128 MB TT
+- **Previous Values**: Soft cutoff 60% (`3/5`); Contempt 20 cp; Default deployment hash 64 MB.
+- **Official Implementations**:
+  - **Soft Time Cutoff Elevated (`60% → 80%`)**: Changed iterative deepening soft cutoff in `src/search/search.cpp` to `completed.time_ms >= limits.move_time_ms * 4 / 5`. Allows the engine to venture into the next depth ply more frequently while preserving the hard timeout guard inside `state.check_time()`.
+  - **Balanced Contempt (`20 cp → 10 cp`)**: Lowered contempt from 20 to 10 cp in `src/search/search.cpp`. Prevents over-aggressive draw rejection against master-level defenses while still avoiding trivial repetitions against lower-rated opponents.
+  - **Transposition Table Expansion (`64 MB → 128 MB`)**: Doubled default hash in `deployment/config.json` and `config.example.json` from 64 MB to 128 MB, expanding memory to ~8.3 million entries for instant transposition cutoffs.
+- **Rationale**: Maximizes practical playing strength and depth horizon in competitive tournaments without distorting tactical evaluation.
 
 ### Official Benchmark Tournament Records
 

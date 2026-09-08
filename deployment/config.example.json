@@ -1,7 +1,7 @@
 {
   "engine": {
     "path": "./build/chess_bot",
-    "hash_mb": 64,
+    "hash_mb": 128,
     "threads": 1
   },
   "lichess": {

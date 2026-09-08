@@ -238,6 +238,20 @@ Based on 50 tournament games evaluated against official **Stockfish calibrated t
 
 ---
 
+### Official Change 9: Tournament Strength Tuning (v1.1.1): Soft Cutoff 80%, Contempt 10 cp & 128 MB TT
+
+- **Files Modified**: [`src/search/search.cpp`](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp), [`deployment/config.json`](file:///Users/arpit/aiml/chess%20bot/deployment/config.json), [`deployment/config.example.json`](file:///Users/arpit/aiml/chess%20bot/deployment/config.example.json)
+- **Parameter Specification**:
+  - `Soft Cutoff`: Elevated from 60% (`limits.move_time_ms * 3 / 5`) to 80% (`limits.move_time_ms * 4 / 5`).
+  - `CONTEMPT_DRAW_SCORE`: Adjusted from 20 cp to 10 cp.
+  - `hash_mb`: Increased default from 64 MB to 128 MB in deployment configuration.
+- **Why We Made This Change**:
+  - 80% soft cutoff allows the engine to venture into the next iteration more frequently without risking time forfeit, gaining an additional search ply in crucial positions.
+  - 10 cp contempt factor provides the optimal balance: it rejects foolish repetition draws against weaker players while avoiding dangerous, suicidal draw avoidance against master-level defenses.
+  - 128 MB hash expands the Transposition Table to ~8.3 million entries, minimizing transposition collisions on Apple Silicon hardware.
+
+---
+
 ## Part 4: Verification & Test Suite Compliance
 
 All official architectural and parameter changes have been compiled and verified against the full engine test suite:
