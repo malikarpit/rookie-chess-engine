@@ -152,10 +152,25 @@ class LichessAdapter:
                 data = json.loads(resp.read().decode("utf-8"))
                 self.account_id = data.get("id", "").lower()
                 self.account_username = data.get("username", "")
-                logger.info(f"Authenticated as '{self.account_username}' (id: {self.account_id})")
+                title = data.get("title", "")
+                logger.info(f"Authenticated as '{self.account_username}' (id: {self.account_id}, title: {title or 'none'})")
+                if title != "BOT" and not self.base_url.startswith("http://127.0.0.1"):
+                    self.upgrade_to_bot()
                 return data
         except error.HTTPError as e:
             raise RuntimeError(f"Authentication error {e.code}: {e.reason}") from e
+
+    def upgrade_to_bot(self):
+        """Upgrades a standard account to a Bot account via Lichess API."""
+        url = f"{self.base_url}/api/bot/account/upgrade"
+        req = request.Request(url, data=b"", headers=self._headers(), method="POST")
+        try:
+            with request.urlopen(req, timeout=10) as resp:
+                logger.info("Account successfully upgraded to BOT status on Lichess!")
+        except Exception as e:
+            logger.warning(f"Note: Could not auto-upgrade to BOT status: {e}. "
+                           f"(If this is a new account that has never played rated human games, it will become a BOT; "
+                           f"otherwise, ensure your account has the BOT badge.)")
 
     def accept_challenge(self, challenge_id: str):
         url = f"{self.base_url}/api/challenge/{challenge_id}/accept"
