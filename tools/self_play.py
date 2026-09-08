@@ -39,7 +39,7 @@ STANDARD_OPENINGS = [
 
 
 class EngineProcess:
-    def __init__(self, path: str, name: str = "Engine", elo_limit: int = 0):
+    def __init__(self, path: str, name: str = "Engine", elo_limit: int = 0, hash_mb: int = 64):
         self.path = path
         self.name = name
         self.proc = subprocess.Popen(
@@ -52,9 +52,15 @@ class EngineProcess:
         )
         self.send("uci")
         while True:
-            line = self.proc.stdout.readline().strip()
-            if line == "uciok":
+            raw = self.proc.stdout.readline()
+            if not raw:
+                raise RuntimeError(f"Engine {name} ({path}) terminated during UCI handshake")
+            if raw.strip() == "uciok":
                 break
+
+        # Set hash table size if supported
+        if hash_mb > 0:
+            self.send(f"setoption name Hash value {hash_mb}")
 
         # Configure Stockfish Elo limiting if requested
         if elo_limit > 0 and "stockfish" in path.lower():
@@ -63,20 +69,28 @@ class EngineProcess:
 
         self.send("isready")
         while True:
-            line = self.proc.stdout.readline().strip()
-            if line == "readyok":
+            raw = self.proc.stdout.readline()
+            if not raw:
+                raise RuntimeError(f"Engine {name} ({path}) terminated while waiting for readyok")
+            if raw.strip() == "readyok":
                 break
 
     def send(self, cmd: str):
         self.proc.stdin.write(cmd + "\n")
         self.proc.stdin.flush()
 
-    def get_move(self, moves_str: str, time_ms: int) -> str:
+    def get_move(self, moves_str: str, time_ms: int = 0, depth: int = 0) -> str:
         if moves_str:
             self.send(f"position startpos moves {moves_str}")
         else:
             self.send("position startpos")
-        self.send(f"go movetime {time_ms}")
+
+        if depth > 0:
+            self.send(f"go depth {depth}")
+        elif time_ms > 0:
+            self.send(f"go movetime {time_ms}")
+        else:
+            self.send("go movetime 250")
 
         bestmove = ""
         while True:
@@ -107,8 +121,8 @@ def calculate_elo_diff(score_pct: float) -> str:
     return f"{sign}{diff:.1f}"
 
 
-def play_game(engine_w: EngineProcess, engine_b: EngineProcess, time_ms: int,
-              initial_moves_str: str = "", max_plies: int = 150):
+def play_game(engine_w: EngineProcess, engine_b: EngineProcess, time_ms: int = 0,
+              depth: int = 0, initial_moves_str: str = "", max_plies: int = 150):
     moves = initial_moves_str.split() if initial_moves_str else []
     engine_w.send("ucinewgame")
     engine_w.send("isready")
@@ -119,7 +133,7 @@ def play_game(engine_w: EngineProcess, engine_b: EngineProcess, time_ms: int,
         moves_str = " ".join(moves)
         current_engine = engine_w if ply % 2 == 0 else engine_b
 
-        move = current_engine.get_move(moves_str, time_ms)
+        move = current_engine.get_move(moves_str, time_ms=time_ms, depth=depth)
         if not move or move == "(none)" or len(move) not in (4, 5):
             # No legal move -> checkmate or stalemate
             winner = "Black" if ply % 2 == 0 else "White"
@@ -153,10 +167,12 @@ def main():
     parser.add_argument("--engine2", default="stockfish", help="Path to Engine 2 (default: stockfish)")
     parser.add_argument("--name1", default="ChessBot", help="Name for Engine 1")
     parser.add_argument("--name2", default="Stockfish", help="Name for Engine 2")
-    parser.add_argument("--stockfish-elo", type=int, default=1500,
-                        help="Calibrated Elo rating for Stockfish baseline (e.g. 1400, 1500, 1600, 1800)")
+    parser.add_argument("--stockfish-elo", type=int, default=1800,
+                        help="Calibrated Elo rating for Stockfish baseline (e.g. 1400, 1500, 1700, 2000, 2200)")
     parser.add_argument("--games", type=int, default=10, help="Number of games to play (default: 10)")
-    parser.add_argument("--time", type=int, default=250, help="Move time in milliseconds (default: 250ms)")
+    parser.add_argument("--time", type=int, default=350, help="Move time in milliseconds (default: 350ms)")
+    parser.add_argument("--depth", type=int, default=0, help="Fixed search depth limit (0 = use time instead)")
+    parser.add_argument("--hash", type=int, default=64, help="Transposition Table size in MB (default: 64MB)")
     args = parser.parse_args()
 
     e1_path = resolve_binary_path(args.engine1)
@@ -168,7 +184,8 @@ def main():
     print(f"Engine 1: {args.name1} ({e1_path})")
     name2_full = f"{args.name2} (Elo: {args.stockfish_elo})" if "stockfish" in e2_path.lower() else args.name2
     print(f"Engine 2: {name2_full} ({e2_path})")
-    print(f"Games: {args.games} | Thinking Time: {args.time} ms/move")
+    strength_info = f"Depth: {args.depth} plies" if args.depth > 0 else f"Thinking Time: {args.time} ms/move"
+    print(f"Games: {args.games} | {strength_info} | Hash: {args.hash} MB")
     print("-" * 65, flush=True)
 
     if not os.path.isfile(e1_path):
@@ -181,8 +198,8 @@ def main():
         print("Tip: Install Stockfish via 'brew install stockfish'")
         sys.exit(1)
 
-    e1 = EngineProcess(e1_path, args.name1)
-    e2 = EngineProcess(e2_path, args.name2, elo_limit=args.stockfish_elo)
+    e1 = EngineProcess(e1_path, args.name1, hash_mb=args.hash)
+    e2 = EngineProcess(e2_path, args.name2, elo_limit=args.stockfish_elo, hash_mb=args.hash)
 
     e1_wins = 0
     e2_wins = 0
@@ -202,7 +219,8 @@ def main():
             b_name = args.name2 if e1_is_white else args.name1
 
             start_t = time.time()
-            result, moves, reason = play_game(white_eng, black_eng, args.time, initial_moves_str=opening_str)
+            result, moves, reason = play_game(white_eng, black_eng, time_ms=args.time,
+                                              depth=args.depth, initial_moves_str=opening_str)
             dur = time.time() - start_t
 
             if result == "White":
