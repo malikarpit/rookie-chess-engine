@@ -349,6 +349,15 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
         completed.time_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
             now - state.start_time).count();
 
+        // Invoke info callback per completed iteration (docs/16 §2)
+        if (limits.info_callback) {
+            std::vector<Move> pv = extract_pv(pos, *state.tt, depth);
+            if (pv.empty() && !completed.best_move.is_none()) {
+                pv.push_back(completed.best_move);
+            }
+            limits.info_callback(depth, completed.score, state.nodes, completed.time_ms, pv);
+        }
+
         // If we found a forced mate, stop searching
         if (is_mate_score(completed.score)) break;
 
@@ -365,6 +374,38 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
     completed.nodes = state.nodes;
 
     return completed;
+}
+
+std::vector<Move> extract_pv(Position& pos, TranspositionTable& tt, int max_depth) {
+    std::vector<Move> pv;
+    std::vector<uint64_t> visited;
+    for (int d = 0; d < max_depth; ++d) {
+        uint64_t key = pos.zobrist_key();
+        if (std::find(visited.begin(), visited.end(), key) != visited.end()) break;
+        visited.push_back(key);
+
+        TTEntry entry;
+        if (!tt.probe(key, entry) || entry.best_move.is_none()) break;
+
+        MoveList legals;
+        generate_legal_moves(pos, legals);
+        bool legal = false;
+        for (Move m : legals) {
+            if (m == entry.best_move) {
+                legal = true;
+                break;
+            }
+        }
+        if (!legal) break;
+
+        pv.push_back(entry.best_move);
+        pos.make_move(entry.best_move);
+    }
+
+    for (auto it = pv.rbegin(); it != pv.rend(); ++it) {
+        pos.unmake_move(*it);
+    }
+    return pv;
 }
 
 } // namespace chess

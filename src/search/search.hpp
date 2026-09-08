@@ -25,15 +25,21 @@
 
 #include <chrono>
 #include <cstdint>
+#include <functional>
+#include <vector>
 
 namespace chess {
 
-// ── Search limits ──────────────────────────────────────────────────────────
+// ── Search limits and callbacks ────────────────────────────────────────────
+
+using SearchInfoCallback = std::function<void(int depth, Score score, uint64_t nodes,
+                                              int64_t time_ms, const std::vector<Move>& pv)>;
 
 struct SearchLimits {
     int max_depth = 64;                     // Maximum depth to search
     int64_t max_nodes = 0;                  // Node limit (0 = no limit)
     int move_time_ms = 0;                   // Time per move in ms (0 = no limit)
+    SearchInfoCallback info_callback{};     // Optional callback invoked per completed iteration
 };
 
 // ── Search result ──────────────────────────────────────────────────────────
@@ -86,6 +92,9 @@ void clear_tt();
 /// Returns the best move found and associated metadata.
 SearchResult search(Position& pos, const SearchLimits& limits,
                     TranspositionTable& tt = get_global_tt());
+
+/// Extract Principal Variation line from Transposition Table.
+std::vector<Move> extract_pv(Position& pos, TranspositionTable& tt, int max_depth);
 
 // ── Evaluation ─────────────────────────────────────────────────────────────
 

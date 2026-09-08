@@ -237,3 +237,70 @@ TEST(UCITest, DisplayCommand) {
     std::string response = out.str();
     EXPECT_NE(response.find("FEN: "), std::string::npos);
 }
+
+// ── 7. Full Local Game & Time Management (docs/17 Phase 13 Exit) ───────────
+
+TEST(UCITest, FullLocalUCIGame) {
+    // Phase 13 Exit Criterion: Full local UCI game works end-to-end
+    std::stringstream out;
+    UCIEngine engine(out);
+
+    engine.process_command("uci");
+    engine.process_command("ucinewgame");
+    engine.process_command("isready");
+
+    std::string moves_played;
+    for (int ply = 0; ply < 20; ++ply) {
+        out.str("");
+        out.clear();
+        std::string pos_cmd = "position startpos";
+        if (!moves_played.empty()) pos_cmd += " moves " + moves_played;
+        engine.process_command(pos_cmd);
+        engine.process_command("go depth 2");
+
+        std::string resp = out.str();
+        size_t bm_pos = resp.find("bestmove ");
+        ASSERT_NE(bm_pos, std::string::npos);
+        std::string best_move = resp.substr(bm_pos + 9);
+        // Trim newline and whitespace
+        size_t end_pos = best_move.find_first_of(" \r\n");
+        if (end_pos != std::string::npos) {
+            best_move = best_move.substr(0, end_pos);
+        }
+        ASSERT_FALSE(best_move.empty());
+        if (!moves_played.empty()) moves_played += " ";
+        moves_played += best_move;
+    }
+
+    EXPECT_GE(engine.position().fullmove_number(), 10u);
+    EXPECT_TRUE(engine.position().is_consistent());
+}
+
+TEST(UCITest, StreamingInfoIncludesPVAndNPS) {
+    std::stringstream out;
+    UCIEngine engine(out);
+
+    engine.process_command("position startpos");
+    engine.process_command("go depth 3");
+
+    std::string resp = out.str();
+    EXPECT_NE(resp.find("info depth 1"), std::string::npos);
+    EXPECT_NE(resp.find("info depth 2"), std::string::npos);
+    EXPECT_NE(resp.find("info depth 3"), std::string::npos);
+    EXPECT_NE(resp.find("score cp "), std::string::npos);
+    EXPECT_NE(resp.find("nps "), std::string::npos);
+    EXPECT_NE(resp.find("pv "), std::string::npos);
+    EXPECT_NE(resp.find("bestmove "), std::string::npos);
+}
+
+TEST(UCITest, MovesToGoTimeAllocation) {
+    std::stringstream out;
+    UCIEngine engine(out);
+
+    engine.process_command("position startpos");
+    // With 1000ms left and 10 moves to go, budget should be ~100ms
+    engine.process_command("go wtime 1000 btime 1000 movestogo 10");
+
+    std::string resp = out.str();
+    EXPECT_NE(resp.find("bestmove "), std::string::npos);
+}

@@ -189,6 +189,7 @@ void UCIEngine::handle_go(std::istringstream& ss) {
     int wtime = 0, btime = 0;
     int winc = 0, binc = 0;
     int64_t nodes = 0;
+    int movestogo = 0;
 
     while (ss >> token) {
         if (token == "depth") {
@@ -203,6 +204,8 @@ void UCIEngine::handle_go(std::istringstream& ss) {
             ss >> winc;
         } else if (token == "binc") {
             ss >> binc;
+        } else if (token == "movestogo") {
+            ss >> movestogo;
         } else if (token == "nodes") {
             ss >> nodes;
         } else if (token == "infinite") {
@@ -219,23 +222,37 @@ void UCIEngine::handle_go(std::istringstream& ss) {
     } else if (wtime > 0 || btime > 0) {
         int time_left = (pos_.side_to_move() == WHITE) ? wtime : btime;
         int inc = (pos_.side_to_move() == WHITE) ? winc : binc;
-        int target = (time_left / 25) + (inc * 3 / 4);
-        if (target > time_left - 50) target = time_left - 50;
-        if (target < 10) target = 10;
+        int moves_left = (movestogo > 0) ? std::min(movestogo, 50) : 30;
+        int target = (time_left / moves_left) + (inc * 3 / 4);
+        int max_allowed = std::max(10, time_left - 50);
+        if (target > max_allowed) target = max_allowed;
+        if (target < 5) target = 5;
         limits.move_time_ms = target;
     } else if (depth == 0 && nodes == 0) {
         // Default search depth if no limits specified
         limits.max_depth = 6;
     }
 
-    SearchResult result = search(pos_, limits);
+    // Streaming UCI info callback per completed iteration (docs/16 §2)
+    limits.info_callback = [this](int d, Score s, uint64_t n, int64_t t, const std::vector<Move>& pv) {
+        out_ << "info depth " << d << " ";
+        if (is_mate_score(s)) {
+            int moves_to_mate = (s > 0) ? (SCORE_MATE - s + 1) / 2 : -(SCORE_MATE + s + 1) / 2;
+            out_ << "score mate " << moves_to_mate << " ";
+        } else {
+            out_ << "score cp " << s << " ";
+        }
+        out_ << "nodes " << n << " time " << t << " ";
+        uint64_t nps = t > 0 ? (n * 1000) / t : n * 1000;
+        out_ << "nps " << nps << " pv";
+        for (Move m : pv) {
+            out_ << " " << move_to_uci(m);
+        }
+        out_ << "\n";
+        out_.flush();
+    };
 
-    // UCI search information reporting (docs/16 §2)
-    out_ << "info depth " << result.depth
-         << " score cp " << result.score
-         << " nodes " << result.nodes
-         << " time " << result.time_ms
-         << " pv " << move_to_uci(result.best_move) << "\n";
+    SearchResult result = search(pos_, limits);
 
     out_ << "bestmove " << move_to_uci(result.best_move) << "\n";
     out_.flush();
