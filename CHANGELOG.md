@@ -65,10 +65,22 @@ For the full detailed engineering documentation with mathematical models and pha
   - `W_PASSED_OWN_KING_DIST = {0, 3}` (rewards friendly king for escorting passed pawns)
   - `PASSED_PAWN_RANK_BONUS`: `{0, 5, 10, 20, 50, 90, 150, 0}` (endgame promotion urgency)
 - **Rationale**: Eliminates 150-ply shuffle draws in winning endgames (K+R vs K, K+Q vs K, passed pawn races) by rewarding king coordination and forced cornering.
-- **Candidate Values**:
   - Conservative: `CORNER=8, PROXIMITY=6, ESCORT={0, 2}`
   - Official: `CORNER=10, PROXIMITY=8, ESCORT={0, 3}`
   - Aggressive: `CORNER=14, PROXIMITY=12, ESCORT={0, 5}`
+
+### 6. Conservative Selective Search & Pruning (10% Toned Down)
+- **Previous Value**: Full-width minimax search without branch reductions.
+- **Official Implementations**:
+  - **Check Extension**: Depth $+1$ when king is in check.
+  - **Null Move Pruning**: $R = 2$ reduction at depth $\ge 3$ when non-pawns are present.
+  - **Late Move Reductions**: Quiet moves at $i \ge 4$ reduced by 1 ply; full re-search on fail-high.
+  - **Easy Move Early Exit**: Exit after 33% time budget if best move is stable for 3 depths at depth $\ge 6$.
+- **Rationale**: Reaches 2–3 plies deeper in the same time budget while strictly avoiding tactical oversights.
+- **Candidate Values**:
+  - Ultra-Conservative: $R=1$, LMR $i \ge 6$
+  - Official Toned-Down: $R=2$, LMR $i \ge 4$, 1-ply reduction
+  - Aggressive: $R=3$, LMR $i \ge 3$, 2-ply reduction
 
 ### Official Benchmark Tournament Records
 

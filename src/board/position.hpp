@@ -153,6 +153,12 @@ public:
     /// Undo the most recent make_move. Restores exact prior state.
     void unmake_move(Move m);
 
+    /// Apply a null move (skip turn, toggles side to move and clears EP).
+    void make_null_move();
+
+    /// Undo a null move.
+    void unmake_null_move();
+
     // ── Board modification (used by FEN parser and make/unmake) ─────────
 
     void put_piece(Piece pc, Square sq);

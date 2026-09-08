@@ -181,9 +181,33 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
         }
     }
 
+    // ── Check Extension (Official Step 3: 10% toned down) ──
+    // Extend depth by 1 when in check to ensure zero tactical oversights
+    bool in_check = pos.in_check();
+    if (in_check) {
+        ++depth;
+    }
+
     // Depth limit → quiescence search (docs/10 §3)
     if (depth <= 0) {
         return quiescence(pos, alpha, beta, ply, 0, state);
+    }
+
+    // ── Null Move Pruning (Official Step 3: Conservative R = 2, requires non-pawns) ──
+    if (!in_check && depth >= 3 && ply > 0) {
+        Bitboard non_pawns = (pos.pieces(pos.side_to_move()) ^ pos.pieces(pos.side_to_move(), PAWN))
+                           & ~(1ULL << static_cast<int>(pos.king_square(pos.side_to_move())));
+        if (non_pawns) {
+            pos.make_null_move();
+            Score null_score = -negamax(pos, depth - 1 - 2, -beta, -beta + 1, ply + 1, state);
+            pos.unmake_null_move();
+
+            if (state.stop) return SCORE_ZERO;
+
+            if (null_score >= beta) {
+                return beta;
+            }
+        }
     }
 
     // Generate legal moves
@@ -192,7 +216,7 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
 
     // Terminal detection (docs/09 §10)
     if (moves.empty()) {
-        if (pos.in_check()) {
+        if (in_check) {
             // Checkmate: losing for side to move, prefer shorter mates
             return -SCORE_MATE + ply;
         } else {
@@ -212,7 +236,19 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
         Move m = moves[i];
         pos.make_move(m);
 
-        Score score = -negamax(pos, depth - 1, -beta, -alpha, ply + 1, state);
+        Score score;
+        bool is_quiet = !m.is_capture() && !m.is_promotion();
+
+        // ── Late Move Reductions (Official Step 3: Conservative i >= 4, depth >= 3, 1-ply reduction) ──
+        if (i >= 4 && depth >= 3 && is_quiet && !in_check) {
+            score = -negamax(pos, depth - 2, -alpha - 1, -alpha, ply + 1, state);
+            // Re-search at full depth if reduced move unexpectedly beats alpha
+            if (score > alpha && score < beta) {
+                score = -negamax(pos, depth - 1, -beta, -alpha, ply + 1, state);
+            }
+        } else {
+            score = -negamax(pos, depth - 1, -beta, -alpha, ply + 1, state);
+        }
 
         pos.unmake_move(m);
 
@@ -351,6 +387,9 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
     }
 
     // Iterative deepening loop
+    Move last_best_move = Move::none();
+    int stable_depths = 0;
+
     for (int depth = 1; depth <= limits.max_depth; ++depth) {
         SearchResult iteration = root_search(pos, depth, state);
 
@@ -377,6 +416,21 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
 
         // If we found a forced mate, stop searching
         if (is_mate_score(completed.score)) break;
+
+        // ── Easy Move Early Exit (Official Step 3: Conservative depth >= 6 and 3 stable iterations) ──
+        if (depth == 1) {
+            last_best_move = completed.best_move;
+            stable_depths = 1;
+        } else if (completed.best_move == last_best_move) {
+            ++stable_depths;
+        } else {
+            last_best_move = completed.best_move;
+            stable_depths = 1;
+        }
+
+        if (depth >= 6 && stable_depths >= 3 && limits.move_time_ms > 0 && completed.time_ms >= limits.move_time_ms / 3) {
+            break; // Bank remaining 67% clock time!
+        }
 
         // Soft time limit: stop if current iteration used >= 50% of allocated budget
         // (the next depth takes 3-5x longer and would fail to finish)

@@ -295,6 +295,37 @@ void Position::unmake_move(Move m) {
         --fullmove_number_;
 }
 
+void Position::make_null_move() {
+    UndoInfo undo;
+    undo.castling = castling_rights_;
+    undo.ep_square = ep_square_;
+    undo.halfmove_clock = halfmove_clock_;
+    undo.zobrist_key = zobrist_key_;
+    undo.captured = NO_PIECE;
+
+    if (ep_square_ != SQ_NONE) {
+        zobrist_key_ ^= zobrist::ep_key(file_of(ep_square_));
+        ep_square_ = SQ_NONE;
+    }
+
+    side_to_move_ = ~side_to_move_;
+    zobrist_key_ ^= zobrist::side_key();
+    ++halfmove_clock_;
+
+    history_.push_back(undo);
+}
+
+void Position::unmake_null_move() {
+    assert(!history_.empty());
+    UndoInfo undo = history_.back();
+    history_.pop_back();
+
+    ep_square_ = undo.ep_square;
+    halfmove_clock_ = undo.halfmove_clock;
+    zobrist_key_ = undo.zobrist_key;
+    side_to_move_ = ~side_to_move_;
+}
+
 // ── FEN Parsing ─────────────────────────────────────────────────────────────
 
 bool Position::set_fen(std::string_view fen) {
