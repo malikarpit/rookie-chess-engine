@@ -167,10 +167,23 @@ class LichessAdapter:
         try:
             with request.urlopen(req, timeout=10) as resp:
                 logger.info("Account successfully upgraded to BOT status on Lichess!")
+        except error.HTTPError as e:
+            try:
+                body = e.read().decode("utf-8")
+            except Exception:
+                body = str(e)
+            if "bot:play" in body or "Missing scope" in body:
+                logger.error("=" * 65)
+                logger.error("CRITICAL ERROR: TOKEN MISSING 'bot:play' SCOPE!")
+                logger.error("Your Lichess token does not have permission to play as a bot.")
+                logger.error("1. Go to https://lichess.org/account/oauth/token")
+                logger.error("2. Check 'Play games with the bot API' (bot:play)")
+                logger.error("3. Generate and export the new token.")
+                logger.error("=" * 65)
+            else:
+                logger.warning(f"Could not auto-upgrade to BOT status: {body}")
         except Exception as e:
-            logger.warning(f"Note: Could not auto-upgrade to BOT status: {e}. "
-                           f"(If this is a new account that has never played rated human games, it will become a BOT; "
-                           f"otherwise, ensure your account has the BOT badge.)")
+            logger.warning(f"Could not auto-upgrade to BOT status: {e}")
 
     def accept_challenge(self, challenge_id: str):
         url = f"{self.base_url}/api/challenge/{challenge_id}/accept"
@@ -251,6 +264,15 @@ class LichessAdapter:
                     elif event_type == "chatLine":
                         continue
 
+        except error.HTTPError as e:
+            try:
+                msg = e.read().decode("utf-8")
+            except Exception:
+                msg = str(e)
+            if "bot:play" in msg:
+                logger.error(f"Cannot play game {game_id}: Token is missing 'bot:play' scope!")
+            else:
+                logger.info(f"Game {game_id} stream ended: HTTP {e.code} ({msg})")
         except Exception as e:
             logger.info(f"Game {game_id} stream ended: {e}")
         finally:
