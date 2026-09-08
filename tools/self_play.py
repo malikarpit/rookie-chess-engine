@@ -131,6 +131,18 @@ def main():
     print(f"Games: {args.games} | Thinking Time: {args.time} ms/move")
     print("-" * 65)
 
+    if not os.path.isfile(args.engine1):
+        print(f"\nError: Engine 1 binary not found at '{args.engine1}'")
+        print("Tip: Build the engine first with: cmake --build build --parallel")
+        sys.exit(1)
+
+    if not os.path.isfile(args.engine2):
+        print(f"\nError: Engine 2 binary not found at '{args.engine2}'")
+        print(f"Tip: To benchmark against a baseline copy, create it with:")
+        print(f"       cp {args.engine1} {args.engine2}")
+        print("     Or run self-play with: python3 tools/self_play.py --games 10")
+        sys.exit(1)
+
     e1 = EngineProcess(args.engine1, args.name1)
     e2 = EngineProcess(args.engine2, args.name2)
 
@@ -167,10 +179,10 @@ def main():
                 game_res = "Draw"
                 draws += 1
 
-            print(f"Game {g:2d}/{args.games}: {game_res:15s} | Plies: {len(moves):3d} | Time: {dur:.1f}s ({reason})")
+            print(f"Game {g:2d}/{args.games}: {game_res:15s} | Plies: {len(moves):3d} | Time: {dur:.1f}s ({reason})", flush=True)
 
     except KeyboardInterrupt:
-        print("\nMatch aborted early by user.")
+        print("\nMatch aborted early by user.", flush=True)
     finally:
         e1.stop()
         e2.stop()
