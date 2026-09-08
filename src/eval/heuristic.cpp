@@ -246,12 +246,25 @@ static constexpr Weight W_SHIELD_MISSING    = {-30,   0};   // per missing shiel
 static constexpr Weight W_KING_OPEN_FILE    = {-40, -10};   // open file near king (Official: boosted penalty from {-25, -5})
 
 // Passed pawn rank bonuses (from pawn's perspective: rank 1 irrelevant, rank 7 = about to promote)
+// Calibrated for endgame promotion urgency (modest boost on ranks 5 & 6)
 static constexpr Score PASSED_PAWN_RANK_BONUS[8] = {
-    0, 5, 10, 20, 40, 70, 120, 0   // ranks 0-7 from White's view
+    0, 5, 10, 20, 50, 90, 150, 0   // ranks 0-7 from White's view
 };
-static constexpr Weight W_PASSED_PAWN      = {  5,  15};   // multiplier on rank bonus
-static constexpr Weight W_PASSED_PROTECTED = { 10,  20};   // additional if protected
-static constexpr Weight W_PASSED_KING_DIST = {  0,  -5};   // per distance unit enemy king
+static constexpr Weight W_PASSED_PAWN          = {  5,  15};   // multiplier on rank bonus
+static constexpr Weight W_PASSED_PROTECTED     = { 10,  20};   // additional if protected
+static constexpr Weight W_PASSED_KING_DIST     = {  0,  -5};   // per distance unit enemy king
+static constexpr Weight W_PASSED_OWN_KING_DIST = {  0,   3};   // per proximity unit friendly king escort
+
+// ── 3.4 Endgame Mop-Up & King Cornering (Official Step 2) ───────────────────
+// Why: Converts material advantage into rapid checkmate by driving the enemy king
+// to the rim/corners and bringing the winning king into close proximity.
+// Prevents 150-ply shuffle draws in winning endgames (K+R vs K, K+Q vs K).
+// Candidate options:
+//   - Conservative:  CORNER=8,  PROXIMITY=6
+//   - Official:      CORNER=10, PROXIMITY=8
+//   - Aggressive:    CORNER=14, PROXIMITY=12
+static constexpr Score MOP_UP_CORNER_BONUS    = 10; // per unit pushed away from center
+static constexpr Score MOP_UP_PROXIMITY_BONUS = 8;  // per unit friendly king closes in
 
 // ═══════════════════════════════════════════════════════════════════════════
 // HELPER: interpolate a weight by phase
@@ -683,12 +696,53 @@ static Score eval_passed_pawns(const Position& pos, float phase) {
                 int king_dist = chebyshev_distance(sq, enemy_king);
                 base += interp(W_PASSED_KING_DIST, phase) * king_dist;
 
+                // Friendly king escort bonus in endgame
+                Square own_king = pos.king_square(col);
+                int own_dist = chebyshev_distance(sq, own_king);
+                base += interp(W_PASSED_OWN_KING_DIST, phase) * (7 - own_dist);
+
                 score += sign * base;
             }
         }
     }
 
     return score;
+}
+
+// ── 4.10 Endgame Mop-Up (Cornering & King Proximity) ────────────────────────
+// Distance from board center (0 at e4/e5/d4/d5, up to 6 at a1/h1/a8/h8)
+static inline int center_distance(Square sq) {
+    int f = file_of(sq);
+    int r = rank_of(sq);
+    int df = std::max(3 - f, f - 4);
+    int dr = std::max(3 - r, r - 4);
+    return df + dr;
+}
+
+static Score eval_mop_up(const Position& pos, float phase, Score mat) {
+    // Only active in late endgame (phase >= 0.65f) when one side has clear advantage (>= 2 pawns)
+    if (phase < 0.65f || std::abs(mat) < piece_value(PAWN) * 2) {
+        return SCORE_ZERO;
+    }
+    Color win_c = (mat > 0) ? WHITE : BLACK;
+    Color lose_c = ~win_c;
+
+    Square win_k = pos.king_square(win_c);
+    Square lose_k = pos.king_square(lose_c);
+
+    // 1. Pushing defending king to the edge/corners
+    int corner = center_distance(lose_k); // 0 (center) to 6 (corners)
+
+    // 2. Closing distance between attacking king and defending king
+    int dist = chebyshev_distance(win_k, lose_k); // 1 to 7
+
+    Score mop_up = static_cast<Score>(corner * MOP_UP_CORNER_BONUS + (7 - dist) * MOP_UP_PROXIMITY_BONUS);
+
+    // Scale linearly as more non-pawn material is traded off
+    float eg_weight = (phase - 0.65f) / 0.35f;
+    mop_up = static_cast<Score>(mop_up * eg_weight);
+
+    return (win_c == WHITE) ? mop_up : -mop_up;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -701,7 +755,8 @@ Score heuristic_evaluate(const Position& pos) {
     // White-centric score
     Score score = SCORE_ZERO;
 
-    score += eval_material(pos);           // §3
+    Score mat = eval_material(pos);
+    score += mat;                          // §3
     score += eval_pst(pos, phase);         // §4
     score += eval_mobility(pos, phase);    // §5
     score += eval_king_safety(pos, phase); // §6
@@ -710,6 +765,7 @@ Score heuristic_evaluate(const Position& pos) {
     score += eval_development(pos, phase); // §9
     score += eval_piece_activity(pos, phase); // §10
     score += eval_passed_pawns(pos, phase);   // §11
+    score += eval_mop_up(pos, phase, mat);    // §12 Mop-up endgame cornering
 
     // Convert to side-to-move perspective (docs/12 §8)
     return (pos.side_to_move() == WHITE) ? score : -score;

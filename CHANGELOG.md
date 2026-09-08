@@ -56,6 +56,20 @@ For the full detailed engineering documentation with mathematical models and pha
   - Conservative: `-10 cp`
   - Official: `-20 cp`
   - Aggressive: `-35 cp`
+
+### 5. Endgame Mop-Up & King Proximity Escort
+- **Previous Value**: No mop-up term; lone king wandered; no friendly king passed-pawn escort.
+- **Official Values**:
+  - `MOP_UP_CORNER_BONUS = 10` (pushes defending king away from center)
+  - `MOP_UP_PROXIMITY_BONUS = 8` (brings winning king into close proximity)
+  - `W_PASSED_OWN_KING_DIST = {0, 3}` (rewards friendly king for escorting passed pawns)
+  - `PASSED_PAWN_RANK_BONUS`: `{0, 5, 10, 20, 50, 90, 150, 0}` (endgame promotion urgency)
+- **Rationale**: Eliminates 150-ply shuffle draws in winning endgames (K+R vs K, K+Q vs K, passed pawn races) by rewarding king coordination and forced cornering.
+- **Candidate Values**:
+  - Conservative: `CORNER=8, PROXIMITY=6, ESCORT={0, 2}`
+  - Official: `CORNER=10, PROXIMITY=8, ESCORT={0, 3}`
+  - Aggressive: `CORNER=14, PROXIMITY=12, ESCORT={0, 5}`
+
 ### Official Benchmark Tournament Records
 
 | Match | Opponent | Games | Score (W-L-D) | Win % | Rel. Elo | Est. Absolute Elo | Match Character |

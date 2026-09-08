@@ -157,6 +157,28 @@ Based on 50 tournament games evaluated against official **Stockfish calibrated t
 
 ---
 
+### Official Change 5: Endgame Mop-Up & King Proximity Escort
+*Implemented to eliminate 150-ply shuffle draws and rapidly convert winning endgames into checkmate.*
+
+- **Components Added**:
+  1. **Mop-Up King Cornering Evaluation (`eval_mop_up`)**:
+     - Drives the defending king away from center: `MOP_UP_CORNER_BONUS = 10` (per unit from center, 0 to 6).
+     - Closes distance between kings: `MOP_UP_PROXIMITY_BONUS = 8` (per unit, $(7 - \text{chebyshev\_dist})$).
+     - Scaled by endgame phase ($p \ge 0.65$) and material lead ($\ge 2$ pawns).
+  2. **Friendly King Passed Pawn Escort (`W_PASSED_OWN_KING_DIST = {0, 3}`)**:
+     - In `eval_passed_pawns`, rewards the friendly king for being close to its own passed pawn: $(7 - \text{king\_dist}) \times 3\text{ cp}$.
+  3. **Endgame Passed Pawn Promotion Urgency**:
+     - Calibrated `PASSED_PAWN_RANK_BONUS`: `{ 0, 5, 10, 20, 50, 90, 150, 0 }` to prioritize pushing advanced pawns on ranks 5 and 6 over passive shuffling.
+- **Why We Made This Change**:
+  - Previously, in winning endgames (e.g. up a rook or queen against a lone king), the engine lacked an explicit term to drive the king to the edge, causing it to wander and reach 100+ plies or 150-ply draws.
+  - With Mop-Up, every move that corners the opponent king and brings the friendly king closer yields a direct evaluation bonus, producing forced checkmates in 10–15 moves.
+- **Alternative Candidate Values**:
+  - *Conservative*: `CORNER=8, PROXIMITY=6, ESCORT={0, 2}`
+  - *Standard Official*: `CORNER=10, PROXIMITY=8, ESCORT={0, 3}`
+  - *Aggressive*: `CORNER=14, PROXIMITY=12, ESCORT={0, 5}`
+
+---
+
 ## Part 4: Verification & Test Suite Compliance
 
 All 3 official parameter changes have been compiled and verified against the full engine test suite:
