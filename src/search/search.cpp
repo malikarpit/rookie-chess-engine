@@ -117,6 +117,22 @@ static Score quiescence(Position& pos, Score alpha, Score beta,
     return alpha;
 }
 
+// ── Global Transposition Table ─────────────────────────────────────────────
+
+static TranspositionTable s_global_tt(16);
+
+TranspositionTable& get_global_tt() {
+    return s_global_tt;
+}
+
+void set_tt_size_mb(size_t mb) {
+    s_global_tt.resize(mb);
+}
+
+void clear_tt() {
+    s_global_tt.clear();
+}
+
 // ── Negamax alpha-beta ──────────────────────────────────────────────────────
 
 static Score negamax(Position& pos, int depth, Score alpha, Score beta,
@@ -124,6 +140,34 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
     ++state.nodes;
     state.check_time();
     if (state.stop) return SCORE_ZERO;
+
+    // ── Transposition Table Probe (docs/10 §12, §22) ────────────────────────
+    TTEntry tt_entry;
+    Move tt_move = Move::none();
+    Score orig_alpha = alpha;
+
+    if (state.tt && state.tt->probe(pos.zobrist_key(), tt_entry)) {
+        tt_move = tt_entry.best_move;
+        // Non-root cutoff condition: entry must be searched to at least this depth
+        if (tt_entry.depth >= depth && ply > 0) {
+            Score tt_score = score_from_tt(tt_entry.score, ply);
+            if (tt_entry.bound == Bound::EXACT) {
+                state.tt->record_cutoff();
+                return tt_score;
+            } else if (tt_entry.bound == Bound::LOWERBOUND && tt_score >= beta) {
+                state.tt->record_cutoff();
+                return tt_score;
+            } else if (tt_entry.bound == Bound::UPPERBOUND && tt_score <= alpha) {
+                state.tt->record_cutoff();
+                return tt_score;
+            }
+        }
+    }
+
+    // Depth limit → quiescence search (docs/10 §3)
+    if (depth <= 0) {
+        return quiescence(pos, alpha, beta, ply, 0, state);
+    }
 
     // Generate legal moves
     MoveList moves;
@@ -140,15 +184,17 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
         }
     }
 
-    // Depth limit → quiescence search (docs/10 §3)
-    if (depth <= 0) {
-        return quiescence(pos, alpha, beta, ply, 0, state);
+    // TT Move Ordering (docs/10 §14, docs/11 §2):
+    // If the TT contains a best move from an earlier or shallower search, try it first
+    if (!tt_move.is_none()) {
+        auto it = std::find(moves.begin(), moves.end(), tt_move);
+        if (it != moves.end() && it != moves.begin()) {
+            std::rotate(moves.begin(), it, it + 1);
+        }
     }
 
-    // Node limit check
-    if (state.stop) return SCORE_ZERO;
-
     Score best = -SCORE_INFINITE;
+    Move best_move_found = Move::none();
 
     for (Move m : moves) {
         pos.make_move(m);
@@ -161,6 +207,7 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
 
         if (score > best) {
             best = score;
+            best_move_found = m;
         }
 
         if (best > alpha) {
@@ -171,6 +218,20 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
         if (alpha >= beta) {
             break;
         }
+    }
+
+    // ── Transposition Table Store (docs/10 §22) ─────────────────────────────
+    if (state.tt && !state.stop) {
+        Bound bound;
+        if (best >= beta) {
+            bound = Bound::LOWERBOUND;
+        } else if (best > orig_alpha) {
+            bound = Bound::EXACT;
+        } else {
+            bound = Bound::UPPERBOUND;
+        }
+        state.tt->store(pos.zobrist_key(), depth, score_to_tt(best, ply),
+                        bound, best_move_found);
     }
 
     return best;
@@ -191,9 +252,21 @@ static SearchResult root_search(Position& pos, int depth, SearchState& state) {
         return result;
     }
 
+    // Order TT move first at root
+    TTEntry root_entry;
+    if (state.tt && state.tt->probe(pos.zobrist_key(), root_entry)) {
+        if (!root_entry.best_move.is_none()) {
+            auto it = std::find(moves.begin(), moves.end(), root_entry.best_move);
+            if (it != moves.end() && it != moves.begin()) {
+                std::rotate(moves.begin(), it, it + 1);
+            }
+        }
+    }
+
     Score alpha = -SCORE_INFINITE;
     Score beta  =  SCORE_INFINITE;
     Score best  = -SCORE_INFINITE;
+    Score orig_alpha = alpha;
 
     for (Move m : moves) {
         pos.make_move(m);
@@ -215,16 +288,32 @@ static SearchResult root_search(Position& pos, int depth, SearchState& state) {
         }
     }
 
+    // Store root result in TT
+    if (state.tt && !state.stop && !result.best_move.is_none()) {
+        Bound bound;
+        if (best >= beta) {
+            bound = Bound::LOWERBOUND;
+        } else if (best > orig_alpha) {
+            bound = Bound::EXACT;
+        } else {
+            bound = Bound::UPPERBOUND;
+        }
+        state.tt->store(pos.zobrist_key(), depth, score_to_tt(best, 0),
+                        bound, result.best_move);
+    }
+
     result.nodes = state.nodes;
     return result;
 }
 
 // ── Iterative deepening driver (docs/09 §13–§16) ───────────────────────────
 
-SearchResult search(Position& pos, const SearchLimits& limits) {
+SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTable& tt) {
     SearchState state;
     state.start_time = std::chrono::steady_clock::now();
     state.time_limit_ms = limits.move_time_ms;
+    state.tt = &tt;
+    tt.new_search();
 
     SearchResult completed;
     completed.depth = 0;

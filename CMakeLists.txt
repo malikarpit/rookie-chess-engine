@@ -13,6 +13,7 @@ add_library(chess_engine STATIC
     src/board/position.cpp
     src/board/movegen.cpp
     src/search/search.cpp
+    src/search/tt.cpp
     src/eval/heuristic.cpp
 )
 target_include_directories(chess_engine PUBLIC ${CMAKE_SOURCE_DIR}/src)
@@ -39,6 +40,7 @@ add_executable(chess_tests
     tests/test_search.cpp
     tests/test_heuristic.cpp
     tests/test_quiescence.cpp
+    tests/test_tt.cpp
 )
 target_link_libraries(chess_tests PRIVATE chess_engine GTest::gtest_main)
 target_include_directories(chess_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)

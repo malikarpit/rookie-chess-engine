@@ -20,6 +20,7 @@
 
 #include "board/position.hpp"
 #include "board/move.hpp"
+#include "search/tt.hpp"
 
 #include <chrono>
 #include <cstdint>
@@ -51,6 +52,7 @@ struct SearchState {
     bool stop = false;
     std::chrono::steady_clock::time_point start_time;
     int64_t time_limit_ms = 0;
+    TranspositionTable* tt = nullptr;
 
     // Check time every N nodes to avoid syscall overhead
     static constexpr int TIME_CHECK_INTERVAL = 2048;
@@ -69,14 +71,23 @@ struct SearchState {
 
 // ── Public interface ───────────────────────────────────────────────────────
 
+/// Access the global engine transposition table.
+TranspositionTable& get_global_tt();
+
+/// Set global transposition table size in megabytes.
+void set_tt_size_mb(size_t mb);
+
+/// Clear the global transposition table.
+void clear_tt();
+
 /// Run the search from the given position with the specified limits.
 /// Returns the best move found and associated metadata.
-SearchResult search(Position& pos, const SearchLimits& limits);
+SearchResult search(Position& pos, const SearchLimits& limits,
+                    TranspositionTable& tt = get_global_tt());
 
-// ── Evaluation (temporary simple evaluator, to be replaced in Phase 8) ─────
+// ── Evaluation ─────────────────────────────────────────────────────────────
 
 /// Evaluate the position from the side to move's perspective.
-/// Phase 7: Material only. Phase 8+: Full heuristic.
 [[nodiscard]] Score evaluate(const Position& pos);
 
 } // namespace chess
