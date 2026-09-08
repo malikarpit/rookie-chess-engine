@@ -19,8 +19,8 @@ def main():
                         help="Username of opponent to challenge (e.g. maia1, maia5, maia9)")
     parser.add_argument("--clock", default="180+2",
                         help="Time control: <limit_seconds>+<increment_seconds> (e.g. 180+2, 60+1, 300+3)")
-    parser.add_argument("--rated", action="store_true", default=True,
-                        help="Rated game (default: True)")
+    parser.add_argument("--rated", action="store_true", default=False,
+                        help="Rated game (default: False/Casual for maximum bot acceptance; pass --rated for rated)")
     parser.add_argument("--token", default="",
                         help="Lichess token (or use LICHESS_TOKEN env var)")
     args = parser.parse_args()
@@ -35,16 +35,18 @@ def main():
     inc = int(parts[1]) if len(parts) >= 2 else 2
 
     url = f"https://lichess.org/api/challenge/{args.opponent}"
-    payload = json.dumps({
-        "rated": args.rated,
+    from urllib import parse
+    form_data = {
+        "rated": "true" if args.rated else "false",
         "clock.limit": limit,
         "clock.increment": inc,
         "color": "random"
-    }).encode("utf-8")
+    }
+    payload = parse.urlencode(form_data).encode("utf-8")
 
     headers = {
         "Authorization": f"Bearer {token}",
-        "Content-Type": "application/json",
+        "Content-Type": "application/x-www-form-urlencoded",
         "User-Agent": "ChessBot-ChallengeTool/1.0.0"
     }
 

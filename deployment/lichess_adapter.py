@@ -345,8 +345,17 @@ class LichessAdapter:
                     if event_type == "challenge":
                         challenge = event.get("challenge", {})
                         cid = challenge.get("id")
-                        c_challenger = challenge.get("challenger", {}).get("name", "Unknown")
-                        logger.info(f"Incoming challenge {cid} from {c_challenger}")
+                        challenger_info = challenge.get("challenger", {})
+                        c_challenger_name = challenger_info.get("name", "Unknown")
+                        c_challenger_id = challenger_info.get("id", "").lower()
+
+                        # If this challenge was initiated by us, do not attempt to accept it
+                        if c_challenger_id == self.account_id:
+                            dest_name = challenge.get("destUser", {}).get("name", "opponent")
+                            logger.info(f"Outgoing challenge {cid} to @{dest_name} is awaiting their response...")
+                            continue
+
+                        logger.info(f"Incoming challenge {cid} from @{c_challenger_name}")
                         # Auto-accept challenge based on config
                         max_games = self.config.get("challenge_rules", {}).get("max_concurrent_games", 1)
                         with self.active_games_lock:
