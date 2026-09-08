@@ -21,6 +21,7 @@
 #include "board/position.hpp"
 #include "board/move.hpp"
 #include "search/tt.hpp"
+#include "search/order.hpp"
 
 #include <chrono>
 #include <cstdint>
@@ -53,6 +54,7 @@ struct SearchState {
     std::chrono::steady_clock::time_point start_time;
     int64_t time_limit_ms = 0;
     TranspositionTable* tt = nullptr;
+    MoveOrderer orderer;
 
     // Check time every N nodes to avoid syscall overhead
     static constexpr int TIME_CHECK_INTERVAL = 2048;

@@ -184,19 +184,15 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
         }
     }
 
-    // TT Move Ordering (docs/10 §14, docs/11 §2):
-    // If the TT contains a best move from an earlier or shallower search, try it first
-    if (!tt_move.is_none()) {
-        auto it = std::find(moves.begin(), moves.end(), tt_move);
-        if (it != moves.end() && it != moves.begin()) {
-            std::rotate(moves.begin(), it, it + 1);
-        }
-    }
+    // Move Ordering (docs/11 §3–§11, §20):
+    // TT move -> Promotions -> Captures (MVV-LVA) -> Killers -> History -> Quiet
+    state.orderer.order_moves(pos, moves, tt_move, ply);
 
     Score best = -SCORE_INFINITE;
     Move best_move_found = Move::none();
 
-    for (Move m : moves) {
+    for (size_t i = 0; i < moves.size(); ++i) {
+        Move m = moves[i];
         pos.make_move(m);
 
         Score score = -negamax(pos, depth - 1, -beta, -alpha, ply + 1, state);
@@ -216,6 +212,11 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
 
         // Beta cutoff
         if (alpha >= beta) {
+            state.orderer.record_move_cutoff_type(m, tt_move, ply);
+            if (i == 0) {
+                state.orderer.record_first_move_cutoff();
+            }
+            state.orderer.record_cutoff(pos.side_to_move(), m, depth, ply);
             break;
         }
     }
@@ -252,16 +253,13 @@ static SearchResult root_search(Position& pos, int depth, SearchState& state) {
         return result;
     }
 
-    // Order TT move first at root
+    // Order moves at root (docs/11 §12)
     TTEntry root_entry;
+    Move root_tt_move = Move::none();
     if (state.tt && state.tt->probe(pos.zobrist_key(), root_entry)) {
-        if (!root_entry.best_move.is_none()) {
-            auto it = std::find(moves.begin(), moves.end(), root_entry.best_move);
-            if (it != moves.end() && it != moves.begin()) {
-                std::rotate(moves.begin(), it, it + 1);
-            }
-        }
+        root_tt_move = root_entry.best_move;
     }
+    state.orderer.order_moves(pos, moves, root_tt_move, 0);
 
     Score alpha = -SCORE_INFINITE;
     Score beta  =  SCORE_INFINITE;
@@ -314,6 +312,7 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
     state.time_limit_ms = limits.move_time_ms;
     state.tt = &tt;
     tt.new_search();
+    state.orderer.clear();
 
     SearchResult completed;
     completed.depth = 0;
