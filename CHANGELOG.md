@@ -53,6 +53,7 @@ For the full detailed engineering documentation with mathematical models and pha
 |:---:|:---|:---:|:---:|:---:|:---:|:---:|:---|
 | **Match 1** | Stockfish 2000 Elo | 10 | **8 - 0 - 2** | **90.0%** | **+381.7** | **~2382** | Undefeated; converted 8 checkmates via 7th rank rooks & bishop pair. |
 | **Match 2** | Stockfish 2400 Elo (IM) | 10 | **9 - 0 - 1** | **95.0%** | **+511.5** | **~2912** | Complete tactical domination; 9 checkmates, 1 draw, 0 losses. |
+| **Match 3** | Stockfish 2800 Elo (Super-GM) | 10 | **7 - 0 - 3** | **85.0%** | **+301.3** | **~3101** | Super-GM level test: 7 checkmates, 3 draws, 0 losses! |
 
 ---
 

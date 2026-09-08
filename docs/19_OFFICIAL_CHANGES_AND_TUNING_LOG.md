@@ -207,3 +207,31 @@ Both verification matches were played under strict tournament conditions: 150ms 
 | 9 | Caro-Kann Defense (`e4 c6`) | White | **ChessBot won** | 119 | 15.5s | Checkmate |
 | 10 | Caro-Kann Defense (`e4 c6`) | Black | **ChessBot won** | 86 | 11.9s | Checkmate |
 
+---
+
+### Match 3: High-Stakes Super-GM Match vs Stockfish 2800 Elo
+*Executed against Super-Grandmaster / World Championship level calibration.*
+
+- **Opponent**: Stockfish 19 (`UCI_LimitStrength = true`, `UCI_Elo = 2800`)
+- **Total Games**: 10
+- **ChessBot Wins**: 7 (70.0%)
+- **Stockfish Wins**: 0 (0.0%)
+- **Draws**: 3 (30.0%)
+- **Final Score**: **8.5 / 10.0 (85.0% win rate)**
+- **Relative Elo**: **+301.3 Elo**
+- **Calibrated Rating**: **~3101 Elo**
+
+| Game | Opening | ChessBot Color | Result | Plies | Duration | Method |
+|:---:|:---|:---:|:---:|:---:|:---:|:---|
+| 1 | Standard startpos | White | **ChessBot won** | 49 | 6.8s | Checkmate |
+| 2 | Standard startpos | Black | **ChessBot won** | 104 | 14.2s | Checkmate |
+| 3 | Open Game (`e4 e5`) | White | **ChessBot won** | 65 | 8.1s | Checkmate |
+| 4 | Open Game (`e4 e5`) | Black | Draw | 150 | 20.8s | Max plies reached |
+| 5 | Sicilian Defense (`e4 c5`) | White | **ChessBot won** | 115 | 12.9s | Checkmate |
+| 6 | Sicilian Defense (`e4 c5`) | Black | Draw | 150 | 19.2s | Max plies reached |
+| 7 | French Defense (`e4 e6`) | White | **ChessBot won** | 99 | 13.2s | Checkmate |
+| 8 | French Defense (`e4 e6`) | Black | Draw | 150 | 18.9s | Max plies reached |
+| 9 | Caro-Kann Defense (`e4 c6`) | White | **ChessBot won** | 83 | 9.5s | Checkmate |
+| 10 | Caro-Kann Defense (`e4 c6`) | Black | **ChessBot won** | 90 | 11.3s | Checkmate |
+
+
