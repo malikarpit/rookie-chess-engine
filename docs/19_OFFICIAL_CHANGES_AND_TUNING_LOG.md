@@ -148,3 +148,62 @@ All 3 official parameter changes have been compiled and verified against the ful
 - **Test Executable**: `build/chess_tests`
 - **GoogleTest Status**: **271 of 271 unit tests passed (100% pass rate)**
 - **Regression Check**: Confirmed that material counts, bitboard representations, and quiescence tactical resolutions remain completely consistent.
+
+---
+
+## Part 5: Official Tournament Match Records (v1.1.0)
+
+Both verification matches were played under strict tournament conditions: 150ms move time, alternating colors, and standard paired opening books (`tools/self_play.py`).
+
+### Match 1: Verification Match vs Stockfish 2000 Elo
+*Executed to validate the unified 3 official settings.*
+
+- **Opponent**: Stockfish 19 (`UCI_LimitStrength = true`, `UCI_Elo = 2000`)
+- **Total Games**: 10
+- **ChessBot Wins**: 8 (80.0%)
+- **Stockfish Wins**: 0 (0.0%)
+- **Draws**: 2 (20.0%)
+- **Final Score**: **9.0 / 10.0 (90.0% win rate)**
+- **Relative Elo**: **+381.7 Elo**
+- **Calibrated Rating**: **~2382 Elo**
+
+| Game | Opening | ChessBot Color | Result | Plies | Duration | Method |
+|:---:|:---|:---:|:---:|:---:|:---:|:---|
+| 1 | Standard startpos | White | **ChessBot won** | 125 | 16.9s | Checkmate |
+| 2 | Standard startpos | Black | **ChessBot won** | 78 | 10.5s | Checkmate |
+| 3 | Open Game (`e4 e5`) | White | **ChessBot won** | 129 | 15.7s | Checkmate |
+| 4 | Open Game (`e4 e5`) | Black | Draw | 150 | 21.5s | Max plies reached |
+| 5 | Sicilian Defense (`e4 c5`) | White | **ChessBot won** | 59 | 7.6s | Checkmate |
+| 6 | Sicilian Defense (`e4 c5`) | Black | **ChessBot won** | 106 | 14.1s | Checkmate |
+| 7 | French Defense (`e4 e6`) | White | **ChessBot won** | 141 | 19.0s | Checkmate |
+| 8 | French Defense (`e4 e6`) | Black | **ChessBot won** | 80 | 10.8s | Checkmate |
+| 9 | Caro-Kann Defense (`e4 c6`) | White | Draw | 84 | 11.7s | 3-fold repetition |
+| 10 | Caro-Kann Defense (`e4 c6`) | Black | **ChessBot won** | 76 | 9.8s | Checkmate |
+
+---
+
+### Match 2: Challenge Match vs Stockfish 2400 Elo (IM Benchmark)
+*Executed to evaluate v1.1.0 against International Master level defense.*
+
+- **Opponent**: Stockfish 19 (`UCI_LimitStrength = true`, `UCI_Elo = 2400`)
+- **Total Games**: 10
+- **ChessBot Wins**: 9 (90.0%)
+- **Stockfish Wins**: 0 (0.0%)
+- **Draws**: 1 (10.0%)
+- **Final Score**: **9.5 / 10.0 (95.0% win rate)**
+- **Relative Elo**: **+511.5 Elo**
+- **Calibrated Rating**: **~2912 Elo**
+
+| Game | Opening | ChessBot Color | Result | Plies | Duration | Method |
+|:---:|:---|:---:|:---:|:---:|:---:|:---|
+| 1 | Standard startpos | White | **ChessBot won** | 97 | 11.8s | Checkmate |
+| 2 | Standard startpos | Black | **ChessBot won** | 98 | 11.3s | Checkmate |
+| 3 | Open Game (`e4 e5`) | White | **ChessBot won** | 55 | 7.4s | Checkmate |
+| 4 | Open Game (`e4 e5`) | Black | **ChessBot won** | 86 | 11.9s | Checkmate |
+| 5 | Sicilian Defense (`e4 c5`) | White | **ChessBot won** | 71 | 9.9s | Checkmate |
+| 6 | Sicilian Defense (`e4 c5`) | Black | **ChessBot won** | 104 | 12.9s | Checkmate |
+| 7 | French Defense (`e4 e6`) | White | **ChessBot won** | 79 | 10.4s | Checkmate |
+| 8 | French Defense (`e4 e6`) | Black | Draw | 150 | 20.4s | Max plies reached |
+| 9 | Caro-Kann Defense (`e4 c6`) | White | **ChessBot won** | 119 | 15.5s | Checkmate |
+| 10 | Caro-Kann Defense (`e4 c6`) | Black | **ChessBot won** | 86 | 11.9s | Checkmate |
+
