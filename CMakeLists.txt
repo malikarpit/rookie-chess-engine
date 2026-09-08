@@ -16,8 +16,16 @@ add_library(chess_engine STATIC
     src/search/tt.cpp
     src/search/order.cpp
     src/eval/heuristic.cpp
+    src/uci/uci.cpp
 )
 target_include_directories(chess_engine PUBLIC ${CMAKE_SOURCE_DIR}/src)
+
+# ── Standalone executable ────────────────────────────────────────────────────
+add_executable(chess_bot
+    src/main.cpp
+)
+target_link_libraries(chess_bot PRIVATE chess_engine)
+target_include_directories(chess_bot PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
 # ── GoogleTest ──────────────────────────────────────────────────────────────────
 include(FetchContent)
@@ -43,6 +51,7 @@ add_executable(chess_tests
     tests/test_quiescence.cpp
     tests/test_tt.cpp
     tests/test_order.cpp
+    tests/test_uci.cpp
 )
 target_link_libraries(chess_tests PRIVATE chess_engine GTest::gtest_main)
 target_include_directories(chess_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
