@@ -84,9 +84,11 @@ static Score quiescence(Position& pos, Score alpha, Score beta,
     });
 
     for (Move m : captures) {
-        // SEE Pruning: Prune losing captures in quiescence search (e.g. QxP defended by pawn).
-        // Pawn promotions are exempted as they involve pawn transformation.
-        if (!m.is_promotion() && !see_ge(pos, m, 0)) {
+        // SEE Pruning: Prune ALL losing captures/promotions in quiescence search.
+        // If the exchange is losing (SEE < 0), the move is tactically unsound
+        // regardless of whether it's a capture, promotion, or promotion-capture.
+        // e.g. Qxg5 into hxg5, or f1=Q into Nxf1 — both must be pruned.
+        if (!see_ge(pos, m, 0)) {
             continue;
         }
 
@@ -239,13 +241,40 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
 
     for (size_t i = 0; i < moves.size(); ++i) {
         Move m = moves[i];
+
+        // ── SEE Pruning in Main Search (Bug #1 + #2 fix) ──────────────────
+        // At shallow non-root depths, skip losing captures and losing promotions
+        // entirely. These are already ordered last, but searching them wastes
+        // time and — at low depth — risks misjudging them as acceptable.
+        // Do NOT prune when:
+        //   - We're in check (all evasions must be considered)
+        //   - We haven't found any move yet (best == -SCORE_INFINITE)
+        //   - We're at the root (ply == 0)
+        //   - The position is a potential mate (best near SCORE_MATE)
+        if (!in_check && ply > 0 && best > -SCORE_MATE + 200) {
+            bool is_losing_tactical = false;
+            if (m.is_capture() || m.is_promotion()) {
+                if (!see_ge(pos, m, 0)) {
+                    is_losing_tactical = true;
+                }
+            }
+            if (is_losing_tactical && depth <= 3) {
+                continue;  // Hard prune losing captures/promotions at depth <= 3
+            }
+        }
+
         pos.make_move(m);
 
         Score score;
         bool is_quiet = !m.is_capture() && !m.is_promotion();
+        // Check if this capture has SEE < 0 (for LMR extension)
+        bool is_losing_capture = (m.is_capture() || m.is_promotion()) && !see_ge(pos, m, 0);
 
-        // ── Late Move Reductions (Conservative i >= 6, depth >= 4, 1-ply reduction) ──
-        if (i >= 6 && depth >= 4 && is_quiet && !in_check) {
+        // ── Late Move Reductions (extends to losing captures, Bug #5 fix) ──
+        // Reduce both quiet moves (late in ordering) and losing captures (SEE < 0).
+        // Losing captures were already tried last by move ordering, so reducing
+        // them is safe — if the reduced search finds something good, we re-search.
+        if (i >= 6 && depth >= 4 && !in_check && (is_quiet || is_losing_capture)) {
             score = -negamax(pos, depth - 2, -alpha - 1, -alpha, ply + 1, state);
             // Re-search at full depth if reduced move unexpectedly beats alpha
             if (score > alpha) {

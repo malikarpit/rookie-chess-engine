@@ -76,6 +76,7 @@ add_executable(chess_tests
     tests/test_uci.cpp
     tests/test_see.cpp
     tests/test_tactical_blunder_repro.cpp
+    tests/test_see_pruning_main_search.cpp
 )
 target_link_libraries(chess_tests PRIVATE chess_engine GTest::gtest_main)
 target_include_directories(chess_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)

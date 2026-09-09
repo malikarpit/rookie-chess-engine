@@ -87,3 +87,25 @@ TEST_F(SEETest, EnPassantCapture) {
     EXPECT_EQ(see(pos, m), PAWN_VALUE);
     EXPECT_TRUE(see_ge(pos, m, 0));
 }
+
+TEST_F(SEETest, UndefendedPromotion) {
+    // White pawn on e7, promotes to queen on e8 uncontested
+    Position pos;
+    pos.set_fen("8/4P3/8/8/8/8/8/4K2k w - - 0 1");
+    Move m(SQ_E7, SQ_E8, MF_QUEEN_PROMO);
+    // Gain = QUEEN_VALUE - PAWN_VALUE = 900 - 100 = 800
+    EXPECT_EQ(see(pos, m), QUEEN_VALUE - PAWN_VALUE);
+    EXPECT_TRUE(see_ge(pos, m, 0));
+}
+
+TEST_F(SEETest, DefendedPromotionIsLosing) {
+    // White pawn on e7 promotes to queen on e8, where Black king on d8 or rook on e1 defends
+    // White pawn on e7, Black rook on a8 defends e8
+    Position pos;
+    pos.set_fen("r7/4P3/8/8/8/8/8/4K2k w - - 0 1");
+    Move m(SQ_E7, SQ_E8, MF_QUEEN_PROMO);
+    // White gains queen (800 net over pawn), then Black rook captures queen (-900) -> net -100
+    EXPECT_EQ(see(pos, m), QUEEN_VALUE - PAWN_VALUE - QUEEN_VALUE); // -100
+    EXPECT_FALSE(see_ge(pos, m, 0));
+}
+

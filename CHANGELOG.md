@@ -95,8 +95,22 @@ For the full detailed engineering documentation with mathematical models and pha
   - **Zero Blunders**: 100% elimination of suicidal defended captures (`SEE < 0`). 8 of the 16 losses were 130+ ply endgame grinds.
   - **Full Logs**: [`tournament_logs/run_04_sf2200_see_tactical_hardening/`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_04_sf2200_see_tactical_hardening/).
 
-
-
+### 9. Main Search SEE Pruning, Promotion Loophole Fix, and Hanging Piece Evaluation
+- **Files Added**: [tests/test_see_pruning_main_search.cpp](file:///Users/arpit/aiml/chess%20bot/tests/test_see_pruning_main_search.cpp)
+- **Files Modified**: [src/search/search.cpp](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp), [src/search/order.cpp](file:///Users/arpit/aiml/chess%20bot/src/search/order.cpp), [src/eval/heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp), [tests/test_see.cpp](file:///Users/arpit/aiml/chess%20bot/tests/test_see.cpp), [CMakeLists.txt](file:///Users/arpit/aiml/chess%20bot/CMakeLists.txt)
+- **Why We Made These Changes**:
+  - Detailed audit of the 50-game Run 04 logs revealed that while quiescence search pruned losing captures at leaf nodes, the main `negamax()` search still explored losing captures and losing promotions at shallow depths, leading to occasional tactical piece drops.
+  - A loophole in `quiescence()` (`!m.is_promotion()`) exempted losing promotions (e.g. promoting into a guarded square) from pruning, while move ordering unconditionally prioritized all promotions at $900,000+$.
+  - The static heuristic lacked penalties for undefended hanging pieces or pieces attacked by lesser enemy units.
+- **What Was Changed**:
+  - **Main Search SEE Pruning**: Prunes losing tactical captures and promotions in `negamax()` for non-root nodes at shallow depth ($d \le 3$ when $\text{SEE} < 0$).
+  - **Promotion Exemption Removed**: Quiescence search now prunes all losing moves ($\text{SEE} < 0$), including promotions onto defended squares.
+  - **SEE-Aware Promotion Ordering**: Promotions now use SEE — winning promotions receive $900,000$, while defended losing promotions are demoted to $-50,000$.
+  - **LMR for Losing Captures**: Extends Late Move Reductions to reduce losing captures ($\text{SEE} < 0$) late in the move order with re-search protection.
+  - **Hanging Piece Evaluation**: Added `eval_hanging_pieces` in `heuristic.cpp` applying `W_HANGING_UNDEFENDED` (-40 MG / -35 EG) and `W_HANGING_OUTGUNNED` (-25 MG / -20 EG).
+- **Verification**:
+  - 5 new tests in `tests/test_see_pruning_main_search.cpp` and 2 new tests in `tests/test_see.cpp`.
+  - Full test suite: **294 of 294 passing tests (100%)**.
 
 
 

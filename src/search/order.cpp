@@ -29,9 +29,16 @@ int MoveOrderer::score_move(const Position& pos, Move m, Move tt_move, int ply) 
         return 1'000'000;
     }
 
-    // 2. Promotions
+    // 2. Promotions — SEE-aware scoring (Bug #2 fix)
+    // A promotion onto a defended square (e.g. f1=Q into Nxf1) is a losing
+    // tactical move and must be demoted, not given top priority.
     if (m.is_promotion()) {
-        return 900'000 + piece_value(m.promotion_piece_type());
+        if (see_ge(pos, m, 0)) {
+            return 900'000 + piece_value(m.promotion_piece_type());
+        } else {
+            // Losing promotion: demote to losing-capture tier
+            return -50'000 + piece_value(m.promotion_piece_type());
+        }
     }
 
     // 3. Captures scored by MVV-LVA and partitioned by SEE

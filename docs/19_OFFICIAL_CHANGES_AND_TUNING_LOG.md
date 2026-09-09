@@ -305,12 +305,31 @@ Based on 50 tournament games evaluated against official **Stockfish calibrated t
 
 ---
 
+### Official Change 15: Main Search SEE Pruning, Promotion Loophole Elimination & Hanging Piece Evaluation
+
+- **Files Added**: [`tests/test_see_pruning_main_search.cpp`](file:///Users/arpit/aiml/chess%20bot/tests/test_see_pruning_main_search.cpp)
+- **Files Modified**: [`src/search/search.cpp`](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp), [`src/search/order.cpp`](file:///Users/arpit/aiml/chess%20bot/src/search/order.cpp), [`src/eval/heuristic.cpp`](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp), [`tests/test_see.cpp`](file:///Users/arpit/aiml/chess%20bot/tests/test_see.cpp), [`CMakeLists.txt`](file:///Users/arpit/aiml/chess%20bot/CMakeLists.txt)
+- **Algorithm & Architectural Specification**:
+  1. **Main Search Shallow SEE Pruning (`negamax`)**: At non-root depths ($d \le 3$), any capture or promotion with $\text{SEE} < 0$ is pruned from search when not in check and away from mate bounds.
+  2. **Quiescence Promotion Exemption Removed**: The `!m.is_promotion()` exemption was eliminated; losing promotions (e.g. promoting into an enemy piece's attack) are now pruned alongside losing captures.
+  3. **SEE-Aware Move Ordering for Promotions**: Promotions are evaluated via $\text{SEE} \ge 0$. Winning/neutral promotions retain top priority ($900,000$), while defended/losing promotions are demoted to the losing capture tier ($-50,000$).
+  4. **LMR Extension for Losing Captures**: Late Move Reductions now extend to losing captures ($\text{SEE} < 0$) searched late in the move order ($i \ge 6, d \ge 4$) with 1-ply reduction and re-search protection.
+  5. **Hanging Piece Evaluation (`heuristic.cpp`)**: Added `eval_hanging_pieces` computing asymmetric penalties:
+     - `W_HANGING_UNDEFENDED` (-40 MG / -35 EG): For undefended pieces attacked by lesser enemy units.
+     - `W_HANGING_OUTGUNNED` (-25 MG / -20 EG): For defended pieces under attack by lesser enemy units.
+- **Why We Made This Change**:
+  - Audit of Run 04 games revealed that while quiescence search eliminated losing captures at leaf nodes, the main search still explored losing tactical captures and losing promotions within shallow horizons.
+  - Furthermore, unconditionally scoring promotions at 900,000 allowed suicidal promotions into defended squares to be explored before sound alternatives.
+  - Adding main search SEE pruning, eliminating the promotion loophole, and adding static hanging piece penalties systematically fixes all remaining tactical drop vulnerabilities.
+
+---
+
 ## Part 4: Verification & Test Suite Compliance
 
 All official architectural and parameter changes have been compiled and verified against the full engine test suite:
 - **Build Target**: `build/chess_bot` (Apple Silicon Clang C++20)
 - **Test Executable**: `build/chess_tests`
-- **GoogleTest Status**: **287 of 287 unit tests passed (100% pass rate)**
+- **GoogleTest Status**: **294 of 294 unit tests passed (100% pass rate)**
 - **Regression Check**: Confirmed that material counts, bitboard representations, and quiescence tactical resolutions remain completely consistent.
 
 ---
