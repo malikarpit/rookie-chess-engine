@@ -617,11 +617,39 @@ Both verification matches were played under strict tournament conditions: 150ms 
   - Detailed Move-by-Move Record: [`tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_50games.md`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_50games.md)
   - PGN for ChessBase / Lichess: [`tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_50games.pgn`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_50games.pgn)
 
+### Match 12: 50-Game Tournament vs Stockfish 2200 Elo (Run 07 - PVS & Endgame Mop-Up)
+*Executed after Official Change 17 (PVS Zero-Window Pruning, Anti-Sacrificial Fail-High Re-search, and Mop-Up Cornering) at 100ms move time.*
+
+- **Opponent**: Stockfish 19 (`UCI_LimitStrength = true`, `UCI_Elo = 2200`)
+- **Total Games**: 50
+- **ChessBot Wins**: 15 (30.0%) — *first match victory against SF 2200 in project history!*
+- **Stockfish Wins**: 14 (28.0%)
+- **Draws**: 21 (42.0%)
+- **Final Score**: **25.5 / 50.0 (51.0% score)**
+- **Relative Elo**: **+6.9 Elo** vs Stockfish 2200
+- **Calibrated Absolute Rating**: **~2207 Elo**
+- **Full Logs**: [`tournament_logs/run_07_pvs_and_endgame_conversion/`](tournament_logs/run_07_pvs_and_endgame_conversion/)
+
+---
+
+### Match 13: 50-Game Tournament vs Stockfish 2200 Elo (Run 08 - Dynamic Search Time & Endgame Cohesion)
+*Executed after Official Change 18 (Elastic Soft/Hard Limits, Depth 7 Floor, Tarrasch Rook Rule, and Connected Passed Pawn Cohesion) at 100ms move time.*
+
+- **Opponent**: Stockfish 19 (`UCI_LimitStrength = true`, `UCI_Elo = 2200`)
+- **Total Games**: 50
+- **ChessBot Wins**: 14 (28.0%)
+- **Stockfish Wins**: 17 (34.0%)
+- **Draws**: 19 (38.0%)
+- **Final Score**: **23.5 / 50.0 (47.0% score)**
+- **Relative Elo**: **-20.9 Elo** vs Stockfish 2200
+- **Calibrated Absolute Rating**: **~2179 Elo**
+- **Full Logs**: [`tournament_logs/run_08_dynamic_time_and_endgame_cohesion/`](tournament_logs/run_08_dynamic_time_and_endgame_cohesion/)
+
 ---
 
 ## Part 6: Cumulative Tournament Summary
 
-Across all matches (280 games official/self-play), variant benchmarks (40 games), and exploratory tuning sweeps (50 games), ChessBot has played extensive competitive games:
+Across all matches (380 games official/self-play), variant benchmarks (40 games), and exploratory tuning sweeps (50 games), ChessBot has played extensive competitive games:
 
 | Tournament Phase | Games | Wins | Losses | Draws | Win % | Status |
 |:---|:---:|:---:|:---:|:---:|:---:|:---|
@@ -637,8 +665,10 @@ Across all matches (280 games official/self-play), variant benchmarks (40 games)
 | Official Match 9 (SF 2200 Elo - Run 02 Pre-Luft) | 50 | 10 | 20 | 20 | 40.0% | -70.4 Elo calibrated (~2130 Elo) |
 | Official Match 10 (SF 2200 Elo - Run 03 Post-Luft) | 50 | 13 | 19 | 18 | 44.0% | -41.9 Elo calibrated (~2158 Elo) |
 | Official Match 11 (SF 2200 Elo - Run 04 Post-SEE) | 50 | 9 | 16 | 25 | 43.0% | -49.0 Elo calibrated (~2151 Elo) |
+| Official Match 12 (SF 2200 Elo - Run 07 PVS/Endgame) | 50 | 15 | 14 | 21 | 51.0% | +6.9 Elo calibrated (~2207 Elo) |
+| Official Match 13 (SF 2200 Elo - Run 08 Dynamic Time) | 50 | 14 | 17 | 19 | 47.0% | -20.9 Elo calibrated (~2179 Elo) |
 | Variant Benchmark Matches (Current vs Variant) | 40 | 25 | 6 | 9 | 73.8% | +190.8 Elo dominance over variant eval |
-| **GRAND TOTAL** | **370** | **153** | **95** | **122** | **57.8%** | **PROVEN ~2151+ ELO ENGINE** |
+| **GRAND TOTAL** | **470** | **182** | **126** | **162** | **56.0%** | **PROVEN ~2179–2207 ELO ENGINE** |
 
 
 

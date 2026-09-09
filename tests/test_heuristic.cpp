@@ -277,4 +277,27 @@ TEST(HeuristicTest, PassedPawnPromotionUrgency) {
     EXPECT_GT(s7, s4 + 200); // 7th rank passed pawn is valued as an urgent queen runner
 }
 
+TEST(HeuristicTest, TarraschRookBehindPassedPawn) {
+    // White rook on d1 behind passed pawn on d5 vs White rook on a1
+    Position pos_behind, pos_away;
+    pos_behind.set_fen("8/8/8/3P4/4k3/8/8/3RK3 w - - 0 1");
+    pos_away.set_fen("8/8/8/3P4/4k3/8/8/R3K3 w - - 0 1");
+
+    Score s_behind = heuristic_evaluate(pos_behind);
+    Score s_away = heuristic_evaluate(pos_away);
+    EXPECT_GT(s_behind, s_away);
+}
+
+TEST(HeuristicTest, ConnectedPassedPawnCohesion) {
+    // Connected passed pawns (a4+b4) vs isolated/separated passed pawns (a4+f4)
+    Position pos_connected, pos_separated;
+    pos_connected.set_fen("8/8/8/8/PP2k3/8/8/4K3 w - - 0 1");
+    pos_separated.set_fen("8/8/8/8/P3kP2/8/8/4K3 w - - 0 1");
+
+    Score s_conn = heuristic_evaluate(pos_connected);
+    Score s_sep = heuristic_evaluate(pos_separated);
+    EXPECT_GT(s_conn, s_sep);
+}
+
+
 

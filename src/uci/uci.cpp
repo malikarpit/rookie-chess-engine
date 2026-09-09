@@ -227,19 +227,35 @@ void UCIEngine::handle_go(std::istringstream& ss) {
     // Time budget allocation (docs/16 §11–§14)
     if (movetime > 0) {
         limits.move_time_ms = movetime;
+        limits.soft_time_ms = movetime * 4 / 5;
+        limits.hard_time_ms = movetime;
     } else if (wtime > 0 || btime > 0) {
         int time_left = (pos_.side_to_move() == WHITE) ? wtime : btime;
         int inc = (pos_.side_to_move() == WHITE) ? winc : binc;
-        int moves_left = (movestogo > 0) ? std::min(movestogo, 50) : 35;
-        int target = (time_left / moves_left) + (inc * 3 / 4);
-        // Dynamic time cap: allow deeper calculation when clock time is abundant
-        // (scales up to 10-15s in rapid/classical instead of an arbitrary 2.5s bottleneck)
-        int max_cap = std::max(2500, time_left / 10);
-        if (target > max_cap) target = max_cap;
-        int max_allowed = std::max(10, time_left - 50);
-        if (target > max_allowed) target = max_allowed;
-        if (target < 5) target = 5;
-        limits.move_time_ms = target;
+        int moves_left = (movestogo > 0) ? std::min(movestogo, 50) : 45;
+
+        // Safety cushion: reserve 50ms (or 10% of small clock) against lag and forfeit
+        int safety_buffer = std::min(50, time_left / 10);
+        int usable_time = std::max(5, time_left - safety_buffer);
+
+        // Soft target: base allocation + 85% of increment
+        int soft_target = (usable_time / moves_left) + (inc * 17 / 20);
+
+        // Cap soft target when clock is high (e.g. 3.5s in rapid, scaling up to 6s in classical)
+        // This prevents burning 15-20s on routine opening moves while keeping clock healthy
+        int max_soft = (inc > 0) ? std::min(3500, std::max(1500, usable_time / 40))
+                                 : std::min(8000, std::max(2000, usable_time / 20));
+        if (soft_target > max_soft) soft_target = max_soft;
+        if (soft_target < 5) soft_target = 5;
+
+        // Hard maximum ceiling: up to 2.0x soft target for complex/unstable positions,
+        // never exceeding remaining usable time
+        int hard_target = std::min(usable_time, std::max(soft_target * 2, soft_target + inc));
+        if (hard_target < soft_target) hard_target = soft_target;
+
+        limits.soft_time_ms = soft_target;
+        limits.hard_time_ms = hard_target;
+        limits.move_time_ms = hard_target;
     } else if (depth == 0 && nodes == 0) {
         // Default search depth if no limits specified
         limits.max_depth = 6;

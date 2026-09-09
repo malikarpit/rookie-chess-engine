@@ -387,8 +387,11 @@ static SearchResult root_search(Position& pos, int depth, SearchState& state) {
 
 SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTable& tt) {
     SearchState state;
+    int64_t hard_limit = (limits.hard_time_ms > 0) ? limits.hard_time_ms : limits.move_time_ms;
+    int64_t soft_limit = (limits.soft_time_ms > 0) ? limits.soft_time_ms : (hard_limit > 0 ? hard_limit * 4 / 5 : 0);
+
     state.start_time = std::chrono::steady_clock::now();
-    state.time_limit_ms = limits.move_time_ms;
+    state.time_limit_ms = hard_limit;
     state.root_color = pos.side_to_move();
     state.tt = &tt;
     tt.new_search();
@@ -454,45 +457,65 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
         // If we found a forced mate, stop searching
         if (is_mate_score(completed.score)) break;
 
-        // Track score volatility across iterations
+        // Track score volatility and fail-low (score drop) across iterations
         bool score_volatile = false;
+        bool score_dropped = false;
         if (last_score != SCORE_NONE) {
-            if (std::abs(completed.score - last_score) > 30) {
+            int score_delta = std::abs(completed.score - last_score);
+            if (score_delta > 25) {
                 score_volatile = true;
+            }
+            if (completed.score < last_score - 25) {
+                score_dropped = true; // Fail-low: candidate move failed expectations
             }
         }
         last_score = completed.score;
 
+        bool best_move_changed = false;
         if (depth == 1) {
             last_best_move = completed.best_move;
             stable_depths = 1;
         } else if (completed.best_move == last_best_move) {
             ++stable_depths;
         } else {
+            best_move_changed = true;
             last_best_move = completed.best_move;
             stable_depths = 1;
         }
 
         // ── Fast Decision Early Exit (Anti-Haywire / Anti-Rushing Guard) ──
         // Only bank clock time when:
-        //  1. Reached deep search (depth >= 7)
+        //  1. Reached deep search (depth >= 7 - strictly prohibited before depth 7 to prevent 4-depth shallow traps!)
         //  2. 4+ consecutive depths agree on the exact same best move
-        //  3. Score is non-volatile (delta <= 30 cp across iterations)
+        //  3. Score is non-volatile (delta <= 25 cp across iterations)
         //  4. Not in check and best move is quiet
         //  5. Opponent didn't play an unpredictable surprise (had warm TT hit)
         // In sharp/unpredictable/sacrificial positions, this is FALSE and
-        // the engine parses all levels using 100% of time!
+        // the engine parses all levels using full time!
         bool is_safe_quiet = !completed.best_move.is_capture() && !completed.best_move.is_promotion();
         if (depth >= 7 && stable_depths >= 4 && !score_volatile && !pos.in_check() &&
-            is_safe_quiet && had_root_tt && limits.move_time_ms > 0 &&
-            completed.time_ms >= (limits.move_time_ms * 7 / 20)) {
-            break; // Bank remaining 65% clock time safely
+            is_safe_quiet && had_root_tt && soft_limit > 0 &&
+            completed.time_ms >= (soft_limit * 7 / 20)) {
+            break; // Bank remaining clock time safely
         }
 
-        // Soft time limit: stop if current iteration used >= 80% of allocated budget
-        // (the next depth takes 3-5x longer and would fail to finish)
-        if (limits.move_time_ms > 0 && completed.time_ms >= (limits.move_time_ms * 4 / 5))
-            break;
+        // Dynamic Elastic Time Allocation:
+        // Panic extension triggers if score dropped (fail-low), score is volatile,
+        // or best move changed at deep depth (depth >= 6).
+        bool panic_extension = score_dropped || score_volatile || (depth >= 6 && best_move_changed);
+        if (soft_limit > 0) {
+            if (panic_extension) {
+                // Position in flux: allow search to continue as long as time < 80% of hard_limit
+                if (hard_limit > 0 && completed.time_ms >= (hard_limit * 4 / 5)) {
+                    break;
+                }
+            } else {
+                // Calm position: stop if elapsed time >= soft_limit
+                if (completed.time_ms >= soft_limit) {
+                    break;
+                }
+            }
+        }
 
         // Node limit check
         if (limits.max_nodes > 0 && state.nodes >= static_cast<uint64_t>(limits.max_nodes))

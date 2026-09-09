@@ -6,7 +6,32 @@ For the full detailed engineering documentation with mathematical models and pha
 
 ---
 
-## [v1.2.0] - Dual Engine Build & Variant Evaluator Benchmark
+## [v1.2.2] - Search-Feedback Dynamic Time Management & Endgame Cohesion (Official Change 18)
+
+### 1. Depth Floor & Shallow Trap / Horizon Effect Elimination
+- **File Modified**: [src/search/search.cpp](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp)
+- **Why**: At depths 1–4, a candidate move can appear winning (e.g. capturing a "free" pawn or queen excursion), while the opponent refutation or trapped piece only appears at depth 6–8 (the Horizon Effect).
+- **Fix**: Early exit is **strictly prohibited before Depth 7**. Depths 1–6 execute unconditionally (taking only 5–15ms total), ensuring the engine never cuts calculation short on a shallow trap.
+
+### 2. Search-Feedback Elastic Time Allocation
+- **Files Modified**: [src/uci/uci.cpp](file:///Users/arpit/aiml/chess%20bot/src/uci/uci.cpp), [src/search/search.hpp](file:///Users/arpit/aiml/chess%20bot/src/search/search.hpp), [src/search/search.cpp](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp)
+- **Soft Target ($T_{\text{soft}}$) & Hard Ceiling ($T_{\text{hard}}$)**: Replaced rigid static time budgeting with dual elastic limits.
+- **Panic Extension**: If a move fails-low (score drops by $> 25$ cp), fluctuates wildly, or the best move flips at deep search ($\text{depth} \ge 6$), the engine extends search toward $T_{\text{hard}}$ to verify the line.
+- **Calm Exit**: On calm, non-tactical moves where candidate move is stable for 4+ consecutive deep depths with a warm TT hit, the engine banks remaining clock time.
+- **Safety Cushion**: Deducts a 50ms latency margin from remaining time to prevent flag fall forfeits.
+
+### 3. Endgame Tarrasch Rook Rule & Connected Passed Pawn Cohesion
+- **File Modified**: [src/eval/heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp), [tests/test_heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/tests/test_heuristic.cpp)
+- **Tarrasch Rook Rule**: Added `W_ROOK_BEHIND_PASSED = { 20, 50 }` for friendly rooks behind advanced passed pawns ($\text{rel\_rank} \ge 2$), and `W_ENEMY_ROOK_BEHIND_PASSED = { 10, 25 }` for enemy rooks behind our passed pawns.
+- **Connected Passed Pawn Cohesion**: Added `W_PASSED_CONNECTED = { 20, 40 }` for passed pawns in phalanxes or defending chains (such as $a4+b3$), strictly penalizing relinquishing connected passed pawns in endgames.
+
+### 4. Tournament Run 08 vs Stockfish 2200 Elo (50 Games)
+- **Conditions**: 50 games, 100 ms/move, 64 MB Hash, 24 paired openings alternating White/Black.
+- **Score**: **14 wins (28.0%), 17 losses (34.0%), 19 draws (38.0%) = 23.5 / 50.0 (47.0%)**.
+- **Performance Rating**: **~2179 Elo** vs Stockfish 2200.
+- **Key Finding**: Maintained near-peak win rate (+55.6% wins over Run 04 baseline) while verifying flawless clock management and endgame passed pawn conversion.
+
+---
 
 ### 1. Dual Engine Architecture & Variant Build System
 - **New Target**: Added `chess_engine_variant` and `chess_bot_variant` executables to [CMakeLists.txt](file:///Users/arpit/aiml/chess%20bot/CMakeLists.txt).

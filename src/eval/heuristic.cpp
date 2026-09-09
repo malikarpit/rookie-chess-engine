@@ -266,6 +266,13 @@ static constexpr Weight W_PASSED_OWN_KING_DIST = {  0,   6};   // per proximity 
 static constexpr Score MOP_UP_CORNER_BONUS    = 40; // per unit pushed away from center
 static constexpr Score MOP_UP_PROXIMITY_BONUS = 25; // per unit friendly king closes in
 
+// ── 3.5 Tarrasch Rook Rule & Connected Passed Pawn Cohesion (Official Step 3) ──
+// Why: Rooks belong behind passed pawns (Tarrasch's Rule). Connected passed pawn
+// duos (e.g. a4 + b3) must be preserved as unified rolling entities in endgames.
+static constexpr Weight W_ROOK_BEHIND_PASSED       = { 20,  50};   // friendly rook behind advanced passed pawn
+static constexpr Weight W_ENEMY_ROOK_BEHIND_PASSED = { 10,  25};   // enemy rook behind our passed pawn
+static constexpr Weight W_PASSED_CONNECTED         = { 20,  40};   // connected passed pawns (phalanx/chain)
+
 // ═══════════════════════════════════════════════════════════════════════════
 // HELPER: interpolate a weight by phase
 // ═══════════════════════════════════════════════════════════════════════════
@@ -740,6 +747,39 @@ static Score eval_passed_pawns(const Position& pos, float phase) {
                 Bitboard supporters = attacks::pawn_attacks(them, sq) & pawns;
                 if (supporters) {
                     base += interp(W_PASSED_PROTECTED, phase);
+                }
+
+                // Advanced passed pawn terms (rank 3+ / rel_r >= 2):
+                if (rel_r >= 2) {
+                    // Connected passed pawn cohesion (phalanx or supporting chain)
+                    Bitboard adj_files = BB_EMPTY;
+                    if (f > 0) adj_files |= FILE_BB[f - 1];
+                    if (f < 7) adj_files |= FILE_BB[f + 1];
+                    Bitboard neighbor_ranks = RANK_BB[r];
+                    if (col == WHITE) {
+                        if (r > 0) neighbor_ranks |= RANK_BB[r - 1];
+                        if (r < 7) neighbor_ranks |= RANK_BB[r + 1];
+                    } else {
+                        if (r < 7) neighbor_ranks |= RANK_BB[r + 1];
+                        if (r > 0) neighbor_ranks |= RANK_BB[r - 1];
+                    }
+                    if (pawns & adj_files & neighbor_ranks) {
+                        base += interp(W_PASSED_CONNECTED, phase);
+                    }
+
+                    // Tarrasch Rook Rule: Rooks behind passed pawns
+                    Bitboard rooks_behind = BB_EMPTY;
+                    if (col == WHITE) {
+                        for (int rr = 0; rr < r; ++rr) rooks_behind |= RANK_BB[rr];
+                    } else {
+                        for (int rr = r + 1; rr < 8; ++rr) rooks_behind |= RANK_BB[rr];
+                    }
+                    if (pos.pieces(col, ROOK) & FILE_BB[f] & rooks_behind) {
+                        base += interp(W_ROOK_BEHIND_PASSED, phase);
+                    }
+                    if (pos.pieces(them, ROOK) & FILE_BB[f] & rooks_behind) {
+                        base -= interp(W_ENEMY_ROOK_BEHIND_PASSED, phase);
+                    }
                 }
 
                 // King distance & escort bonuses apply to advanced passed pawns (rank 4+)
