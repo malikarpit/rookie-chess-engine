@@ -3,6 +3,7 @@
 // ============================================================================
 
 #include "search/order.hpp"
+#include "search/see.hpp"
 
 #include <cstring>
 #include <algorithm>
@@ -33,7 +34,7 @@ int MoveOrderer::score_move(const Position& pos, Move m, Move tt_move, int ply) 
         return 900'000 + piece_value(m.promotion_piece_type());
     }
 
-    // 3. Captures scored by MVV-LVA (Most Valuable Victim, Least Valuable Attacker)
+    // 3. Captures scored by MVV-LVA and partitioned by SEE
     if (m.is_capture()) {
         Square to = m.to();
         Square from = m.from();
@@ -43,7 +44,12 @@ int MoveOrderer::score_move(const Position& pos, Move m, Move tt_move, int ply) 
                             : (m.is_en_passant() ? PAWN : NO_PIECE_TYPE);
         PieceType attacker_pt = (attacker != NO_PIECE) ? piece_type(attacker) : PAWN;
         int mvv_lva = (victim_pt != NO_PIECE_TYPE ? piece_value(victim_pt) : 0) * 100 - piece_value(attacker_pt);
-        return 100'000 + mvv_lva;
+        if (see_ge(pos, m, 0)) {
+            return 100'000 + mvv_lva;
+        } else {
+            // Losing captures (SEE < 0): demoted below quiet moves and killers
+            return -50'000 + mvv_lva;
+        }
     }
 
     // 4. Killer moves (quiet moves that recently caused cutoffs at this ply)

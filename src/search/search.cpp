@@ -11,6 +11,7 @@
 //
 // ============================================================================
 #include "search/search.hpp"
+#include "search/see.hpp"
 #include "eval/heuristic.hpp"
 #include "board/movegen.hpp"
 #include "board/bitboard.hpp"
@@ -83,6 +84,12 @@ static Score quiescence(Position& pos, Score alpha, Score beta,
     });
 
     for (Move m : captures) {
+        // SEE Pruning: Prune losing captures in quiescence search (e.g. QxP defended by pawn).
+        // Pawn promotions are exempted as they involve pawn transformation.
+        if (!m.is_promotion() && !see_ge(pos, m, 0)) {
+            continue;
+        }
+
         // Delta pruning (docs/10 §8): if stand_pat + victim value + margin < alpha,
         // this capture cannot possibly raise alpha unless it's a promotion.
         if (!m.is_promotion()) {

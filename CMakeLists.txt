@@ -15,6 +15,7 @@ add_library(chess_engine STATIC
     src/search/search.cpp
     src/search/tt.cpp
     src/search/order.cpp
+    src/search/see.cpp
     src/eval/heuristic.cpp
     src/uci/uci.cpp
 )
@@ -34,6 +35,7 @@ add_library(chess_engine_variant STATIC
     src/search/search.cpp
     src/search/tt.cpp
     src/search/order.cpp
+    src/search/see.cpp
     src/eval_variant/heuristic.cpp
     src/eval_variant/heuristic_adapter.cpp
     src/uci/uci.cpp
@@ -72,6 +74,8 @@ add_executable(chess_tests
     tests/test_tt.cpp
     tests/test_order.cpp
     tests/test_uci.cpp
+    tests/test_see.cpp
+    tests/test_tactical_blunder_repro.cpp
 )
 target_link_libraries(chess_tests PRIVATE chess_engine GTest::gtest_main)
 target_include_directories(chess_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)

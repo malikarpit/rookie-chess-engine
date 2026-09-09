@@ -75,6 +75,19 @@ For the full detailed engineering documentation with mathematical models and pha
   - **Calibrated Absolute Elo**: **~2158 Elo (+28 Elo jump!)**.
   - **Full Logs**: [`tournament_logs/run_03_sf2200_luft_and_proximity_defenders/`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_03_sf2200_luft_and_proximity_defenders/).
 
+### 8. Static Exchange Evaluation (SEE) & Tactical Hardening
+- **Files Added**: [src/search/see.hpp](file:///Users/arpit/aiml/chess%20bot/src/search/see.hpp), [src/search/see.cpp](file:///Users/arpit/aiml/chess%20bot/src/search/see.cpp), [tests/test_see.cpp](file:///Users/arpit/aiml/chess%20bot/tests/test_see.cpp), [tests/test_tactical_blunder_repro.cpp](file:///Users/arpit/aiml/chess%20bot/tests/test_tactical_blunder_repro.cpp)
+- **Files Modified**: [src/search/search.cpp](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp), [src/search/order.cpp](file:///Users/arpit/aiml/chess%20bot/src/search/order.cpp), [CMakeLists.txt](file:///Users/arpit/aiml/chess%20bot/CMakeLists.txt)
+- **What it does**:
+  - Implements bitboard Static Exchange Evaluation (`see` / `see_ge`) to calculate exact net gain/loss on target squares.
+  - Prunes losing captures (`SEE < 0`) in Quiescence Search, stopping suicidal exchanges (e.g. `Qxg5` into `hxg5`) in leaf search.
+  - Demotes losing captures to `-50,000 + MVV-LVA` in move ordering (below all quiet moves and killers), prioritizing sound moves.
+- **Verification**:
+  - 8 new SEE unit tests passed.
+  - 4 blunder reproduction tests passed (verifying `Qxg5`, `Qxc5`, and `Qxd4` into defended squares are rejected).
+  - Total test suite expanded to **287 of 287 passing tests (100%)**.
+
+
 
 
 
