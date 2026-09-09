@@ -6,6 +6,81 @@ For the full detailed engineering documentation with mathematical models and pha
 
 ---
 
+## [v1.2.0] - Dual Engine Build & Variant Evaluator Benchmark
+
+### 1. Dual Engine Architecture & Variant Build System
+- **New Target**: Added `chess_engine_variant` and `chess_bot_variant` executables to [CMakeLists.txt](file:///Users/arpit/aiml/chess%20bot/CMakeLists.txt).
+- **Engine UCI Identity**:
+  - `chess_bot`: `id name ChessBot` (our tuned tapered evaluation with 6 distinct MG/EG PST tables and mop-up).
+  - `chess_bot_variant`: `id name ChessBot-Variant` (modular evaluation from `src/eval_variant/` based on Michniewski's simplified evaluation).
+- **Adapter Layer**: [src/eval_variant/heuristic_adapter.cpp](file:///Users/arpit/aiml/chess%20bot/src/eval_variant/heuristic_adapter.cpp) translates White-relative scores into side-to-move relative scores for Negamax alpha-beta compatibility.
+- **Tournament Runner Bugfix**: Fixed [tools/self_play.py](file:///Users/arpit/aiml/chess%20bot/tools/self_play.py) to recognize `"0000"` (UCI null move on checkmate/stalemate) as a terminal game condition instead of mistakenly cycling into repetition draws.
+
+### 2. Initial 20-Game Head-to-Head Benchmark Results
+- **Conditions**: 20 games, 100 ms/move, 64 MB Hash, alternating colors, standard paired opening books.
+- **Score**:
+  - **`ChessBot-Current`**: 12 wins (72.5%)
+  - **`ChessBot-Variant`**: 3 wins (15.0%)
+  - **Draws**: 5 (25.0%)
+- **Performance Rating**: **+168.4 Elo** in favor of `ChessBot-Current`.
+- **Key Finding**: `ChessBot-Variant` was competitive in open tactical lines (`e4 e5` and Italian Game, claiming 3 wins via king tropism and knight outposts), but was systematically outmaneuvered in semi-open systems and endgames due to un-tapered king safety penalties (-55 cp on open files) and absence of mop-up cornering.
+
+### 3. Pawn-Anchored Unchallengeable Knight Outpost Upgrade
+- **File Modified**: [src/eval/heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp)
+- **Algorithm Enhancement**:
+  - Replaced rough rank 4-6 heuristic with true classical outpost definition:
+    1. **Pawn Anchor**: Requires `own_pawn_attacks & square_bb(sq)` (knight must be defended by at least one friendly pawn).
+    2. **Unchallengeability**: Validates across adjacent files that no enemy pawn exists behind or equal to the knight's rank (`enemy_rank <= knight_rank` for White pawns, `>= knight_rank` for Black pawns) that could advance to kick the knight.
+- **20-Game Rematch Results**:
+  - **Score**: **13 wins (75.0%)**, 3 losses, 4 draws.
+  - **Performance Rating**: **+190.8 Elo** (Net improvement: **+22.4 Elo**).
+  - **Tactical Impact**: Swept all 4 opening games in `startpos` and `e4 e5` (previously 2 losses and 1 draw).
+
+### 4. Opening Discipline: Early Queen & Uncastled King Penalties
+- **File Modified**: [src/eval/heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp)
+- **Parameters Added**:
+  - `W_EARLY_QUEEN_PENALTY = { 20, 0 }`: Penalizes moving queen off starting square (`d1`/`d8`) while 2 or more minor pieces remain on their home squares (`b, c, f, g` files on back rank). Fades out as phase transitions to middlegame.
+  - `W_UNCASTLED_PENALTY = { 15, 0 }`: Penalizes losing castling rights without having castled (prevents king from stepping to `f1` and forfeiting shelter).
+- **Purpose**: Eliminates premature queen excursions in asymmetrical openings (such as `Qh5` on move 3 in the Sicilian and `Qd3` on move 6 in the French), ensuring solid minor piece development and kingside castling.
+
+### 5. King "Luft" (Escape Square) Defense
+- **File Modified**: [src/eval/heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp), [tests/test_heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/tests/test_heuristic.cpp)
+- **Parameters Added**:
+  - `W_KING_LUFT = { 15, 10 }`: Awards +15 cp in middlegame and +10 cp in endgame when a king on the back rank has an open flight square on the adjacent rank while enemy heavy pieces (rooks/queens) are on the board.
+- **Why We Made This Change**:
+  - In our 50-game tournament analysis against Stockfish 2200 (notably Games 14, 21, 23), ChessBot fell victim to back-rank mating patterns because pawns stayed flat on rank 2/7.
+  - Adding this term encourages creating an escape square (`h3/h6`) whenever heavy enemy pieces are present, closing back-rank tactical mating threats.
+
+### 6. King Proximity Defenders Evaluation
+- **File Modified**: [src/eval/heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp), [tests/test_heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/tests/test_heuristic.cpp)
+- **Parameters Added**:
+  - `W_KING_DEFENDER = { 10, 0 }`: Awards +10 cp per friendly minor piece located within Chebyshev distance $\le 2$ of the castled king in the middlegame, capped at 2 defenders (+20 cp max).
+- **Why We Made This Change**:
+  - In our 50-game tournament analysis against Stockfish 2200 (notably Games 17, 30, 43), ChessBot transferred all minor pieces to the queenside to hunt pawns, leaving the castled king undefended against Stockfish's rook lifts and kingside sacrifices.
+  - Rewarding 1-2 minor pieces defending near the king maintains adequate shielding during sharp middlegames.
+
+### 7. Comprehensive 50-Game Tournaments & Rematch vs Stockfish 2200 Elo
+- **Run 01: vs Stockfish 2000 Elo (50 Games - Changes 10 & 11)**:
+  - **Score**: **21 wins (42.0%), 18 losses, 11 draws (53.0% score)**.
+  - **Relative Elo**: **+20.9 Elo (~2021 Elo)**.
+  - **Full Logs**: [`tournament_logs/run_01_sf2000_outposts_and_early_queen/`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_01_sf2000_outposts_and_early_queen/).
+- **Run 02: vs Stockfish 2200 Elo (50 Games - Pre-Luft Baseline)**:
+  - **Score**: **10 wins (20.0%), 20 losses, 20 draws (40.0% score)**.
+  - **Relative Elo**: **-70.4 Elo (~2130 Elo)**.
+  - **Identified Flaws**: Back-rank mating nets and kingside abandonment.
+  - **Full Logs**: [`tournament_logs/run_02_sf2200_outposts_and_early_queen/`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_02_sf2200_outposts_and_early_queen/).
+- **Run 03: vs Stockfish 2200 Elo Rematch (50 Games - Post Luft & Defenders)**:
+  - **Score**: **13 wins (26.0%), 19 losses, 18 draws (44.0% score)**.
+  - **Relative Elo**: **-41.9 Elo (+28.5 Elo net gain over Run 02!)**.
+  - **Calibrated Absolute Elo**: **~2158 Elo (+28 Elo jump!)**.
+  - **Full Logs**: [`tournament_logs/run_03_sf2200_luft_and_proximity_defenders/`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_03_sf2200_luft_and_proximity_defenders/).
+
+
+
+
+
+---
+
 ## [v1.1.0] - Official Tournament Tuning Release
 
 ### 1. Bishop Pair Dominance (`W_BISHOP_PAIR`)

@@ -213,6 +213,8 @@ static constexpr Weight W_CENTER_ATTACK_CORE= {  5,   2};   // per core center a
 static constexpr Weight W_CENTER_ATTACK_EXT = {  2,   1};   // per extended center attack
 static constexpr Weight W_DEVELOPMENT       = { 12,   0};   // per developed minor piece
 static constexpr Weight W_CASTLED_BONUS     = { 30,   0};   // for having castled
+static constexpr Weight W_EARLY_QUEEN_PENALTY= { 20,   0};  // queen out while 2+ minors still home
+static constexpr Weight W_UNCASTLED_PENALTY = { 15,   0};  // lost castling rights without castling
 // ── 3.1 Piece Activity & Infiltration (Official Change 3: derived from Set 5 Champion) ──
 // Why: Rooks on open files and 7th rank ("pig on 7th") attack enemy pawn chains from behind
 // and cut off enemy kings. Synergizes with bishop pairs for decisive endgame conversions.
@@ -244,6 +246,8 @@ static constexpr Weight W_KNIGHT_OUTPOST    = { 20,  10};   // knight on outpost
 static constexpr Weight W_SHIELD_PAWN       = { 15,   0};   // per shield pawn present (Official: boosted from {10, 0})
 static constexpr Weight W_SHIELD_MISSING    = {-30,   0};   // per missing shield pawn (Official: boosted penalty from {-15, 0})
 static constexpr Weight W_KING_OPEN_FILE    = {-40, -10};   // open file near king (Official: boosted penalty from {-25, -5})
+static constexpr Weight W_KING_LUFT         = { 15,  10};   // king has escape square on back rank when enemy heavy pieces present
+static constexpr Weight W_KING_DEFENDER     = { 10,   0};   // friendly minor piece defending within Chebyshev dist <= 2 of castled king
 
 // Passed pawn rank bonuses (from pawn's perspective: rank 1 irrelevant, rank 7 = about to promote)
 // Calibrated for endgame promotion urgency (modest boost on ranks 5 & 6)
@@ -396,6 +400,43 @@ static Score eval_king_safety_side(const Position& pos, Color c, float phase) {
             // Open file
             score += interp(W_KING_OPEN_FILE, phase);
         }
+    }
+
+    // Luft (escape square): If king is on back rank and opponent has heavy pieces (rooks/queens),
+    // reward having an open flight square on rank 2/7 to eliminate back-rank mating nets.
+    int kr = rank_of(ksq);
+    int back_rank = (c == WHITE) ? 0 : 7;
+    int step = (c == WHITE) ? 1 : -1;
+    Bitboard enemy_heavy = pos.pieces(~c, ROOK) | pos.pieces(~c, QUEEN);
+    if (kr == back_rank && enemy_heavy) {
+        bool has_luft = false;
+        for (int df = -1; df <= 1; ++df) {
+            int f = kfile + df;
+            if (f >= 0 && f <= 7) {
+                Square flight_sq = make_square(f, kr + step);
+                if (!(pos.pieces(c) & square_bb(flight_sq))) {
+                    has_luft = true;
+                    break;
+                }
+            }
+        }
+        if (has_luft) {
+            score += interp(W_KING_LUFT, phase);
+        }
+    }
+
+    // King proximity defenders: reward having 1-2 minor pieces defending near castled king in midgame
+    bool castled_area = (kfile <= 2 || kfile >= 5);
+    if (castled_area && phase < 0.75f) {
+        Bitboard minors = pos.pieces(c, KNIGHT) | pos.pieces(c, BISHOP);
+        int defenders = 0;
+        while (minors) {
+            Square msq = pop_lsb(minors);
+            if (chebyshev_distance(msq, ksq) <= 2) {
+                defenders++;
+            }
+        }
+        score += interp(W_KING_DEFENDER, phase) * std::min(defenders, 2);
     }
 
     return score;
@@ -562,6 +603,26 @@ static Score eval_development_side(const Position& pos, Color c, float phase) {
     bool castled_pos = on_back && (kf <= 2 || kf >= 6); // c-file or g-file area
     if (castled_pos) {
         score += interp(W_CASTLED_BONUS, phase);
+    } else {
+        bool has_castling_rights = (c == WHITE) ? (pos.castling_rights() & WHITE_BOTH)
+                                                : (pos.castling_rights() & BLACK_BOTH);
+        if (!has_castling_rights) {
+            score -= interp(W_UNCASTLED_PENALTY, phase);
+        }
+    }
+
+    // Early Queen penalty: queen off home square while 2+ minors still home
+    Square queen_home = make_square(3, back_rank);
+    Bitboard queens = pos.pieces(c, QUEEN);
+    if (queens && !(queens & square_bb(queen_home))) {
+        Bitboard minor_homes = (square_bb(make_square(1, back_rank)) |
+                                square_bb(make_square(2, back_rank)) |
+                                square_bb(make_square(5, back_rank)) |
+                                square_bb(make_square(6, back_rank)));
+        int undeveloped = popcount(minors & minor_homes);
+        if (undeveloped >= 2) {
+            score -= interp(W_EARLY_QUEEN_PENALTY, phase);
+        }
     }
 
     return score;
@@ -607,35 +668,29 @@ static Score eval_piece_activity(const Position& pos, float phase) {
             score += sign * interp(W_BISHOP_PAIR, phase);
         }
 
-        // Knight outpost: knight on rank 4-6 (relative), no enemy pawn can attack it
+        // Knight outpost: knight defended by own pawn, cannot be challenged by enemy pawns
+        Bitboard own_pawn_attacks = pawn_attacks_bb(col, pos.pieces(col, PAWN));
         Bitboard knights = pos.pieces(col, KNIGHT);
         while (knights) {
             Square sq = pop_lsb(knights);
-            int rel_r = relative_rank(col, sq);
-            if (rel_r >= 3 && rel_r <= 5) { // ranks 4-6 from own perspective
-                int f = file_of(sq);
-                // No enemy pawn on adjacent files that can attack this square
-                Color them = ~col;
-                Bitboard adj = adjacent_files(f);
-                Bitboard enemy_adj_pawns = pos.pieces(them, PAWN) & adj;
+            if (!(own_pawn_attacks & square_bb(sq)))
+                continue; // not pawn-defended -> not an outpost
 
-                // Check if any enemy pawn can advance to attack this square
-                bool outpost = true;
-                Bitboard eap = enemy_adj_pawns;
-                while (eap) {
-                    Square ep = pop_lsb(eap);
-                    int er = relative_rank(col, ep);
-                    // Enemy pawn behind our knight can still advance to attack
-                    if (er > rel_r) {
-                        // Enemy pawn is ahead (from our perspective) — can't attack
-                    } else {
-                        outpost = false;
-                        break;
-                    }
+            bool challengeable = false;
+            int file = file_of(sq), rank = rank_of(sq);
+            Color them = ~col;
+            for (int df = -1; df <= 1; df += 2) {
+                int nf = file + df;
+                if (nf < 0 || nf > 7) continue;
+                Bitboard enemy_file_pawns = pos.pieces(them, PAWN) & FILE_BB[nf];
+                while (enemy_file_pawns) {
+                    Square psq = pop_lsb(enemy_file_pawns);
+                    if (them == WHITE ? rank_of(psq) <= rank : rank_of(psq) >= rank)
+                        challengeable = true;
                 }
-                if (outpost) {
-                    score += sign * interp(W_KNIGHT_OUTPOST, phase);
-                }
+            }
+            if (!challengeable) {
+                score += sign * interp(W_KNIGHT_OUTPOST, phase);
             }
         }
     }

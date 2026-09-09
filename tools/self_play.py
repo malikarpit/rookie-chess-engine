@@ -175,7 +175,7 @@ def play_game(engine_w: EngineProcess, engine_b: EngineProcess, time_ms: int = 0
         current_engine = engine_w if ply % 2 == 0 else engine_b
 
         move = current_engine.get_move(moves_str, time_ms=time_ms, depth=depth)
-        if not move or move == "(none)" or len(move) not in (4, 5):
+        if not move or move in ("(none)", "none", "0000", "null") or len(move) not in (4, 5):
             # No legal move -> checkmate or stalemate
             winner = "Black" if ply % 2 == 0 else "White"
             return winner, moves, f"mate/stalemate at ply {ply}"
@@ -214,6 +214,8 @@ def main():
     parser.add_argument("--time", type=int, default=350, help="Move time in milliseconds (default: 350ms)")
     parser.add_argument("--depth", type=int, default=0, help="Fixed search depth limit (0 = use time instead)")
     parser.add_argument("--hash", type=int, default=64, help="Transposition Table size in MB (default: 64MB)")
+    parser.add_argument("--pgn-out", default="", help="Path to write PGN file of all games")
+    parser.add_argument("--log-file", default="", help="Path to write detailed markdown match log")
     args = parser.parse_args()
 
     e1_path = resolve_binary_path(args.engine1)
@@ -245,6 +247,7 @@ def main():
     e1_wins = 0
     e2_wins = 0
     draws = 0
+    records = []
 
     try:
         for g in range(1, args.games + 1):
@@ -280,6 +283,18 @@ def main():
                 game_res = "Draw"
                 draws += 1
 
+            records.append({
+                "game": g,
+                "white": w_name,
+                "black": b_name,
+                "result": result,
+                "reason": reason,
+                "opening": opening_str if opening_str else "startpos",
+                "moves": moves,
+                "plies": len(moves),
+                "dur": dur
+            })
+
             op_label = f"[{opening_str[:18]}...]" if opening_str else "[startpos]"
             print(f"Game {g:2d}/{args.games}: {game_res:16s} {op_label:22s} | Plies: {len(moves):3d} | Time: {dur:.1f}s ({reason})", flush=True)
 
@@ -295,6 +310,9 @@ def main():
 
     score1 = e1_wins + 0.5 * draws
     pct1 = score1 / total_completed
+
+    elo_diff = ""
+    est_bot_elo = None
 
     print("\n" + "=" * 65)
     print("                      FINAL MATCH RESULTS")
@@ -316,6 +334,65 @@ def main():
             except Exception:
                 pass
     print("=" * 65, flush=True)
+
+    def format_pgn_moves(moves):
+        parts = []
+        for i in range(0, len(moves), 2):
+            m_num = (i // 2) + 1
+            w_mv = moves[i]
+            b_mv = moves[i+1] if i + 1 < len(moves) else ""
+            if b_mv:
+                parts.append(f"{m_num}. {w_mv} {b_mv}")
+            else:
+                parts.append(f"{m_num}. {w_mv}")
+        return " ".join(parts)
+
+    if args.pgn_out:
+        with open(args.pgn_out, "w") as f:
+            for r in records:
+                res_str = "1-0" if r["result"] == "White" else ("0-1" if r["result"] == "Black" else "1/2-1/2")
+                f.write(f'[Event "ChessBot Tournament: {args.name1} vs {args.name2}"]\n')
+                f.write(f'[Site "Local"]\n')
+                f.write(f'[Date "{time.strftime("%Y.%m.%d")}"]\n')
+                f.write(f'[Round "{r["game"]}"]\n')
+                f.write(f'[White "{r["white"]}"]\n')
+                f.write(f'[Black "{r["black"]}"]\n')
+                f.write(f'[Result "{res_str}"]\n')
+                f.write(f'[Termination "{r["reason"]}"]\n')
+                f.write(f'[Opening "{r["opening"]}"]\n')
+                f.write(f'[PlyCount "{r["plies"]}"]\n\n')
+                f.write(format_pgn_moves(r["moves"]) + f" {res_str}\n\n")
+        print(f"Full PGN written to: {args.pgn_out}", flush=True)
+
+    if args.log_file:
+        with open(args.log_file, "w") as f:
+            f.write(f"# Tournament Match Log: {args.name1} vs {args.name2}\n\n")
+            f.write(f"- **Date**: {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
+            f.write(f"- **Total Games**: {len(records)}\n")
+            f.write(f"- **Score**: {args.name1} {e1_wins} wins, {args.name2} {e2_wins} wins, {draws} draws ({pct1 * 100:.1f}%)\n")
+            if elo_diff:
+                f.write(f"- **Relative Elo**: {elo_diff} Elo\n")
+            if est_bot_elo is not None:
+                f.write(f"- **Calibrated Absolute Elo**: ~{est_bot_elo:.0f} Elo\n")
+            f.write("\n---\n\n")
+            f.write("## Game-by-Game Summary\n\n")
+            f.write("| Game | White | Black | Opening | Result | Plies | Duration | Termination Reason |\n")
+            f.write("|:---:|:---|:---|:---|:---:|:---:|:---:|:---| \n")
+            for r in records:
+                res_icon = "1-0" if r["result"] == "White" else ("0-1" if r["result"] == "Black" else "1/2-1/2")
+                f.write(f"| {r['game']} | {r['white']} | {r['black']} | `{r['opening']}` | **{res_icon}** | {r['plies']} | {r['dur']:.1f}s | {r['reason']} |\n")
+            f.write("\n---\n\n")
+            f.write("## Move-by-Move Game Records\n\n")
+            for r in records:
+                res_str = "1-0" if r["result"] == "White" else ("0-1" if r["result"] == "Black" else "1/2-1/2")
+                f.write(f"### Game {r['game']}: {r['white']} vs {r['black']} ({res_str})\n")
+                f.write(f"- **Opening**: `{r['opening']}`\n")
+                f.write(f"- **Termination**: {r['reason']} ({r['plies']} plies, {r['dur']:.1f}s)\n\n")
+                f.write("```text\n")
+                f.write(format_pgn_moves(r["moves"]) + f" {res_str}\n")
+                f.write("```\n\n")
+        print(f"Detailed Markdown log written to: {args.log_file}", flush=True)
+
 
 
 if __name__ == "__main__":

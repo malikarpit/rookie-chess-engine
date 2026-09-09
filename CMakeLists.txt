@@ -27,6 +27,26 @@ add_executable(chess_bot
 target_link_libraries(chess_bot PRIVATE chess_engine)
 target_include_directories(chess_bot PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
+# ── Variant Engine library & Executable ──────────────────────────────────────
+add_library(chess_engine_variant STATIC
+    src/board/position.cpp
+    src/board/movegen.cpp
+    src/search/search.cpp
+    src/search/tt.cpp
+    src/search/order.cpp
+    src/eval_variant/heuristic.cpp
+    src/eval_variant/heuristic_adapter.cpp
+    src/uci/uci.cpp
+)
+target_compile_definitions(chess_engine_variant PRIVATE ENGINE_NAME="ChessBot-Variant")
+target_include_directories(chess_engine_variant PUBLIC ${CMAKE_SOURCE_DIR}/src)
+
+add_executable(chess_bot_variant
+    src/main.cpp
+)
+target_link_libraries(chess_bot_variant PRIVATE chess_engine_variant)
+target_include_directories(chess_bot_variant PRIVATE ${CMAKE_SOURCE_DIR}/src)
+
 # ── GoogleTest ──────────────────────────────────────────────────────────────────
 include(FetchContent)
 FetchContent_Declare(

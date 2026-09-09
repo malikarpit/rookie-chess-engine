@@ -111,7 +111,10 @@ bool UCIEngine::process_command(const std::string& line) {
 }
 
 void UCIEngine::handle_uci() {
-    out_ << "id name ChessBot\n";
+#ifndef ENGINE_NAME
+#define ENGINE_NAME "ChessBot"
+#endif
+    out_ << "id name " << ENGINE_NAME << "\n";
     out_ << "id author DeepMind Pair\n";
     out_ << "option name Hash type spin default 16 min 1 max 1024\n";
     out_ << "option name Threads type spin default 1 min 1 max 2\n";

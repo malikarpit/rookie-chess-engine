@@ -225,3 +225,30 @@ TEST(HeuristicSearch, PositionRestoredWithHeuristic) {
     EXPECT_EQ(pos.to_fen(), fen_before);
     EXPECT_EQ(pos.zobrist_key(), key_before);
 }
+
+TEST(HeuristicTest, KingLuftEscapeSquareBonus) {
+    // Both positions have Black rook on d8.
+    // pos_luft has White pawn on h3 (creating an escape square on h2 for king on g1).
+    // pos_no_luft has White pawn on h2 (no escape square, susceptible to back rank mate).
+    Position pos_luft, pos_no_luft;
+    pos_luft.set_fen("3r2k1/8/8/8/8/7P/5PP1/6K1 w - - 0 1");
+    pos_no_luft.set_fen("3r2k1/8/8/8/8/8/5PPP/6K1 w - - 0 1");
+
+    Score s_luft = heuristic_evaluate(pos_luft);
+    Score s_no_luft = heuristic_evaluate(pos_no_luft);
+    EXPECT_GT(s_luft, s_no_luft);
+}
+
+TEST(HeuristicTest, KingProximityDefendersBonus) {
+    // Both positions have castled kings and equal material in midgame.
+    // pos_defended has White knight on f3 (defending near king on g1).
+    // pos_abandoned has White knight far on a5.
+    Position pos_defended, pos_abandoned;
+    pos_defended.set_fen("r1bq1rk1/pppp1ppp/2n2n2/4p3/1b2P3/2NP1N2/PPP1BPPP/R1BQ1RK1 w - - 0 1");
+    pos_abandoned.set_fen("r1bq1rk1/pppp1ppp/2n2n2/N3p3/1b2P3/2NP4/PPP1BPPP/R1BQ1RK1 w - - 0 1");
+
+    Score s_defended = heuristic_evaluate(pos_defended);
+    Score s_abandoned = heuristic_evaluate(pos_abandoned);
+    EXPECT_GT(s_defended, s_abandoned);
+}
+
