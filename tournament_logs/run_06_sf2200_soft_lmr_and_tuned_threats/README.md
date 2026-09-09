@@ -45,5 +45,40 @@ This round incorporates **Official Change 16** (Option 3), directly fixing the o
 ---
 
 ## 3. Included Log Files
-- `tournament_sf2200_50games.md`: Move-by-move notation, plies, duration, and termination reason for all 50 games.
-- `tournament_sf2200_50games.pgn`: Complete 50-game PGN format for chess GUI / analysis board import.
+- [`tournament_sf2200_50games.md`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_06_sf2200_soft_lmr_and_tuned_threats/tournament_sf2200_50games.md): Move-by-move notation, plies, duration, and termination reason for all 50 games.
+- [`tournament_sf2200_50games.pgn`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_06_sf2200_soft_lmr_and_tuned_threats/tournament_sf2200_50games.pgn): Complete 50-game PGN format for chess GUI / analysis board import.
+
+---
+
+## 4. Final Match Results & Analysis (Option 3 Post-Verification)
+
+### Match Score:
+- **ChessBot Wins**: **8 wins (16.0%)**
+- **Stockfish 2200 Wins**: **23 wins (46.0%)**
+- **Draws**: **19 draws (38.0%)**
+- **Overall Score**: **17.5 / 50.0 = 35.0%**
+- **Relative Elo**: **-107.5 Elo**
+- **Calibrated Absolute Strength**: **~2092 Elo** (+56 Elo recovery from Run 05)
+
+### Historical Evolution Across Runs vs Stockfish 2200 Elo:
+
+| Run | Configuration / Milestone | Games | Wins | Losses | Draws | Score % | Loss % | Miniatures (<80 plies) | Calibrated Elo |
+|:---|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **Match 7** | Baseline (Pre-Luft, Pre-Defenders, Pre-SEE) | 20 | 3 | 13 | 4 | 25.0% | 65.0% | 6 / 20 (30%) | ~2009 Elo |
+| **Run 02** | + Outposts & Early Queen Penalties | 50 | 10 | 20 | 20 | 40.0% | 40.0% | 7 / 50 (14%) | ~2130 Elo |
+| **Run 03** | + King Luft & Proximity Defenders | 50 | 13 | 19 | 18 | 44.0% | 38.0% | 5 / 50 (10%) | ~2158 Elo |
+| **Run 04** | + Quiescence SEE Pruning & Move Ordering | 50 | 9 | 16 | 25 | 43.0% | 32.0% | 1 / 50 (2%) | ~2151 Elo |
+| **Run 05** | + Hard SEE Pruning & 40cp Hanging Eval | 50 | 6 | 28 | 16 | 28.0% | 56.0% | 11 / 50 (22%) | ~2036 Elo |
+| **Run 06** | **+ Option 3 (Soft LMR + Tuned Threats + In-Check Q-Search)** | **50** | **8** | **23** | **19** | **35.0%** | **46.0%** | **6 / 50 (12%)** | **~2092 Elo** |
+
+### Key Tactical Observations in Run 06:
+1. **Complete Eradication of Run 05 Blunder Collapses**:
+   - In Run 05, Games 10, 11, and 49 were crushed in rapid miniature checkmates (plies 23, 44, and 56).
+   - In Run 06, **ChessBot won all three of these exact games**:
+     - Game 10: Won by ChessBot in 88 plies.
+     - Game 11: Won by ChessBot in 81 plies.
+     - Game 49: Won by ChessBot in 95 plies.
+   - Removing the hard prune completely eliminated blindness to opponent sacrifices.
+2. **Wins Across 6 Distinct Opening Variations**:
+   - Wins scored in `startpos` (Game 2), Sicilian (`e4 c5`, Game 5), Caro-Kann (`e4 c6`, Game 10), Queen's Pawn (`d4 d5`, Games 11 & 40), Indian Defenses (`d4 Nf6`, Game 13), English (`c4 e5`, Game 43), and Ruy Lopez (`e4 e5 Nf3 Nc6 Bb5`, Game 49).
+
