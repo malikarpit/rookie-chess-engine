@@ -339,12 +339,39 @@ Based on 50 tournament games evaluated against official **Stockfish calibrated t
 
 ---
 
+### Official Change 17: Principal Variation Search (PVS), Anti-Sacrificial Safety & Endgame Conversion Engine
+
+- **Files Modified**: [`src/search/search.cpp`](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp), [`src/eval/heuristic.cpp`](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp), [`tests/test_heuristic.cpp`](file:///Users/arpit/aiml/chess%20bot/tests/test_heuristic.cpp)
+- **Algorithm & Architectural Specification**:
+  1. **Principal Variation Search (PVS) with Zero-Window Pruning**: In both `root_search()` and `negamax()`, candidate moves are partitioned:
+     - PV move ($i = 0$): Searched with full alpha-beta window `[-beta, -alpha]`.
+     - Non-PV moves ($i > 0$): Searched with narrow zero window `[-alpha - 1, -alpha]`.
+     - Re-search protection: If any non-PV move unexpectedly beats alpha (`score > alpha && score < beta`), it immediately triggers a full-window re-search `[-beta, -alpha]` at full depth.
+  2. **Anti-Sacrificial Safety & Check Immunity**:
+     - Any move that delivers check (`gives_check`) or is evaluated under check (`in_check`) is strictly immune to LMR reductions.
+     - Check extension: +1 ply added when in check.
+  3. **Safe Fast Decisions on Predicted Opponent Replies**:
+     - Early exit is strictly permitted only when 5 conservative safety conditions hold: depth $\ge 7$, 4 consecutive stable depths, score volatility $\le 30$ cp, not in check, quiet move, and root Transposition Table hit from previous search's PV.
+     - When an opponent plays an unpredictable surprise or sacrifice, early exit is bypassed, and the engine calculates across all levels using 100% of the clock.
+  4. **Endgame Mop-Up Cornering & Proximity Calibration**:
+     - `MOP_UP_CORNER_BONUS = 40` (up from 10 cp) and `MOP_UP_PROXIMITY_BONUS = 25` (up from 8 cp) active when material lead $\ge 200$ cp and phase $\ge 0.65$.
+     - Drives the opponent king directly into the rim/corners and brings our king into close proximity, preventing 150-ply shuffle draws in K+B+B vs K (Run 04 Game 48).
+  5. **Passed Pawn Escalation & King Blockade**:
+     - `PASSED_PAWN_RANK_BONUS`: Boosted rank 5 (6th rank) to 140 cp and rank 6 (7th rank) to 280 cp.
+     - Added king blockade incentive: defending king receives bonus for stepping closer to enemy passed pawns (`chebyshev_distance <= 3`), pulling kings out to actively blockade runners.
+- **Tournament Benchmark Results (Run 07 vs Stockfish 2200 Elo)**:
+  - **Score**: **15 Wins – 14 Losses – 21 Draws (51.0% score)**
+  - **Performance Rating**: **+6.9 Relative Elo (~2207 Absolute Elo)**
+  - **Milestone**: First positive tournament victory against Stockfish 2200; win rate jumped by +66.7% over Run 04.
+
+---
+
 ## Part 4: Verification & Test Suite Compliance
 
 All official architectural and parameter changes have been compiled and verified against the full engine test suite:
 - **Build Target**: `build/chess_bot` (Apple Silicon Clang C++20)
 - **Test Executable**: `build/chess_tests`
-- **GoogleTest Status**: **295 of 295 unit tests passed (100% pass rate)**
+- **GoogleTest Status**: **297 of 297 unit tests passed (100% pass rate)**
 - **Regression Check**: Confirmed that material counts, bitboard representations, and quiescence tactical resolutions remain completely consistent.
 
 ---

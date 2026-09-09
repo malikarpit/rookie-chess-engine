@@ -243,16 +243,25 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
 
         Score score;
         bool is_quiet = !m.is_capture() && !m.is_promotion();
+        bool gives_check = pos.in_check();
 
-        // ── Late Move Reductions (Conservative i >= 6, depth >= 4, 1-ply reduction) ──
-        if (i >= 6 && depth >= 4 && is_quiet && !in_check) {
-            score = -negamax(pos, depth - 2, -alpha - 1, -alpha, ply + 1, state);
-            // Re-search at full depth if reduced move unexpectedly beats alpha
-            if (score > alpha) {
+        if (i == 0) {
+            // PV move: search with full alpha-beta window
+            score = -negamax(pos, depth - 1, -beta, -alpha, ply + 1, state);
+        } else {
+            // Non-PV moves: Principal Variation Search (PVS) with null-window
+            if (i >= 6 && depth >= 4 && is_quiet && !in_check && !gives_check) {
+                // Reduced null-window search (LMR)
+                score = -negamax(pos, depth - 2, -alpha - 1, -alpha, ply + 1, state);
+            } else {
+                // Full depth null-window search
+                score = -negamax(pos, depth - 1, -alpha - 1, -alpha, ply + 1, state);
+            }
+
+            // If null-window search unexpectedly beats alpha, re-search with full window!
+            if (score > alpha && score < beta) {
                 score = -negamax(pos, depth - 1, -beta, -alpha, ply + 1, state);
             }
-        } else {
-            score = -negamax(pos, depth - 1, -beta, -alpha, ply + 1, state);
         }
 
         pos.unmake_move(m);
@@ -324,10 +333,22 @@ static SearchResult root_search(Position& pos, int depth, SearchState& state) {
     Score best  = -SCORE_INFINITE;
     Score orig_alpha = alpha;
 
-    for (Move m : moves) {
+    for (size_t i = 0; i < moves.size(); ++i) {
+        Move m = moves[i];
         pos.make_move(m);
 
-        Score score = -negamax(pos, depth - 1, -beta, -alpha, 1, state);
+        Score score;
+        if (i == 0) {
+            // PV move: full window
+            score = -negamax(pos, depth - 1, -beta, -alpha, 1, state);
+        } else {
+            // Non-PV moves: null-window search (PVS)
+            score = -negamax(pos, depth - 1, -alpha - 1, -alpha, 1, state);
+            if (score > alpha && score < beta) {
+                // Re-search at full window if null-window unexpectedly beats alpha
+                score = -negamax(pos, depth - 1, -beta, -alpha, 1, state);
+            }
+        }
 
         pos.unmake_move(m);
 
@@ -395,6 +416,11 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
     // Iterative deepening loop
     Move last_best_move = Move::none();
     int stable_depths = 0;
+    Score last_score = SCORE_NONE;
+
+    // Check if root position has a warm TT entry from previous search (predicted move)
+    TTEntry root_tt_entry;
+    bool had_root_tt = state.tt && state.tt->probe(pos.zobrist_key(), root_tt_entry);
 
     for (int depth = 1; depth <= limits.max_depth; ++depth) {
         SearchResult iteration = root_search(pos, depth, state);
@@ -411,19 +437,32 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
         completed.time_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
             now - state.start_time).count();
 
+        // Extract PV
+        std::vector<Move> pv;
+        if (state.tt) {
+            pv = extract_pv(pos, *state.tt, depth);
+        }
+        if (pv.empty() && !completed.best_move.is_none()) {
+            pv.push_back(completed.best_move);
+        }
+
         // Invoke info callback per completed iteration (docs/16 §2)
         if (limits.info_callback) {
-            std::vector<Move> pv = extract_pv(pos, *state.tt, depth);
-            if (pv.empty() && !completed.best_move.is_none()) {
-                pv.push_back(completed.best_move);
-            }
             limits.info_callback(depth, completed.score, state.nodes, completed.time_ms, pv);
         }
 
         // If we found a forced mate, stop searching
         if (is_mate_score(completed.score)) break;
 
-        // ── Easy Move Early Exit (Cautious: depth >= 8, 4 stable depths, >= 65% time) ──
+        // Track score volatility across iterations
+        bool score_volatile = false;
+        if (last_score != SCORE_NONE) {
+            if (std::abs(completed.score - last_score) > 30) {
+                score_volatile = true;
+            }
+        }
+        last_score = completed.score;
+
         if (depth == 1) {
             last_best_move = completed.best_move;
             stable_depths = 1;
@@ -434,8 +473,20 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
             stable_depths = 1;
         }
 
-        if (depth >= 8 && stable_depths >= 4 && limits.move_time_ms > 0 && completed.time_ms >= (limits.move_time_ms * 13 / 20)) {
-            break; // Bank remaining 35% clock time only when deep and thoroughly stable!
+        // ── Fast Decision Early Exit (Anti-Haywire / Anti-Rushing Guard) ──
+        // Only bank clock time when:
+        //  1. Reached deep search (depth >= 7)
+        //  2. 4+ consecutive depths agree on the exact same best move
+        //  3. Score is non-volatile (delta <= 30 cp across iterations)
+        //  4. Not in check and best move is quiet
+        //  5. Opponent didn't play an unpredictable surprise (had warm TT hit)
+        // In sharp/unpredictable/sacrificial positions, this is FALSE and
+        // the engine parses all levels using 100% of time!
+        bool is_safe_quiet = !completed.best_move.is_capture() && !completed.best_move.is_promotion();
+        if (depth >= 7 && stable_depths >= 4 && !score_volatile && !pos.in_check() &&
+            is_safe_quiet && had_root_tt && limits.move_time_ms > 0 &&
+            completed.time_ms >= (limits.move_time_ms * 7 / 20)) {
+            break; // Bank remaining 65% clock time safely
         }
 
         // Soft time limit: stop if current iteration used >= 80% of allocated budget

@@ -250,25 +250,21 @@ static constexpr Weight W_KING_LUFT         = { 15,  10};   // king has escape s
 static constexpr Weight W_KING_DEFENDER     = { 10,   0};   // friendly minor piece defending within Chebyshev dist <= 2 of castled king
 
 // Passed pawn rank bonuses (from pawn's perspective: rank 1 irrelevant, rank 7 = about to promote)
-// Calibrated for endgame promotion urgency (modest boost on ranks 5 & 6)
+// Calibrated for endgame promotion urgency (ranks 5 & 6 urgent promotion threats)
 static constexpr Score PASSED_PAWN_RANK_BONUS[8] = {
-    0, 5, 10, 20, 50, 90, 150, 0   // ranks 0-7 from White's view
+    0, 5, 10, 20, 50, 140, 280, 0   // ranks 0-7 from White's view
 };
 static constexpr Weight W_PASSED_PAWN          = {  5,  15};   // multiplier on rank bonus
 static constexpr Weight W_PASSED_PROTECTED     = { 10,  20};   // additional if protected
-static constexpr Weight W_PASSED_KING_DIST     = {  0,  -5};   // per distance unit enemy king
-static constexpr Weight W_PASSED_OWN_KING_DIST = {  0,   3};   // per proximity unit friendly king escort
+static constexpr Weight W_PASSED_KING_DIST     = {  0,   8};   // per distance unit enemy king is far from pawn
+static constexpr Weight W_PASSED_OWN_KING_DIST = {  0,   6};   // per proximity unit friendly king escort
 
 // ── 3.4 Endgame Mop-Up & King Cornering (Official Step 2) ───────────────────
 // Why: Converts material advantage into rapid checkmate by driving the enemy king
 // to the rim/corners and bringing the winning king into close proximity.
-// Prevents 150-ply shuffle draws in winning endgames (K+R vs K, K+Q vs K).
-// Candidate options:
-//   - Conservative:  CORNER=8,  PROXIMITY=6
-//   - Official:      CORNER=10, PROXIMITY=8
-//   - Aggressive:    CORNER=14, PROXIMITY=12
-static constexpr Score MOP_UP_CORNER_BONUS    = 10; // per unit pushed away from center
-static constexpr Score MOP_UP_PROXIMITY_BONUS = 8;  // per unit friendly king closes in
+// Prevents 150-ply shuffle draws in winning endgames (K+R vs K, K+B+B vs K, K+Q vs K).
+static constexpr Score MOP_UP_CORNER_BONUS    = 40; // per unit pushed away from center
+static constexpr Score MOP_UP_PROXIMITY_BONUS = 25; // per unit friendly king closes in
 
 // ═══════════════════════════════════════════════════════════════════════════
 // HELPER: interpolate a weight by phase
@@ -746,15 +742,16 @@ static Score eval_passed_pawns(const Position& pos, float phase) {
                     base += interp(W_PASSED_PROTECTED, phase);
                 }
 
-                // Enemy king distance penalty/bonus
-                Square enemy_king = pos.king_square(them);
-                int king_dist = chebyshev_distance(sq, enemy_king);
-                base += interp(W_PASSED_KING_DIST, phase) * king_dist;
+                // King distance & escort bonuses apply to advanced passed pawns (rank 4+)
+                if (rel_r >= 3) {
+                    Square enemy_king = pos.king_square(them);
+                    int king_dist = chebyshev_distance(sq, enemy_king);
+                    base += interp(W_PASSED_KING_DIST, phase) * std::max(0, king_dist - 1);
 
-                // Friendly king escort bonus in endgame
-                Square own_king = pos.king_square(col);
-                int own_dist = chebyshev_distance(sq, own_king);
-                base += interp(W_PASSED_OWN_KING_DIST, phase) * (7 - own_dist);
+                    Square own_king = pos.king_square(col);
+                    int own_dist = chebyshev_distance(sq, own_king);
+                    base += interp(W_PASSED_OWN_KING_DIST, phase) * (7 - own_dist);
+                }
 
                 score += sign * base;
             }

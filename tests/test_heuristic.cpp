@@ -252,3 +252,29 @@ TEST(HeuristicTest, KingProximityDefendersBonus) {
     EXPECT_GT(s_defended, s_abandoned);
 }
 
+TEST(HeuristicTest, EndgameMopUpPushesKingToEdge) {
+    // Late endgame with material advantage: enemy king near corner + our king close
+    // should evaluate significantly higher than enemy king in the center.
+    Position pos_edge, pos_center;
+    // Black king on a8 (corner), White king on b6 (close proximity)
+    pos_edge.set_fen("k7/8/1K6/8/8/8/8/5R2 w - - 0 1");
+    // Black king on e5 (center), White king on e1 (far)
+    pos_center.set_fen("8/8/8/4k3/8/8/8/4KR2 w - - 0 1");
+
+    Score s_edge = heuristic_evaluate(pos_edge);
+    Score s_center = heuristic_evaluate(pos_center);
+    EXPECT_GT(s_edge, s_center + 150); // Significant mop-up cornering bonus
+}
+
+TEST(HeuristicTest, PassedPawnPromotionUrgency) {
+    // Advanced passed pawn on 7th rank vs 4th rank in endgame
+    Position pos_rank7, pos_rank4;
+    pos_rank7.set_fen("8/4P3/8/8/4k3/8/8/4K3 w - - 0 1");
+    pos_rank4.set_fen("8/8/8/4P3/4k3/8/8/4K3 w - - 0 1");
+
+    Score s7 = heuristic_evaluate(pos_rank7);
+    Score s4 = heuristic_evaluate(pos_rank4);
+    EXPECT_GT(s7, s4 + 200); // 7th rank passed pawn is valued as an urgent queen runner
+}
+
+
