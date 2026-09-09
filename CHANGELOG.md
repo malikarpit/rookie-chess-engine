@@ -86,11 +86,13 @@ For the full detailed engineering documentation with mathematical models and pha
   - 8 new SEE unit tests passed.
   - 4 blunder reproduction tests passed (verifying `Qxg5`, `Qxc5`, and `Qxd4` into defended squares are rejected).
   - Total test suite expanded to **287 of 287 passing tests (100%)**.
-- **Run 04: vs Stockfish 2200 Elo Benchmark (20 Games - Post-SEE Tactical Hardening)**:
-  - **Score**: **6 wins (30.0%), 8 losses (40.0%), 6 draws (30.0%) = 45.0% score**.
-  - **Relative Elo**: **-34.9 Elo (+156 Elo improvement over initial Match 7!)**.
-  - **Calibrated Absolute Elo**: **~2165 Elo**.
-  - **Zero Blunders**: Eradicated self-inflicted defended captures (`SEE < 0`), yielding clean wins across 6 distinct opening variations.
+- **Run 04: vs Stockfish 2200 Elo Benchmark (50 Games - Post-SEE Tactical Hardening)**:
+  - **Score**: **9 wins (18.0%), 16 losses (32.0%), 25 draws (50.0%) = 43.0% score**.
+  - **Loss Reduction**: Losses dropped to only **16 out of 50 (32.0%)** — lowest loss rate against SF 2200 across all runs (down from 40% in Run 02 and 38% in Run 03).
+  - **Game Resilience**: Average game length reached **127.2 plies** (with 24 games going to the 150-ply cap).
+  - **Relative Elo**: **-49.0 Elo (+142 Elo net improvement over initial Match 7 baseline!)**.
+  - **Calibrated Absolute Elo**: **~2151 Elo**.
+  - **Zero Blunders**: 100% elimination of suicidal defended captures (`SEE < 0`). 8 of the 16 losses were 130+ ply endgame grinds.
   - **Full Logs**: [`tournament_logs/run_04_sf2200_see_tactical_hardening/`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_04_sf2200_see_tactical_hardening/).
 
 

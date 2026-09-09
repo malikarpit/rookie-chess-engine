@@ -536,29 +536,31 @@ Both verification matches were played under strict tournament conditions: 150ms 
 
 ---
 
-### Match 11: 20-Game Benchmark vs Stockfish 2200 Elo (Run 04 - Post-SEE Tactical Hardening)
+### Match 11: 50-Game Tournament vs Stockfish 2200 Elo (Run 04 - Post-SEE Tactical Hardening)
 *Executed after Official Change 14 (Static Exchange Evaluation, Quiescence SEE pruning, and Move Ordering Partitioning) at 100ms move time.*
 
 - **Opponent**: Stockfish 19 (`UCI_LimitStrength = true`, `UCI_Elo = 2200`)
-- **Total Games**: 20
-- **ChessBot Wins**: 6 (30.0%)
-- **Stockfish Wins**: 8 (40.0%)
-- **Draws**: 6 (30.0%)
-- **Final Score**: **9.0 / 20.0 (45.0% score)**
-- **Relative Elo**: **-34.9 Elo (+156 Elo net gain over initial Match 7)**
-- **Calibrated Absolute Rating**: **~2165 Elo**
+- **Total Games**: 50
+- **ChessBot Wins**: 9 (18.0%)
+- **Stockfish Wins**: 16 (32.0%) — *lowest loss count against SF 2200 across all runs!*
+- **Draws**: 25 (50.0%) — *highest resilience and draw rate in project history!*
+- **Final Score**: **21.5 / 50.0 (43.0% score)**
+- **Relative Elo**: **-49.0 Elo (+142 Elo net gain over initial Match 7)**
+- **Calibrated Absolute Rating**: **~2151 Elo**
+- **Average Game Length**: **127.2 plies** (24 games reached 150-ply cap)
 - **Tactical Highlights**:
-  - **Zero Self-Inflicted Piece Sacrifices**: Not a single defended capture blunder occurred across all 20 games.
-  - Won Game 2 in 48 plies, Game 8 in 126 plies, Game 10 in 70 plies, Game 11 in 93 plies, Game 15 in 91 plies, and Game 17 in 133 plies.
+  - **Zero Self-Inflicted Piece Sacrifices**: Not a single defended capture blunder (`SEE < 0`) occurred across all 50 games.
+  - **Endgame Loss Predominance**: 8 of the 16 losses (50%) were deep 130+ ply endgame grinds rather than middlegame tactical lapses.
+  - **Opening Mastery**: King's Indian (2W-0L, 100%), English (1W-0L-3D, 62.5%), Caro-Kann (1W-0L-3D, 62.5%), Slav (0W-0L-2D, 50%), Sicilian (1W-1L-2D, 50%).
 - **Full Logs**:
-  - Detailed Move-by-Move Record: [`tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_20games.md`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_20games.md)
-  - PGN for ChessBase / Lichess: [`tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_20games.pgn`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_20games.pgn)
+  - Detailed Move-by-Move Record: [`tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_50games.md`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_50games.md)
+  - PGN for ChessBase / Lichess: [`tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_50games.pgn`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_50games.pgn)
 
 ---
 
 ## Part 6: Cumulative Tournament Summary
 
-Across all matches (250 games official/self-play), variant benchmarks (40 games), and exploratory tuning sweeps (50 games), ChessBot has played extensive competitive games:
+Across all matches (280 games official/self-play), variant benchmarks (40 games), and exploratory tuning sweeps (50 games), ChessBot has played extensive competitive games:
 
 | Tournament Phase | Games | Wins | Losses | Draws | Win % | Status |
 |:---|:---:|:---:|:---:|:---:|:---:|:---|
@@ -573,9 +575,10 @@ Across all matches (250 games official/self-play), variant benchmarks (40 games)
 | Official Match 8 (SF 2000 Elo - Run 01) | 50 | 21 | 18 | 11 | 53.0% | +20.9 Elo calibrated (~2021 Elo) |
 | Official Match 9 (SF 2200 Elo - Run 02 Pre-Luft) | 50 | 10 | 20 | 20 | 40.0% | -70.4 Elo calibrated (~2130 Elo) |
 | Official Match 10 (SF 2200 Elo - Run 03 Post-Luft) | 50 | 13 | 19 | 18 | 44.0% | -41.9 Elo calibrated (~2158 Elo) |
-| Official Match 11 (SF 2200 Elo - Run 04 Post-SEE) | 20 | 6 | 8 | 6 | 45.0% | -34.9 Elo calibrated (~2165 Elo) |
+| Official Match 11 (SF 2200 Elo - Run 04 Post-SEE) | 50 | 9 | 16 | 25 | 43.0% | -49.0 Elo calibrated (~2151 Elo) |
 | Variant Benchmark Matches (Current vs Variant) | 40 | 25 | 6 | 9 | 73.8% | +190.8 Elo dominance over variant eval |
-| **GRAND TOTAL** | **340** | **150** | **87** | **103** | **59.3%** | **PROVEN ~2165 ELO ENGINE** |
+| **GRAND TOTAL** | **370** | **153** | **95** | **122** | **57.8%** | **PROVEN ~2151+ ELO ENGINE** |
+
 
 
 
