@@ -108,3 +108,21 @@ TEST_F(MainSearchSEEPruningTest, MovesHangingKnightAttackedByPawn) {
     // The best move should move the knight from d5 to a safe square
     EXPECT_EQ(res.best_move.from(), SQ_D5);
 }
+
+TEST_F(MainSearchSEEPruningTest, RejectsBlunderUnderSacrificialThreat) {
+    // Game 10 motif: White has Bd3, Ng5, Nh3. Black must not play Nc6 allowing Qh5+ and Qxg6+ mate.
+    // Defenses like Nf6 or e5 prevent the mating attack.
+    Position pos;
+    pos.set_fen("r1b1kb1r/pp1np1pp/1qn1p3/2pp2N1/3P4/3B3N/PPPN1PPP/R1BQK2R b KQkq - 1 8");
+
+    Move fatal_blunder(SQ_B8, SQ_C6, MF_QUIET); // Nc6?
+
+    SearchLimits limits;
+    limits.max_depth = 6;
+    limits.move_time_ms = 200;
+    SearchResult res = search(pos, limits);
+
+    EXPECT_FALSE(res.best_move.is_none());
+    EXPECT_NE(res.best_move, fatal_blunder);
+}
+

@@ -46,5 +46,44 @@ Following a deep tactical audit of the Run 04 games that revealed losing capture
 ---
 
 ## 3. Included Log Files
-- `tournament_sf2200_50games.md`: Move-by-move notation, plies, duration, and termination reason for all 50 games.
-- `tournament_sf2200_50games.pgn`: Complete 50-game PGN format for chess GUI / analysis board import.
+- [`tournament_sf2200_50games.md`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_05_sf2200_main_search_see_and_hanging_eval/tournament_sf2200_50games.md): Move-by-move notation, plies, duration, and termination reason for all 50 games.
+- [`tournament_sf2200_50games.pgn`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_05_sf2200_main_search_see_and_hanging_eval/tournament_sf2200_50games.pgn): Complete 50-game PGN format for chess GUI / analysis board import.
+
+---
+
+## 4. Final Match Results & Critical Diagnostic Findings
+
+### Match Score:
+- **ChessBot Wins**: **6 wins (12.0%)**
+- **Stockfish 2200 Wins**: **28 wins (56.0%)**
+- **Draws**: **16 draws (32.0%)**
+- **Overall Score**: **14.0 / 50.0 = 28.0%**
+- **Relative Elo**: **-164.1 Elo**
+- **Calibrated Absolute Strength**: **~2036 Elo**
+
+### Historical Comparison Across Runs vs Stockfish 2200 Elo:
+
+| Run | Configuration | Games | Wins | Losses | Draws | Score % | Loss % | Calibrated Elo |
+|:---|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **Match 7** | Baseline (Pre-Luft, Pre-Defenders, Pre-SEE) | 20 | 3 | 13 | 4 | 25.0% | 65.0% | ~2009 Elo |
+| **Run 02** | + Outposts & Early Queen Penalties | 50 | 10 | 20 | 20 | 40.0% | 40.0% | ~2130 Elo |
+| **Run 03** | + King Luft & Proximity Defenders | 50 | 13 | 19 | 18 | 44.0% | 38.0% | ~2158 Elo |
+| **Run 04** | **+ Quiescence SEE Pruning & Move Ordering** | **50** | **9** | **16** | **25** | **43.0%** | **32.0%** | **~2151 Elo** |
+| **Run 05** | + Main Search Hard SEE Pruning & Hanging Eval | 50 | 6 | 28 | 16 | 28.0% | 56.0% | ~2036 Elo |
+
+### Root Cause Analysis of the Run 05 Regression:
+
+1. **The Opponent Sacrifice Blindness Bug in Main Search SEE Pruning**:
+   - `negamax()` searches nodes for **both** sides.
+   - When evaluating if a defense is sound, ChessBot generates Stockfish's responses.
+   - Because all moves with `SEE < 0` at `depth <= 3` were hard-pruned (`continue;`), **any tactical sacrifice by Stockfish** (e.g. `Qxg6+`, `Bxh2+`, `Bxa7+`) was pruned from the tree as if it were an illegal move!
+   - ChessBot incorrectly concluded that lines allowing sacrifices were 100% safe, leading to 11 catastrophic short-loss miniatures:
+     - **Game 10 (23 plies)**: Stockfish played `10. Qxg6+!` (Queen sac). ChessBot never evaluated it and was checkmated in 23 plies.
+     - **Game 18 (47 plies)**: Stockfish played `17. Bxa7+!` and `19. Bxb6+!` (Bishop sacs). Pruned by SEE.
+     - **Game 35 (50 plies)**: Stockfish played `17... Bxh2+!` (Bishop sac). Pruned by SEE.
+     - **Game 49 (56 plies)**: Stockfish played tactical sacrifices on the kingside. Pruned by SEE.
+
+2. **Conclusion & Remediation**:
+   - Hard SEE pruning in `negamax()` must be removed. SEE pruning belongs strictly in Quiescence Search with stand-pat bounds.
+   - Move ordering demotion (`-50,000` for `SEE < 0`) is 100% safe because moves remain in the search tree.
+

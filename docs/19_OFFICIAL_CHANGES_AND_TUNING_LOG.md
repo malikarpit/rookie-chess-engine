@@ -324,12 +324,27 @@ Based on 50 tournament games evaluated against official **Stockfish calibrated t
 
 ---
 
+### Official Change 16: Soft LMR with Re-Search, In-Check Quiescence Handling & Tuned Threat Evaluation (Option 3)
+
+- **Files Modified**: [`src/search/search.cpp`](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp), [`src/eval/heuristic.cpp`](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp), [`tests/test_see_pruning_main_search.cpp`](file:///Users/arpit/aiml/chess%20bot/tests/test_see_pruning_main_search.cpp)
+- **Algorithm & Architectural Specification**:
+  1. **Elimination of Main Search Hard SEE Prune**: The hard-pruning `continue;` statement inside `negamax()` was completely removed, preventing any tactical move from being discarded unconditionally.
+  2. **Soft LMR with Re-Search Protection**: Losing captures ($\text{SEE} < 0$) late in the move order ($i \ge 4$) are reduced by 1 ply (`depth - 2`). If a tactical sacrifice beats alpha (`score > alpha`), an immediate full-depth re-search (`depth - 1`) is executed.
+  3. **Check Immunity**: Neither moves that deliver check (`gives_check`) nor positions under check are ever reduced or pruned.
+  4. **In-Check Quiescence Handling**: When `in_check`, `quiescence()` disables stand-pat, generates all legal evasions, and returns exact checkmate scores if mated.
+  5. **Tuned Subtle Threat Evaluation**: Reduced `W_HANGING_UNDEFENDED` to `{ 12, 8 }` and disabled `W_HANGING_OUTGUNNED` (`{ 0, 0 }`), eliminating artificial cowardice while preserving tactical awareness.
+- **Why We Made This Change**:
+  - In Run 05, the hard SEE prune blinded the engine to all opponent tactical sacrifices (`Qxg6+`, `Bxh2+`, `Bxa7+`), causing 11 rapid miniatures and dropping score to 28%.
+  - Option 3 replaces hard pruning with check-immune Soft LMR with full-depth re-search protection, in-check quiescence integrity, and calibrated threat evaluation.
+
+---
+
 ## Part 4: Verification & Test Suite Compliance
 
 All official architectural and parameter changes have been compiled and verified against the full engine test suite:
 - **Build Target**: `build/chess_bot` (Apple Silicon Clang C++20)
 - **Test Executable**: `build/chess_tests`
-- **GoogleTest Status**: **294 of 294 unit tests passed (100% pass rate)**
+- **GoogleTest Status**: **295 of 295 unit tests passed (100% pass rate)**
 - **Regression Check**: Confirmed that material counts, bitboard representations, and quiescence tactical resolutions remain completely consistent.
 
 ---

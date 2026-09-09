@@ -250,12 +250,11 @@ static constexpr Weight W_KING_LUFT         = { 15,  10};   // king has escape s
 static constexpr Weight W_KING_DEFENDER     = { 10,   0};   // friendly minor piece defending within Chebyshev dist <= 2 of castled king
 
 // ── 3.5 Hanging / En-Prise Piece Detection (Bug #3 fix) ─────────────────
-// Why: Without threat awareness in evaluation, the static eval gives no signal
-// when a piece is attacked by a lesser-valued enemy piece. This means stand-pat
-// in quiescence doesn't reflect the danger, and shallow main search can miss it.
-// Penalty is proportional to the hanging piece's value.
-static constexpr Weight W_HANGING_UNDEFENDED = { 40,  25};   // penalty for piece attacked and not defended
-static constexpr Weight W_HANGING_OUTGUNNED  = { 25,  15};   // penalty for piece attacked by lesser piece, even if defended
+// Why: Toned down to a gentle positional nudge (12 cp MG / 8 cp EG) for undefended
+// pieces under attack by lesser enemy units. Defended pieces receive 0 penalty to
+// avoid cowardly piece retreats and preserve natural tactical tension.
+static constexpr Weight W_HANGING_UNDEFENDED = { 12,   8};   // subtle penalty for piece attacked by lesser piece and undefended
+static constexpr Weight W_HANGING_OUTGUNNED  = {  0,   0};   // disabled: defended pieces should not receive static penalty
 
 // Passed pawn rank bonuses (from pawn's perspective: rank 1 irrelevant, rank 7 = about to promote)
 // Calibrated for endgame promotion urgency (modest boost on ranks 5 & 6)

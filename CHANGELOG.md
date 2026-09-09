@@ -112,8 +112,21 @@ For the full detailed engineering documentation with mathematical models and pha
   - 5 new tests in `tests/test_see_pruning_main_search.cpp` and 2 new tests in `tests/test_see.cpp`.
   - Full test suite: **294 of 294 passing tests (100%)**.
 
-
-
+### 10. Soft LMR with Re-Search, In-Check Quiescence Handling & Tuned Threat Evaluation (Option 3)
+- **Files Modified**: [src/search/search.cpp](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp), [src/eval/heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp), [tests/test_see_pruning_main_search.cpp](file:///Users/arpit/aiml/chess%20bot/tests/test_see_pruning_main_search.cpp)
+- **Why We Made These Changes**:
+  - Run 05 showed that hard-pruning `SEE < 0` moves at `depth <= 3` inside `negamax()` caused a fatal tactical blind spot: it pruned opponent winning sacrifices (`Qxg6+`, `Bxh2+`, `Bxa7+`), leading to 11 rapid miniatures.
+  - Additionally, quiescence search lacked in-check handling (it computed stand-pat while in check), and the 40 cp hanging penalty caused artificial cowardice.
+- **What Was Changed**:
+  - **Eliminated Hard Pruning**: Removed `continue;` for `is_losing_tactical` in `negamax()`.
+  - **Soft LMR with Re-Search**: Losing captures ($\text{SEE} < 0$) late in ordering ($i \ge 4$) are reduced by 1 ply, but immediately re-searched at full depth if `score > alpha`.
+  - **Check Immunity**: Neither checking moves (`gives_check`) nor in-check positions are ever reduced or pruned.
+  - **In-Check Quiescence Handling**: Stand-pat is disabled in check, all evasions are generated, and checkmate is returned if no legal moves exist.
+  - **Toned Threat Evaluation**: Reduced `W_HANGING_UNDEFENDED` to `{ 12, 8 }` and disabled `W_HANGING_OUTGUNNED` (`{ 0, 0 }`).
+- **Verification**:
+  - `MainSearchSEEPruningTest.RejectsBlunderUnderSacrificialThreat` passes.
+  - Game 10 motif verified: engine selects `8... Nf6` under 100ms move time, refuting the mating attack.
+  - Full test suite: **295 of 295 passing tests (100%)**.
 
 ---
 

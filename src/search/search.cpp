@@ -55,46 +55,56 @@ static Score quiescence(Position& pos, Score alpha, Score beta,
     state.check_time();
     if (state.stop) return SCORE_ZERO;
 
-    // Stand-pat: static evaluation as a lower bound (docs/10 §4)
-    Score stand_pat = evaluate(pos);
+    bool in_check = pos.in_check();
 
-    // Beta cutoff: position is already too good
-    if (stand_pat >= beta) {
-        return stand_pat;
-    }
+    // Stand-pat: static evaluation as a lower bound, ONLY if NOT in check (docs/10 §4)
+    // When in check, standing pat is illegal; the king must evade.
+    Score stand_pat = -SCORE_INFINITE;
+    if (!in_check) {
+        stand_pat = evaluate(pos);
 
-    // Raise alpha if stand-pat is better
-    if (stand_pat > alpha) {
-        alpha = stand_pat;
+        // Beta cutoff: position is already too good
+        if (stand_pat >= beta) {
+            return stand_pat;
+        }
+
+        // Raise alpha if stand-pat is better
+        if (stand_pat > alpha) {
+            alpha = stand_pat;
+        }
     }
 
     // Q-depth safety guard (docs/10 §6)
     if (qdepth >= MAX_QDEPTH) {
-        return stand_pat;
+        return in_check ? (-SCORE_MATE + ply) : stand_pat;
     }
 
-    // Generate only tactical moves (captures + promotions)
-    MoveList captures;
-    generate_legal_captures(pos, captures);
+    // Generate tactical moves (captures + promotions), or ALL evasions if in check
+    MoveList moves;
+    if (in_check) {
+        generate_legal_moves(pos, moves);
+        if (moves.empty()) {
+            return -SCORE_MATE + ply; // Checkmated in quiescence
+        }
+    } else {
+        generate_legal_captures(pos, moves);
+    }
 
     // MVV-LVA Move Ordering (docs/10 §7, docs/11 §3)
     // Sort captures so best captures are tried first, maximizing cutoffs
-    std::sort(captures.begin(), captures.end(), [&](Move a, Move b) {
+    std::sort(moves.begin(), moves.end(), [&](Move a, Move b) {
         return mvv_lva_score(pos, a) > mvv_lva_score(pos, b);
     });
 
-    for (Move m : captures) {
-        // SEE Pruning: Prune ALL losing captures/promotions in quiescence search.
-        // If the exchange is losing (SEE < 0), the move is tactically unsound
-        // regardless of whether it's a capture, promotion, or promotion-capture.
-        // e.g. Qxg5 into hxg5, or f1=Q into Nxf1 — both must be pruned.
-        if (!see_ge(pos, m, 0)) {
+    for (Move m : moves) {
+        // SEE Pruning: Prune losing captures/promotions when NOT in check.
+        // Never prune when in check (all evasions must be searched).
+        if (!in_check && !see_ge(pos, m, 0)) {
             continue;
         }
 
-        // Delta pruning (docs/10 §8): if stand_pat + victim value + margin < alpha,
-        // this capture cannot possibly raise alpha unless it's a promotion.
-        if (!m.is_promotion()) {
+        // Delta pruning (docs/10 §8): only apply when not in check and not a promotion
+        if (!in_check && !m.is_promotion()) {
             Square to = m.to();
             Piece victim = pos.piece_on(to);
             PieceType victim_pt = (victim != NO_PIECE) ? piece_type(victim)
@@ -242,39 +252,27 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
     for (size_t i = 0; i < moves.size(); ++i) {
         Move m = moves[i];
 
-        // ── SEE Pruning in Main Search (Bug #1 + #2 fix) ──────────────────
-        // At shallow non-root depths, skip losing captures and losing promotions
-        // entirely. These are already ordered last, but searching them wastes
-        // time and — at low depth — risks misjudging them as acceptable.
-        // Do NOT prune when:
-        //   - We're in check (all evasions must be considered)
-        //   - We haven't found any move yet (best == -SCORE_INFINITE)
-        //   - We're at the root (ply == 0)
-        //   - The position is a potential mate (best near SCORE_MATE)
-        if (!in_check && ply > 0 && best > -SCORE_MATE + 200) {
-            bool is_losing_tactical = false;
-            if (m.is_capture() || m.is_promotion()) {
-                if (!see_ge(pos, m, 0)) {
-                    is_losing_tactical = true;
-                }
-            }
-            if (is_losing_tactical && depth <= 3) {
-                continue;  // Hard prune losing captures/promotions at depth <= 3
-            }
-        }
+        bool is_quiet = !m.is_capture() && !m.is_promotion();
+        bool is_losing_capture = (m.is_capture() || m.is_promotion()) && !see_ge(pos, m, 0);
 
         pos.make_move(m);
 
-        Score score;
-        bool is_quiet = !m.is_capture() && !m.is_promotion();
-        // Check if this capture has SEE < 0 (for LMR extension)
-        bool is_losing_capture = (m.is_capture() || m.is_promotion()) && !see_ge(pos, m, 0);
+        bool gives_check = pos.in_check();
 
-        // ── Late Move Reductions (extends to losing captures, Bug #5 fix) ──
-        // Reduce both quiet moves (late in ordering) and losing captures (SEE < 0).
-        // Losing captures were already tried last by move ordering, so reducing
-        // them is safe — if the reduced search finds something good, we re-search.
-        if (i >= 6 && depth >= 4 && !in_check && (is_quiet || is_losing_capture)) {
+        Score score;
+
+        // ── Late Move Reductions with Re-Search (Soft Pruning) ─────────────
+        // Reduce both quiet moves late in ordering (i >= 6, depth >= 4) and
+        // losing captures (SEE < 0, i >= 4, depth >= 3).
+        // NEVER reduce if:
+        //   - Position was in check (!in_check)
+        //   - The move gives check (!gives_check)
+        //   - Move is early in ordering (i < 4)
+        // If a tactical sacrifice unexpectedly beats alpha, immediately re-search at full depth!
+        bool eligible_lmr = !in_check && !gives_check && depth >= 3 &&
+            ((is_quiet && i >= 6 && depth >= 4) || (is_losing_capture && i >= 4));
+
+        if (eligible_lmr) {
             score = -negamax(pos, depth - 2, -alpha - 1, -alpha, ply + 1, state);
             // Re-search at full depth if reduced move unexpectedly beats alpha
             if (score > alpha) {
