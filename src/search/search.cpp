@@ -55,56 +55,44 @@ static Score quiescence(Position& pos, Score alpha, Score beta,
     state.check_time();
     if (state.stop) return SCORE_ZERO;
 
-    bool in_check = pos.in_check();
+    // Stand-pat: static evaluation as a lower bound (docs/10 §4)
+    Score stand_pat = evaluate(pos);
 
-    // Stand-pat: static evaluation as a lower bound, ONLY if NOT in check (docs/10 §4)
-    // When in check, standing pat is illegal; the king must evade.
-    Score stand_pat = -SCORE_INFINITE;
-    if (!in_check) {
-        stand_pat = evaluate(pos);
+    // Beta cutoff: position is already too good
+    if (stand_pat >= beta) {
+        return stand_pat;
+    }
 
-        // Beta cutoff: position is already too good
-        if (stand_pat >= beta) {
-            return stand_pat;
-        }
-
-        // Raise alpha if stand-pat is better
-        if (stand_pat > alpha) {
-            alpha = stand_pat;
-        }
+    // Raise alpha if stand-pat is better
+    if (stand_pat > alpha) {
+        alpha = stand_pat;
     }
 
     // Q-depth safety guard (docs/10 §6)
     if (qdepth >= MAX_QDEPTH) {
-        return in_check ? (-SCORE_MATE + ply) : stand_pat;
+        return stand_pat;
     }
 
-    // Generate tactical moves (captures + promotions), or ALL evasions if in check
-    MoveList moves;
-    if (in_check) {
-        generate_legal_moves(pos, moves);
-        if (moves.empty()) {
-            return -SCORE_MATE + ply; // Checkmated in quiescence
-        }
-    } else {
-        generate_legal_captures(pos, moves);
-    }
+    // Generate only tactical moves (captures + promotions)
+    MoveList captures;
+    generate_legal_captures(pos, captures);
 
     // MVV-LVA Move Ordering (docs/10 §7, docs/11 §3)
     // Sort captures so best captures are tried first, maximizing cutoffs
-    std::sort(moves.begin(), moves.end(), [&](Move a, Move b) {
+    std::sort(captures.begin(), captures.end(), [&](Move a, Move b) {
         return mvv_lva_score(pos, a) > mvv_lva_score(pos, b);
     });
 
-    for (Move m : moves) {
-        // SEE Pruning: Prune losing captures/promotions when NOT in check.
-        // Never prune when in check (all evasions must be searched).
-        if (!in_check && !see_ge(pos, m, 0)) {
+    for (Move m : captures) {
+        // SEE Pruning: Prune losing captures in quiescence search (e.g. QxP defended by pawn).
+        // Pawn promotions are exempted as they involve pawn transformation.
+        if (!m.is_promotion() && !see_ge(pos, m, 0)) {
             continue;
         }
 
-        // Delta pruning (docs/10 §8): only apply when not in check and not a promotion
-        if (!in_check && !m.is_promotion()) {
+        // Delta pruning (docs/10 §8): if stand_pat + victim value + margin < alpha,
+        // this capture cannot possibly raise alpha unless it's a promotion.
+        if (!m.is_promotion()) {
             Square to = m.to();
             Piece victim = pos.piece_on(to);
             PieceType victim_pt = (victim != NO_PIECE) ? piece_type(victim)
@@ -251,28 +239,13 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
 
     for (size_t i = 0; i < moves.size(); ++i) {
         Move m = moves[i];
-
-        bool is_quiet = !m.is_capture() && !m.is_promotion();
-        bool is_losing_capture = (m.is_capture() || m.is_promotion()) && !see_ge(pos, m, 0);
-
         pos.make_move(m);
 
-        bool gives_check = pos.in_check();
-
         Score score;
+        bool is_quiet = !m.is_capture() && !m.is_promotion();
 
-        // ── Late Move Reductions with Re-Search (Soft Pruning) ─────────────
-        // Reduce both quiet moves late in ordering (i >= 6, depth >= 4) and
-        // losing captures (SEE < 0, i >= 4, depth >= 3).
-        // NEVER reduce if:
-        //   - Position was in check (!in_check)
-        //   - The move gives check (!gives_check)
-        //   - Move is early in ordering (i < 4)
-        // If a tactical sacrifice unexpectedly beats alpha, immediately re-search at full depth!
-        bool eligible_lmr = !in_check && !gives_check && depth >= 3 &&
-            ((is_quiet && i >= 6 && depth >= 4) || (is_losing_capture && i >= 4));
-
-        if (eligible_lmr) {
+        // ── Late Move Reductions (Conservative i >= 6, depth >= 4, 1-ply reduction) ──
+        if (i >= 6 && depth >= 4 && is_quiet && !in_check) {
             score = -negamax(pos, depth - 2, -alpha - 1, -alpha, ply + 1, state);
             // Re-search at full depth if reduced move unexpectedly beats alpha
             if (score > alpha) {

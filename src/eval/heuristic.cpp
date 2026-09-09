@@ -249,13 +249,6 @@ static constexpr Weight W_KING_OPEN_FILE    = {-40, -10};   // open file near ki
 static constexpr Weight W_KING_LUFT         = { 15,  10};   // king has escape square on back rank when enemy heavy pieces present
 static constexpr Weight W_KING_DEFENDER     = { 10,   0};   // friendly minor piece defending within Chebyshev dist <= 2 of castled king
 
-// ── 3.5 Hanging / En-Prise Piece Detection (Bug #3 fix) ─────────────────
-// Why: Toned down to a gentle positional nudge (12 cp MG / 8 cp EG) for undefended
-// pieces under attack by lesser enemy units. Defended pieces receive 0 penalty to
-// avoid cowardly piece retreats and preserve natural tactical tension.
-static constexpr Weight W_HANGING_UNDEFENDED = { 12,   8};   // subtle penalty for piece attacked by lesser piece and undefended
-static constexpr Weight W_HANGING_OUTGUNNED  = {  0,   0};   // disabled: defended pieces should not receive static penalty
-
 // Passed pawn rank bonuses (from pawn's perspective: rank 1 irrelevant, rank 7 = about to promote)
 // Calibrated for endgame promotion urgency (modest boost on ranks 5 & 6)
 static constexpr Score PASSED_PAWN_RANK_BONUS[8] = {
@@ -640,110 +633,7 @@ static Score eval_development(const Position& pos, float phase) {
          - eval_development_side(pos, BLACK, phase);
 }
 
-// ── 4.8 Hanging / En-Prise Piece Detection (Bug #3 fix) ────────────────
-// For each side, check if non-pawn pieces are attacked by lesser-valued enemy
-// pieces. Penalizes undefended hanging pieces heavily, and poorly-defended
-// pieces (attacked by lesser value) moderately.
-
-static Score eval_hanging_side(const Position& pos, Color c, float phase) {
-    Color them = ~c;
-    Bitboard occ = pos.all_pieces();
-    Score penalty = 0;
-
-    // Build enemy attack bitboards by piece type for min-attacker lookup
-    Bitboard enemy_pawn_attacks = BB_EMPTY;
-    {
-        Bitboard ep = pos.pieces(them, PAWN);
-        while (ep) {
-            Square sq = pop_lsb(ep);
-            enemy_pawn_attacks |= attacks::pawn_attacks(them, sq);
-        }
-    }
-
-    Bitboard enemy_knight_attacks = BB_EMPTY;
-    {
-        Bitboard en = pos.pieces(them, KNIGHT);
-        while (en) {
-            Square sq = pop_lsb(en);
-            enemy_knight_attacks |= attacks::knight_attacks(sq);
-        }
-    }
-
-    Bitboard enemy_bishop_attacks = BB_EMPTY;
-    {
-        Bitboard eb = pos.pieces(them, BISHOP);
-        while (eb) {
-            Square sq = pop_lsb(eb);
-            enemy_bishop_attacks |= bishop_attacks(sq, occ);
-        }
-    }
-
-    Bitboard enemy_rook_attacks = BB_EMPTY;
-    {
-        Bitboard er = pos.pieces(them, ROOK);
-        while (er) {
-            Square sq = pop_lsb(er);
-            enemy_rook_attacks |= rook_attacks(sq, occ);
-        }
-    }
-
-    // Check each non-pawn, non-king piece
-    for (int pt = KNIGHT; pt <= QUEEN; ++pt) {
-        PieceType ptype = static_cast<PieceType>(pt);
-        Score our_val = piece_value(ptype);
-        Bitboard our_pieces = pos.pieces(c, ptype);
-
-        while (our_pieces) {
-            Square sq = pop_lsb(our_pieces);
-            Bitboard sq_bb = square_bb(sq);
-
-            // Find if any lesser-valued enemy piece attacks this square
-            Score min_attacker_val = QUEEN_VALUE + 1; // sentinel
-            bool attacked_by_lesser = false;
-
-            if (enemy_pawn_attacks & sq_bb) {
-                min_attacker_val = PAWN_VALUE;
-                if (PAWN_VALUE < our_val) attacked_by_lesser = true;
-            }
-            if (!attacked_by_lesser && (enemy_knight_attacks & sq_bb)) {
-                if (KNIGHT_VALUE < min_attacker_val) min_attacker_val = KNIGHT_VALUE;
-                if (KNIGHT_VALUE < our_val) attacked_by_lesser = true;
-            }
-            if (!attacked_by_lesser && (enemy_bishop_attacks & sq_bb)) {
-                if (BISHOP_VALUE < min_attacker_val) min_attacker_val = BISHOP_VALUE;
-                if (BISHOP_VALUE < our_val) attacked_by_lesser = true;
-            }
-            if (!attacked_by_lesser && (enemy_rook_attacks & sq_bb)) {
-                if (ROOK_VALUE < min_attacker_val) min_attacker_val = ROOK_VALUE;
-                if (ROOK_VALUE < our_val) attacked_by_lesser = true;
-            }
-
-            if (!attacked_by_lesser) continue;
-
-            // Check if the piece is defended by any of our pieces
-            bool is_defended = pos.is_square_attacked(sq, c);
-
-            if (!is_defended) {
-                // Undefended and attacked by lesser piece: heavy penalty
-                penalty += interp(W_HANGING_UNDEFENDED, phase);
-            } else {
-                // Defended but attacked by lesser piece (e.g., Queen attacked by pawn
-                // but defended by our rook — still losing the exchange)
-                penalty += interp(W_HANGING_OUTGUNNED, phase);
-            }
-        }
-    }
-
-    return penalty;
-}
-
-static Score eval_hanging_pieces(const Position& pos, float phase) {
-    // Penalties are negative for the side with hanging pieces
-    return -eval_hanging_side(pos, WHITE, phase)
-           + eval_hanging_side(pos, BLACK, phase);
-}
-
-// ── 4.9 Piece Activity ──────────────────────────────────────────────────
+// ── 4.8 Piece Activity ──────────────────────────────────────────────────
 
 static Score eval_piece_activity(const Position& pos, float phase) {
     Score score = 0;
@@ -929,7 +819,6 @@ Score heuristic_evaluate(const Position& pos) {
     score += eval_center(pos, phase);      // §8
     score += eval_development(pos, phase); // §9
     score += eval_piece_activity(pos, phase); // §10
-    score += eval_hanging_pieces(pos, phase); // §10b Hanging/en-prise piece penalty
     score += eval_passed_pawns(pos, phase);   // §11
     score += eval_mop_up(pos, phase, mat);    // §12 Mop-up endgame cornering
 
