@@ -65,15 +65,18 @@ The breakthrough from a ~2100 Elo baseline to **~2278 Elo (61.0% vs SF 2200)** r
 ```text
 tournament_logs/
 ├── MASTER_CAMPAIGN_TRACKER.md                   <-- You are here (High-level executive tracker)
+├── README.md                                    <-- Master Campaign summary link
 ├── stockfish_2200/                              <-- Tier 2 Campaign (Runs 01 - 34, Conquered at ~2278 Elo)
 │   ├── TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md  <-- 970+ line comprehensive post-mortem of all 34 runs
 │   ├── run_01_sf2000_outposts_and_early_queen/
-│   ├── run_02_sf2200_outposts_and_early_queen/
 │   │   ...
 │   ├── run_33_sf2200_open_game_mastery/
 │   └── run_34_sf2200_release_and_flank_battery/
 └── stockfish_2400/                              <-- Tier 3 Campaign (Target: >= 2450 Elo)
-    └── run_01_sf2400_baseline/                  <-- Active Tournament Benchmark
+    ├── TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md  <-- Dedicated Tier 3 evolution & stats analysis
+    ├── run_01_sf2400_baseline/                  <-- Run 01: Baseline (45.0%, ~2365 Elo)
+    ├── run_02_sf2400_tactical_defense_and_sideline_mastery/ <-- Run 02: Sidelines & Tarrasch
+    └── run_03_sf2400_grandmaster_synthesis/     <-- Run 03: GM Synthesis (+43 Elo rebound)
 ```
 
 ---

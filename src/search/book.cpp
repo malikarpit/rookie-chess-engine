@@ -68,13 +68,11 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "e7e5", "g1f3", "b8c6", "b1c3", "g8f6", "f1b5", "f8b4", "e1g1", "e8g8", "d2d3", "d7d6"},
     // ── Open Game: Petrov Defense ──
     {"e2e4", "e7e5", "g1f3", "g8f6", "f3e5", "d7d6", "e5f3", "f6e4", "d2d4", "d7d5", "f1d3", "f8e7", "e1g1", "e8g8"},
-    // ── Open Game: Bishop's Opening / Central Strike ──
-    {"e2e4", "e7e5", "f1c4", "g8f6", "d2d3", "c7c6", "g1f3", "d7d5", "f1b3", "f8d6", "b1c3", "d5e4", "d3e4", "e8g8"},
 
     // ── Sicilian: Anti-Sicilian 3.Bc4 ──
     {"e2e4", "c7c5", "g1f3", "d7d6", "f1c4", "g8f6", "d2d3", "e7e6", "e1g1", "f8e7", "c4b3", "e8g8", "c2c3", "b8c6"},
-    // ── Sicilian: Chekhover 4.Qxd4 ──
-    {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "d1d4", "b8c6", "f1b5", "c8d7", "b5c6", "d7c6", "c2c4", "g8f6", "b1c3", "g7g6"},
+    // ── Sicilian: Open Classical / Dragon (enforces sound 4.Nxd4) ──
+    {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3", "g7g6", "c1e3", "f8g7", "f2f3", "e8g8", "d1d2", "b8c6", "f1c4", "c8d7"},
     // ── Sicilian: Najdorf ──
     {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3", "a7a6", "f1e2", "e7e5", "d4b3", "f8e7", "e1g1", "e8g8"},
     // ── Sicilian: Sveshnikov ──
@@ -92,9 +90,13 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "e7e6", "d2d4", "d7d5", "b1c3", "g8f6", "e4e5", "f6d7", "f2f4", "c7c5", "g1f3", "b8c6", "c1e3", "a7a6", "d1d2", "b7b5"},
     // ── French: Black against 2. c3 (Tier 3 refutation of Game 36) ──
     {"e2e4", "e7e6", "c2c3", "d7d5", "e4e5", "c7c5", "d2d4", "b8c6", "g1f3", "d8b6", "f1e2", "c5d4", "c3d4", "g8e7"},
+    // ── French: White against 2... b6 Owen Defense (Tier 3 refutation of Game 35) ──
+    {"e2e4", "e7e6", "d2d4", "b7b6", "f1d3", "c8b7", "g1f3", "g8f6", "d1e2", "d7d5", "e4e5", "f6d7", "e1g1", "c7c5", "c2c3", "b8c6"},
 
     // ── Caro-Kann: Exchange Variation (Solid open c-file, no weakness) ──
     {"e2e4", "c7c6", "d2d4", "d7d5", "e4d5", "c6d5", "f1d3", "b8c6", "c2c3", "g8f6", "c1f4", "c8g4", "g1f3", "e7e6", "b1d2", "f8d6"},
+    // ── Caro-Kann: Black against 2. c3 (Tier 3 refutation of Game 10) ──
+    {"e2e4", "c7c6", "c2c3", "d7d5", "e4d5", "c6d5", "d2d4", "b8c6", "g1f3", "g8f6", "f1d3", "c8g4", "e1g1", "e7e6", "f1e1", "f8e7"},
     // ── Caro-Kann: Classical Capablanca ──
     {"e2e4", "c7c6", "d2d4", "d7d5", "b1c3", "d5e4", "c3e4", "c8f5", "e4g3", "f5g6", "g1f3", "b8d7", "f1d3", "e7e6", "e1g1", "g8f6"},
     // ── Caro-Kann: Fantasy 3.f3 ──

@@ -82,46 +82,6 @@ xychart-beta
 
 ---
 
-## 3. Deep Iteration Post-Mortems
-
-### Run 01: The Stockfish 2400 Baseline
-* **Match Record**: 8 Wins – 13 Losses – 29 Draws (22.5 / 50 = **45.0%**, **~2365 Elo**).
-* **Color Balance**:
-  * **As Black**: **4W – 4L – 17D (12.5 / 25 = 50.0%)** — Exact parity with Black against IM-calibrated Stockfish.
-  * **As White**: **4W – 9L – 12D (10.0 / 25 = 40.0%)**.
-* **Key Strengths**:
-  * Massive resilience: 29 draws (58% draw rate).
-  * Sicilian Defense (+1 -0 =3, 62.5%), French (+1 -0 =3, 62.5%), Italian (+2 -1 =1, 62.5%), English (+1 -0 =3, 62.5%) were dominant.
-* **Key Bottlenecks**:
-  * 6 of 13 losses came from just two openings: QGD (3 losses) and Ruy Lopez (3 losses).
-  * Game 31 Fishing Pole trap: Engine grabbed poisoned knight `15. hxg4??` allowing open $h$-file mating net.
-  * Deep endgame conversions: Stockfish out-grinded ChessBot in moves 50–70 rook endgames.
-
----
-
-### Run 02: Tactical Defense & Sideline Mastery
-* **Match Record**: 7 Wins – 18 Losses – 25 Draws (19.5 / 50 = **39.0%**, **~2322 Elo**).
-* **Major Breakthroughs (12 Games Improved)**:
-  1. **Ruy Lopez Conquered**: Upgraded from 0.5/4 (12.5%) in Run 01 to **2.5/4 (62.5% score, +1 -0 =3, Undefeated)**! Games 21, 22, 50 all improved.
-  2. **Slav Defense Conquered**: Upgraded from 0.5/4 to **2.5/4 (62.5% score, +1 -0 =3, Undefeated)**! Games 23, 40 both improved.
-  3. **Fishing Pole Immunization**: Game 31 `14... h5` no longer collapsed; held a solid 150-ply draw.
-  4. **Deep Endgame Conversions (Tarrasch Rule)**: Games 2, 12, 13, 21, 22, 23, 25, 28, 41, 45, 47, 50 all converted better due to rooks supporting passed pawns from behind.
-* **The Root Cause of Score Drop (The Queen Mobility Penalty)**:
-  * To prevent queenside wanderings (Games 21 & 49), an experimental `W_QUEEN_ABANDONMENT = {-50, 0}` was introduced whenever the Queen was $\ge 4$ squares from the king while opponent had $\ge 2$ developed attackers.
-  * **Why it failed**: In the English Opening (`c2c4 e7e5`) and Queen's Pawn games, the Queen's natural, active attacking squares are on the queenside ($b3, c2, a4$). Since opponent pieces naturally developed to $c5$ and $f6$ (triggering `num_attackers >= 2`), the evaluation severely penalized White's Queen for playing actively.
-  * Result: English Opening dropped from +1 -0 =3 (62.5%) down to 3 losses (Games 15, 16, 43), and French suffered in Game 35.
-
----
-
-### Run 03: Tier 3 Grandmaster Synthesis (Target $\ge 2450$ Elo)
-* **Design Objectives**:
-  1. **Unrestricted Queen Activity**: Completely removed `W_QUEEN_ABANDONMENT`, restoring active queenside play in English, Catalan, and QGD.
-  2. **Retain Lethal Flank-Battery Defense**: Keeps `W_KING_LETHAL_FLANK_BATTERY = {-220, -10}` which solved the fishing-pole and flank-battery traps.
-  3. **Retain Tarrasch Passed Pawn Support**: Keeps `W_ROOK_BEHIND_PASSED = {15, 30}` for advanced passed pawns (rank 4+), securing endgame conversions.
-  4. **Classical French & English Book Mastery**: Enforced `2. d4` in the French (bypassing `2. Nc3` sidelines) and added English vs `3... Bd6` and London vs `2... Bf5`.
-* **Expected Result**: Combines the 62.5% Ruy Lopez/Slav strengths with 62.5% English/French strengths to achieve $\ge 55\%$ score ($\ge 2450$ Elo).
-
----
 
 ## 4. Repertoire Performance vs Stockfish 2400
 
