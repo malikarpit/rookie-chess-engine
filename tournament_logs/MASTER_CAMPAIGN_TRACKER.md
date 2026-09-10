@@ -82,7 +82,8 @@ tournament_logs/
     ├── run_06_sf2400_king_threat_defense_and_semi_slav_mastery/ <-- Run 06: BEAT SF 2400 (+20.9 Elo, ~2421 Elo)
     ├── run_07_sf2400_battery_fix_and_repertoire_refinement/ <-- Run 07: All-Time Record 16 Wins (50.0%, ~2400 Elo)
     ├── run_08_sf2400_tightened_see_and_caro_advance_mastery/ <-- Run 08: Tightened SEE & Caro-Kann Advance (47.0%, ~2379 Elo)
-    └── run_09_sf2400_mating_square_defense_and_najdorf_english/ <-- Run 09: Mating Square Defense & Trapped Queen Pin
+    ├── run_09_sf2400_mating_square_defense_and_najdorf_english/ <-- Run 09: All-Time Record 17 Wins (56.0%, ~2442 Elo)
+    └── run_10_sf2400_xray_defense_and_trapped_knight_mastery/ <-- Run 10: Queen X-Ray Defense & Trapped Corner Knight
 ```
 
 ---
@@ -109,7 +110,8 @@ tournament_logs/
 | **06** | 2026-09-10 | 12W - 9L - 29D | **53.0%** (26.5/50) | **+20.9 Elo** | **~2421 Elo** | King Threat Defense & Semi-Slav: **★ BEAT STOCKFISH 2400!** First positive score against SF 2400. Peak 12 wins, losses crushed to 9. Black 58% dominant. 7 lines undefeated. Just 1.0 point from 2450 target! | Completed |
 | **07** | 2026-09-10 | 16W - 16L - 18D | **50.0%** (25.0/50) | **0.0 Elo** | **~2400 Elo** | Battery Fix & Repertoire Refinement: **All-Time Record 16 Wins**! Converted Games 18, 22, 31, 37 into draws and Games 24, 41 into wins. 50% match parity maintained against IM Stockfish 2400. | Completed |
 | **08** | 2026-09-10 | 13W - 16L - 21D | **47.0%** (23.5/50) | -20.9 Elo | **~2379 Elo** | Tightened SEE & Caro-Kann Advance: Queen's Pawn `d4 d5` 100% undefeated (+1 -0 =3, 62.5%); Game 39 converted from 18-ply `Rxf7` blunder to 150-ply draw! Italian Game 75% (+2 -0 =2); Sicilian swept 2 wins (+2 -0 =0); Caro Game 9, Reti Game 45, Elephant Game 31 won! | Completed |
-| **09** | 2026-09-10 | *In Progress* | — | — | — | Mating Square Defense & Trapped Queen Pin: Penalizing enemy Queen infiltration into undefended king zone squares (+280 danger); midgame same-flank queen pin trap guard; Najdorf English Attack, French Steinitz, Caro-Kann Advance book expansions. | **In Progress** |
+| **09** | 2026-09-10 | 17W - 11L - 22D | **56.0%** (28.0/50) | **+41.9 Elo** | **~2442 Elo** | Mating Square Defense & Najdorf English: **★ NEW ALL-TIME PEAK 56.0%!** 17 Wins against SF 2400! White scored 70.0% (+11 -1 =13). Game 13 converted from blunder to 150-ply draw; Game 43 won in 77 plies; Games 3 & 4 and 39 & 40 swept (100% wins); Reti scored 87.5%; Caro-Kann 100% undefeated! | Completed |
+| **10** | 2026-09-10 | *In Progress* | — | — | — | Queen X-Ray Defense & Trapped Corner Knight: Penalize enemy Rook/Bishop X-rays on Queen along open files/diagonals; penalize trapped corner knights; penalize pinned pieces attacked by enemy pawns; English, Sicilian Chekhover, Ruy Lopez Cozio book expansions. | **In Progress** |
 
 
 
