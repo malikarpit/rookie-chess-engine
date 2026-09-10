@@ -35,6 +35,9 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "f8d6", "e1g1", "a7a6", "b5a4", "b7b5", "a4b3", "g8f6", "c2c3", "e8g8", "d2d4"},
     // ── Open Game: Ruy Lopez Modern Deferred 3...Bd6 4.d3 (Tier 3 refutation of Games 21 & 22) ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "f8d6", "d2d3", "g8f6", "e1g1", "e8g8", "c2c3", "a7a6", "b5a4", "b7b5", "a4c2", "f8e8", "f1e1", "h7h6", "b1d2", "d6f8"},
+    // ── Open Game: Ruy Lopez Modern Deferred 4.d3 5.Ba4 (Tier 3 refutation of Game 50) ──
+    {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "f8d6", "d2d3", "g8f6", "b5a4", "e8g8", "e1g1", "a7a6", "c2c3", "b7b5", "a4c2", "f8e8", "f1e1", "h7h6", "b1d2", "d6f8"},
+
 
     // ── Open Game: Ruy Lopez Exchange ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5c6", "d7c6", "e1g1", "f7f6", "d2d4", "e5d4", "f3d4", "c7c5", "d4b3", "d8d1", "f1d1", "c8d7", "c1e3", "b7b6"},

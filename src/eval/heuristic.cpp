@@ -261,16 +261,16 @@ static constexpr Weight W_KING_LUFT         = { 15,  10};   // king has escape s
 static constexpr Weight W_KING_DEFENDER     = { 10,   0};   // friendly minor piece defending within Chebyshev dist <= 2 of castled king
 
 // Passed pawn rank bonuses (from pawn's perspective: rank 1 irrelevant, rank 7 = about to promote)
-// Calibrated for endgame promotion urgency (ranks 4, 5, 6 urgent promotion threats)
+// Calibrated for endgame promotion urgency (ranks 5 & 6 urgent promotion threats)
 static constexpr Score PASSED_PAWN_RANK_BONUS[8] = {
-    0, 5, 15, 35, 85, 180, 320, 0   // ranks 0-7 from pawn's relative perspective
+    0, 5, 10, 20, 50, 140, 280, 0   // ranks 0-7 from White's view
 };
-static constexpr Weight W_PASSED_PAWN          = {  6,  20};   // multiplier on rank bonus
-static constexpr Weight W_PASSED_PROTECTED     = { 12,  25};   // additional if protected
-static constexpr Weight W_PASSED_KING_DIST     = {  0,  12};   // per distance unit enemy king is far from pawn
-static constexpr Weight W_PASSED_OWN_KING_DIST = {  0,  10};   // per proximity unit friendly king escort
-static constexpr Weight W_ROOK_BEHIND_PASSED   = { 20,  60};   // friendly rook behind passed pawn (Tarrasch rule)
-static constexpr Weight W_ROOK_BLOCKS_PASSED   = {-15, -45};   // enemy rook behind passed pawn restraining its advance
+static constexpr Weight W_PASSED_PAWN          = {  5,  15};   // multiplier on rank bonus
+static constexpr Weight W_PASSED_PROTECTED     = { 10,  20};   // additional if protected
+static constexpr Weight W_PASSED_KING_DIST     = {  0,   8};   // per distance unit enemy king is far from pawn
+static constexpr Weight W_PASSED_OWN_KING_DIST = {  0,   6};   // per proximity unit friendly king escort
+static constexpr Weight W_ROOK_BEHIND_PASSED   = { 15,  30};   // friendly rook behind passed pawn (Tarrasch rule)
+static constexpr Weight W_ROOK_BLOCKS_PASSED   = {-10, -20};   // enemy rook behind passed pawn restraining its advance
 
 // ── 3.4 Endgame Mop-Up & King Cornering (Official Step 2) ───────────────────
 // Why: Converts material advantage into rapid checkmate by driving the enemy king
@@ -1181,17 +1181,8 @@ static Score eval_passed_pawns(const Position& pos, float phase) {
                     base += interp(W_PASSED_PROTECTED, phase);
                 }
 
-                // King distance, escort, and advance bonuses apply to advanced passed pawns (rank 4+)
+                // King distance & escort bonuses apply to advanced passed pawns (rank 4+)
                 if (rel_r >= 3) {
-                    // Unobstructed advance bonus: square directly ahead is empty and not attacked by enemy pawns
-                    int next_r = r + (col == WHITE ? 1 : -1);
-                    if (next_r >= 0 && next_r < 8) {
-                        Square adv_sq = make_square(f, next_r);
-                        if (!(pos.all_pieces() & square_bb(adv_sq)) && !(enemy_pawn_attacks & square_bb(adv_sq))) {
-                            base += interp({10, 35}, phase);
-                        }
-                    }
-
                     Square enemy_king = pos.king_square(them);
                     int king_dist = chebyshev_distance(sq, enemy_king);
                     base += interp(W_PASSED_KING_DIST, phase) * std::max(0, king_dist - 1);
