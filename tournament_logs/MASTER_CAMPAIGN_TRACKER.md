@@ -80,7 +80,9 @@ tournament_logs/
     ├── run_04_sf2400_open_game_and_sicilian_refinements/ <-- Run 04: 11 Wins Peak, Italian 75%, Slav 75%
     ├── run_05_sf2400_corner_safety_and_vienna_elephant_mastery/ <-- Run 05: New Peak ~2372 Elo, 8 lines improved
     ├── run_06_sf2400_king_threat_defense_and_semi_slav_mastery/ <-- Run 06: BEAT SF 2400 (+20.9 Elo, ~2421 Elo)
-    └── run_07_sf2400_battery_fix_and_repertoire_refinement/ <-- Run 07: All-Time Record 16 Wins (50.0%, ~2400 Elo)
+    ├── run_07_sf2400_battery_fix_and_repertoire_refinement/ <-- Run 07: All-Time Record 16 Wins (50.0%, ~2400 Elo)
+    ├── run_08_sf2400_tightened_see_and_caro_advance_mastery/ <-- Run 08: Tightened SEE & Caro-Kann Advance (47.0%, ~2379 Elo)
+    └── run_09_sf2400_mating_square_defense_and_najdorf_english/ <-- Run 09: Mating Square Defense & Trapped Queen Pin
 ```
 
 ---
@@ -105,7 +107,9 @@ tournament_logs/
 | **04** | 2026-09-10 | 11W - 17L - 22D | **44.0%** (22.0/50) | -41.9 Elo | **~2358 Elo** | Repertoire Refinements: **11 Wins Peak**! Italian Game dominated at 75.0% (+2 -0 =2, undefeated), Slav undefeated at 75.0% (+1 -0 =1), QGD & Indian at 62.5% (+2 -1 =1), Classical Sicilian undefeated at 50%. Deficits concentrated in Vienna 2.Nc3 / Elephant 2...d5 holes (6 losses) and uncastled corner-rook blunder (Game 44). | Completed |
 | **05** | 2026-09-10 | 11W - 15L - 24D | **46.0%** (23.0/50) | -27.9 Elo | **~2372 Elo** | Corner Safety & Open Game Mastery: **New Peak Absolute Elo (~2372 Elo)**! Losses down to 15. 8 lines improved: Open Game (62.5% undefeated), startpos (50%), French (50%), English (50%), Reti (50%). White held 50% parity (+7 -7 =11). | Completed |
 | **06** | 2026-09-10 | 12W - 9L - 29D | **53.0%** (26.5/50) | **+20.9 Elo** | **~2421 Elo** | King Threat Defense & Semi-Slav: **★ BEAT STOCKFISH 2400!** First positive score against SF 2400. Peak 12 wins, losses crushed to 9. Black 58% dominant. 7 lines undefeated. Just 1.0 point from 2450 target! | Completed |
-| **07** | 2026-09-10 | 16W - 16L - 18D | **50.0%** (25.0/50) | **0.0 Elo** | **~2400 Elo** | Battery Fix & Repertoire Refinement: **All-Time Record 16 Wins**! Converted Games 18, 22, 31, 37 into draws and Games 24, 41 into wins. 50% match parity maintained against IM Stockfish 2400. Advancing toward 65% target. | Completed |
+| **07** | 2026-09-10 | 16W - 16L - 18D | **50.0%** (25.0/50) | **0.0 Elo** | **~2400 Elo** | Battery Fix & Repertoire Refinement: **All-Time Record 16 Wins**! Converted Games 18, 22, 31, 37 into draws and Games 24, 41 into wins. 50% match parity maintained against IM Stockfish 2400. | Completed |
+| **08** | 2026-09-10 | 13W - 16L - 21D | **47.0%** (23.5/50) | -20.9 Elo | **~2379 Elo** | Tightened SEE & Caro-Kann Advance: Queen's Pawn `d4 d5` 100% undefeated (+1 -0 =3, 62.5%); Game 39 converted from 18-ply `Rxf7` blunder to 150-ply draw! Italian Game 75% (+2 -0 =2); Sicilian swept 2 wins (+2 -0 =0); Caro Game 9, Reti Game 45, Elephant Game 31 won! | Completed |
+| **09** | 2026-09-10 | *In Progress* | — | — | — | Mating Square Defense & Trapped Queen Pin: Penalizing enemy Queen infiltration into undefended king zone squares (+280 danger); midgame same-flank queen pin trap guard; Najdorf English Attack, French Steinitz, Caro-Kann Advance book expansions. | **In Progress** |
 
 
 
