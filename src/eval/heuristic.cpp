@@ -870,21 +870,25 @@ static Score eval_piece_activity(const Position& pos, float phase) {
             Bitboard queens = pos.pieces(col, QUEEN);
             Bitboard enemy_rooks = pos.pieces(them, ROOK);
             if (col == WHITE) {
-                // Queenside flank (b7, a7)
-                bool queen_qs = (queens & (square_bb(make_square(1, 6)) | square_bb(make_square(0, 6))));
+                // Queenside flank & corner (b7, a7, b8, a8)
+                bool queen_qs = (queens & (square_bb(make_square(1, 6)) | square_bb(make_square(0, 6)) |
+                                           square_bb(make_square(1, 7)) | square_bb(make_square(0, 7))));
                 bool enemy_rook_qs = (enemy_rooks & (FILE_BB[0] | FILE_BB[1] | FILE_BB[2] | FILE_BB[3]));
-                // Kingside flank (g7, h7) — Run 30 Game 3 refutation
-                bool queen_ks = (queens & (square_bb(make_square(6, 6)) | square_bb(make_square(7, 6))));
+                // Kingside flank & corner (g7, h7, g8, h8)
+                bool queen_ks = (queens & (square_bb(make_square(6, 6)) | square_bb(make_square(7, 6)) |
+                                           square_bb(make_square(6, 7)) | square_bb(make_square(7, 7))));
                 bool enemy_rook_ks = (enemy_rooks & (FILE_BB[4] | FILE_BB[5] | FILE_BB[6] | FILE_BB[7]));
                 if ((queen_qs && enemy_rook_qs) || (queen_ks && enemy_rook_ks)) {
                     score -= sign * interp(W_TRAPPED_QUEEN, phase);
                 }
             } else {
-                // Queenside flank (b2, a2)
-                bool queen_qs = (queens & (square_bb(make_square(1, 1)) | square_bb(make_square(0, 1))));
+                // Queenside flank & corner (b2, a2, b1, a1) — Game 44 Qxa1 refutation
+                bool queen_qs = (queens & (square_bb(make_square(1, 1)) | square_bb(make_square(0, 1)) |
+                                           square_bb(make_square(1, 0)) | square_bb(make_square(0, 0))));
                 bool enemy_rook_qs = (enemy_rooks & (FILE_BB[0] | FILE_BB[1] | FILE_BB[2] | FILE_BB[3]));
-                // Kingside flank (g2, h2)
-                bool queen_ks = (queens & (square_bb(make_square(6, 1)) | square_bb(make_square(7, 1))));
+                // Kingside flank & corner (g2, h2, g1, h1)
+                bool queen_ks = (queens & (square_bb(make_square(6, 1)) | square_bb(make_square(7, 1)) |
+                                           square_bb(make_square(6, 0)) | square_bb(make_square(7, 0))));
                 bool enemy_rook_ks = (enemy_rooks & (FILE_BB[4] | FILE_BB[5] | FILE_BB[6] | FILE_BB[7]));
                 if ((queen_qs && enemy_rook_qs) || (queen_ks && enemy_rook_ks)) {
                     score -= sign * interp(W_TRAPPED_QUEEN, phase);

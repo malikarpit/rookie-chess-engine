@@ -69,8 +69,21 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     // ── Open Game: Petrov Defense ──
     {"e2e4", "e7e5", "g1f3", "g8f6", "f3e5", "d7d6", "e5f3", "f6e4", "d2d4", "d7d5", "f1d3", "f8e7", "e1g1", "e8g8"},
 
+    // ── Open Game: Vienna Game / Four Knights Transposition (Tier 3 refutation of Games 4 & 32) ──
+    {"e2e4", "e7e5", "b1c3", "g8f6", "g1f3", "b8c6", "f1c4", "f8c5", "d2d3", "d7d6", "e1g1", "e8g8", "c1g5", "c8e6"},
+    // ── Open Game: Vienna Game / Frankenstein-Dracula Defense ──
+    {"e2e4", "e7e5", "b1c3", "g8f6", "f1c4", "f8c5", "d2d3", "c7c6", "g1f3", "d7d6", "e1g1", "e8g8", "c1g5", "b8d7"},
+    // ── Open Game: Vienna Gambit Solid Refutation ──
+    {"e2e4", "e7e5", "b1c3", "g8f6", "f2f4", "d7d5", "f4e5", "f6e4", "d1f3", "b8c6", "f1b5", "e4c3", "b2c3", "f8e7"},
+    // ── Open Game: Elephant Gambit Refutation (Tier 3 refutation of Game 3) ──
+    {"e2e4", "e7e5", "g1f3", "d7d5", "e4d5", "e5e4", "d1e2", "g8f6", "d2d3", "d8d5", "b1d2", "c8e6", "d3e4", "d5d7"},
+    // ── Open Game: Philidor Defense Hanham Variation (Tier 3 refutation of Game 29) ──
+    {"e2e4", "e7e5", "g1f3", "d7d6", "d2d4", "g8f6", "b1c3", "e5d4", "f3d4", "f8e7", "f1e2", "e8g8", "e1g1", "c7c6", "c1e3"},
+
     // ── Sicilian: Anti-Sicilian 3.Bc4 ──
     {"e2e4", "c7c5", "g1f3", "d7d6", "f1c4", "g8f6", "d2d3", "e7e6", "e1g1", "f8e7", "c4b3", "e8g8", "c2c3", "b8c6"},
+    // ── Sicilian: O'Kelly Variation 2... a6 (Tier 3 refutation of Game 1) ──
+    {"e2e4", "c7c5", "g1f3", "a7a6", "c2c3", "d7d5", "e4d5", "d8d5", "d2d4", "e7e6", "f1e2", "g8f6", "e1g1", "b8c6"},
     // ── Sicilian: Open Classical / Dragon (enforces sound 4.Nxd4) ──
     {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3", "g7g6", "c1e3", "f8g7", "f2f3", "e8g8", "d1d2", "b8c6", "f1c4", "c8d7"},
     // ── Sicilian: Najdorf ──
@@ -153,6 +166,8 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     // ── English: Four Knights (White Catalan setup) ──
     {"c2c4", "e7e5", "b1c3", "g8f6", "g1f3", "b8c6", "g2g3", "f8b4", "f1g2", "e8g8", "e1g1", "f8e8", "d2d3", "h7h6", "c1d2"},
     {"c2c4", "e7e5", "b1c3", "g8f6", "g1f3", "b8c6", "g2g3", "d7d5", "c4d5", "f6d5", "f1g2", "d5b6", "e1g1", "f8e7", "d2d3", "e8g8", "c1e3"},
+    // ── English: Reverse Dragon (Tier 3 refutation of Game 44) ──
+    {"c2c4", "e7e5", "b1c3", "g8f6", "g2g3", "d7d5", "c4d5", "f6d5", "f1g2", "c8e6", "g1f3", "b8c6", "e1g1", "f8e7", "d2d4", "e5d4", "f3d4", "c6d4", "d1d4", "d5c3", "b2c3", "d8d4", "c3d4", "c7c6"},
     // ── English: White vs 2... Nf6 3... Qe7 ──
     {"c2c4", "e7e5", "b1c3", "g8f6", "g1f3", "d8e7", "e2e4", "b8c6", "f1e2", "g7g6", "d2d4", "e5d4", "f3d4", "f8g7", "c1e3", "e8g8", "e1g1"},
     // ── English: White vs 2... Nf6 3... d6 (Old Indian structure) ──
