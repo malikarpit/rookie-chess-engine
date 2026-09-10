@@ -77,7 +77,8 @@ tournament_logs/
     ├── run_01_sf2400_baseline/                  <-- Run 01: Baseline (45.0%, ~2365 Elo)
     ├── run_02_sf2400_tactical_defense_and_sideline_mastery/ <-- Run 02: Sidelines & Tarrasch
     ├── run_03_sf2400_grandmaster_synthesis/     <-- Run 03: GM Synthesis (+43 Elo rebound)
-    └── run_04_sf2400_open_game_and_sicilian_refinements/ <-- Run 04: 11 Wins Peak, Italian 75%, Slav 75%
+    ├── run_04_sf2400_open_game_and_sicilian_refinements/ <-- Run 04: 11 Wins Peak, Italian 75%, Slav 75%
+    └── run_05_sf2400_corner_safety_and_vienna_elephant_mastery/ <-- Run 05: New Peak ~2372 Elo, 8 lines improved
 ```
 
 ---
@@ -95,9 +96,11 @@ tournament_logs/
 ### Tier 3 Tournament Progression Log
 
 | Run | Date | Match Score | Score (%) | Relative Elo | Est. Absolute Elo | Notes & Key Findings | Status |
-| :---: | :---: | :---: | :---: | :---: | :---: | :--- | :---: |
+| :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
 | **01** | 2026-09-10 | 8W - 13L - 29D | **45.0%** (22.5/50) | -34.9 Elo | **~2365 Elo** | SF 2400 Baseline: 58% draw rate (29 draws). Black held 50% parity (12.5/25). Italian, Sicilian, French undefeated/positive. QGD (+0 -3 =1) and Ruy Lopez (+0 -3 =1) bottlenecks. | Baseline Done |
 | **02** | 2026-09-10 | 7W - 18L - 25D | **39.0%** (19.5/50) | -77.7 Elo | **~2322 Elo** | Tactical Defense & Sideline Mastery: Ruy Lopez (+1 -0 =3), Slav (+1 -0 =3), Philidor (+0 -0 =2), and deep endgames (+12 game improvements) conquered! Over-penalizing Queen distance from king hurt English/French queenside mobility, now corrected. | Completed |
 | **03** | 2026-09-10 | 8W - 13L - 29D | **45.0%** (22.5/50) | -34.9 Elo | **~2365 Elo** | Tier 3 Grandmaster Synthesis: Rebounded to 45.0% with 29 draws (58%). English (+1 -0 =3, 62.5%), Reti (+0 -0 =4, 100% draw), Slav (+1 -0 =1, 75%) undefeated! QGD & French reached 50% parity. Game 39 won! | Completed |
 | **04** | 2026-09-10 | 11W - 17L - 22D | **44.0%** (22.0/50) | -41.9 Elo | **~2358 Elo** | Repertoire Refinements: **11 Wins Peak**! Italian Game dominated at 75.0% (+2 -0 =2, undefeated), Slav undefeated at 75.0% (+1 -0 =1), QGD & Indian at 62.5% (+2 -1 =1), Classical Sicilian undefeated at 50%. Deficits concentrated in Vienna 2.Nc3 / Elephant 2...d5 holes (6 losses) and uncastled corner-rook blunder (Game 44). | Completed |
+| **05** | 2026-09-10 | 11W - 15L - 24D | **46.0%** (23.0/50) | -27.9 Elo | **~2372 Elo** | Corner Safety & Open Game Mastery: **New Peak Absolute Elo (~2372 Elo)**! Losses down to 15. 8 lines improved: Open Game (62.5% undefeated), startpos (50%), French (50%), English (50%), Reti (50%). White held 50% parity (+7 -7 =11). | Completed |
+
 
