@@ -907,6 +907,11 @@ static Score eval_piece_activity(const Position& pos, float phase) {
                     score -= sign * interp(W_TRAPPED_QUEEN, phase);
                     if (my_kf >= 5) score -= sign * interp({60, 20}, phase);
                 }
+                // Game 23 refutation: White queen infiltrating into enemy corner (a8/b8)
+                // where minor pieces trap it, even if enemy rooks have moved
+                if (queens & (square_bb(SQ_A8) | square_bb(SQ_B8))) {
+                    score -= sign * interp({140, 20}, phase);
+                }
             } else {
                 // Queenside flank & corner (b2, a2, b1, a1) — Game 44 Qxa1 and Game 30 Qxb2 refutation
                 bool queen_qs = (queens & (square_bb(make_square(1, 1)) | square_bb(make_square(0, 1)) |
@@ -924,12 +929,17 @@ static Score eval_piece_activity(const Position& pos, float phase) {
                     score -= sign * interp(W_TRAPPED_QUEEN, phase);
                     if (my_kf >= 5) score -= sign * interp({60, 20}, phase);
                 }
+                // Black queen infiltrating into White's home corner (a1/b1)
+                if (queens & (square_bb(SQ_A1) | square_bb(SQ_B1))) {
+                    score -= sign * interp({140, 20}, phase);
+                }
             }
         }
 
         // ── Queen X-Ray / Discovered Attack Penalty ──
-        // Penalize friendly Queen aligned with enemy Rook (along files/ranks) or enemy Bishop (along diagonals)
+        // Penalize friendly Queen aligned with enemy Rook (along open files/ranks) or enemy Bishop (along diagonals)
         // with exactly 1 intervening piece (discovered attack / discovery check danger, Game 36 refutation).
+        // Restrict strictly to lines with NO intervening pawns (open/semi-open) to avoid penalizing closed structures.
         if (phase < 0.75f) {
             Bitboard my_queens = pos.pieces(col, QUEEN);
             Bitboard enemy_rooks = pos.pieces(them, ROOK);
@@ -947,6 +957,7 @@ static Score eval_piece_activity(const Position& pos, float phase) {
                     int rf = file_of(rsq), rr = rank_of(rsq);
                     int blockers = 0;
                     Square inter_sq = SQ_NONE;
+                    bool has_pawn = false;
                     if (qf == rf) {
                         int min_r = std::min(qr, rr);
                         int max_r = std::max(qr, rr);
@@ -955,6 +966,9 @@ static Score eval_piece_activity(const Position& pos, float phase) {
                             if (occ & square_bb(s)) {
                                 blockers++;
                                 inter_sq = s;
+                                if (piece_type(pos.piece_on(s)) == PAWN) {
+                                    has_pawn = true;
+                                }
                             }
                         }
                     } else {
@@ -965,15 +979,18 @@ static Score eval_piece_activity(const Position& pos, float phase) {
                             if (occ & square_bb(s)) {
                                 blockers++;
                                 inter_sq = s;
+                                if (piece_type(pos.piece_on(s)) == PAWN) {
+                                    has_pawn = true;
+                                }
                             }
                         }
                     }
-                    if (blockers == 1) {
-                        Score xpen = 80;
+                    if (blockers == 1 && !has_pawn) {
+                        Score xpen = 50;
                         if (inter_sq != SQ_NONE && piece_color(pos.piece_on(inter_sq)) == them) {
-                            xpen = 240; // Enemy piece can move with tempo / discovered check on Queen!
+                            xpen = 120; // Enemy piece can move with tempo / discovered check on Queen!
                         }
-                        score -= sign * interp({xpen, xpen / 2}, phase);
+                        score -= sign * interp({xpen, 20}, phase);
                     }
                 }
 
@@ -988,44 +1005,51 @@ static Score eval_piece_activity(const Position& pos, float phase) {
                         int f = qf + df, r = qr + dr;
                         int blockers = 0;
                         Square inter_sq = SQ_NONE;
+                        bool has_pawn = false;
                         while (f != bf && r != br) {
                             Square s = make_square(f, r);
                             if (occ & square_bb(s)) {
                                 blockers++;
                                 inter_sq = s;
+                                if (piece_type(pos.piece_on(s)) == PAWN) {
+                                    has_pawn = true;
+                                }
                             }
                             f += df;
                             r += dr;
                         }
-                        if (blockers == 1) {
-                            Score xpen = 70;
+                        if (blockers == 1 && !has_pawn) {
+                            Score xpen = 45;
                             if (inter_sq != SQ_NONE && piece_color(pos.piece_on(inter_sq)) == them) {
-                                xpen = 220; // Enemy piece can move with discovered check/attack!
+                                xpen = 110; // Enemy piece can move with discovered check/attack!
                             }
-                            score -= sign * interp({xpen, xpen / 2}, phase);
+                            score -= sign * interp({xpen, 20}, phase);
                         }
                     }
                 }
             }
         }
 
+        Bitboard enemy_pawn_attacks = pawn_attacks_bb(them, pos.pieces(them, PAWN));
+        Bitboard occ = pos.all_pieces();
+
         // ── Trapped Corner Knight Evaluation ──
         // Discourage grabbing deep flank pawns/rooks on corner squares (e.g. Nxa1, Nxh1, Nxa8, Nxh8)
-        // when both forward exit squares are guarded by enemy pawns/pieces or occupied (Game 44 refutation).
+        // when both forward exit squares are guarded by enemy pawns or occupied (Game 44 refutation).
         Bitboard my_knights = pos.pieces(col, KNIGHT);
         if (col == BLACK) {
             // Black knight on a1 (exit squares: b3, c2)
             if (my_knights & square_bb(SQ_A1)) {
-                bool b3_blocked = (pos.attackers_to(SQ_B3) & pos.pieces(WHITE)) || (pos.all_pieces() & square_bb(SQ_B3));
-                bool c2_blocked = (pos.attackers_to(SQ_C2) & pos.pieces(WHITE)) || (pos.all_pieces() & square_bb(SQ_C2));
+                bool b3_blocked = (enemy_pawn_attacks & square_bb(SQ_B3)) || (occ & square_bb(SQ_B3));
+                bool c2_blocked = (enemy_pawn_attacks & square_bb(SQ_C2)) || (occ & square_bb(SQ_C2));
                 if (b3_blocked && c2_blocked) {
                     score -= sign * interp({180, 180}, phase);
                 }
             }
             // Black knight on h1 (exit squares: g3, f2)
             if (my_knights & square_bb(SQ_H1)) {
-                bool g3_blocked = (pos.attackers_to(SQ_G3) & pos.pieces(WHITE)) || (pos.all_pieces() & square_bb(SQ_G3));
-                bool f2_blocked = (pos.attackers_to(SQ_F2) & pos.pieces(WHITE)) || (pos.all_pieces() & square_bb(SQ_F2));
+                bool g3_blocked = (enemy_pawn_attacks & square_bb(SQ_G3)) || (occ & square_bb(SQ_G3));
+                bool f2_blocked = (enemy_pawn_attacks & square_bb(SQ_F2)) || (occ & square_bb(SQ_F2));
                 if (g3_blocked && f2_blocked) {
                     score -= sign * interp({180, 180}, phase);
                 }
@@ -1033,16 +1057,16 @@ static Score eval_piece_activity(const Position& pos, float phase) {
         } else {
             // White knight on a8 (exit squares: b6, c7)
             if (my_knights & square_bb(SQ_A8)) {
-                bool b6_blocked = (pos.attackers_to(SQ_B6) & pos.pieces(BLACK)) || (pos.all_pieces() & square_bb(SQ_B6));
-                bool c7_blocked = (pos.attackers_to(SQ_C7) & pos.pieces(BLACK)) || (pos.all_pieces() & square_bb(SQ_C7));
+                bool b6_blocked = (enemy_pawn_attacks & square_bb(SQ_B6)) || (occ & square_bb(SQ_B6));
+                bool c7_blocked = (enemy_pawn_attacks & square_bb(SQ_C7)) || (occ & square_bb(SQ_C7));
                 if (b6_blocked && c7_blocked) {
                     score -= sign * interp({180, 180}, phase);
                 }
             }
             // White knight on h8 (exit squares: g6, f7)
             if (my_knights & square_bb(SQ_H8)) {
-                bool g6_blocked = (pos.attackers_to(SQ_G6) & pos.pieces(BLACK)) || (pos.all_pieces() & square_bb(SQ_G6));
-                bool f7_blocked = (pos.attackers_to(SQ_F7) & pos.pieces(BLACK)) || (pos.all_pieces() & square_bb(SQ_F7));
+                bool g6_blocked = (enemy_pawn_attacks & square_bb(SQ_G6)) || (occ & square_bb(SQ_G6));
+                bool f7_blocked = (enemy_pawn_attacks & square_bb(SQ_F7)) || (occ & square_bb(SQ_F7));
                 if (g6_blocked && f7_blocked) {
                     score -= sign * interp({180, 180}, phase);
                 }
@@ -1055,7 +1079,6 @@ static Score eval_piece_activity(const Position& pos, float phase) {
         Square my_ksq = pos.king_square(col);
         Bitboard enemy_snipers = (pos.pieces(them, BISHOP) | pos.pieces(them, QUEEN) | pos.pieces(them, ROOK));
         Bitboard my_non_kings = pos.pieces(col) & ~square_bb(my_ksq);
-        Bitboard enemy_pawn_attacks = pawn_attacks_bb(them, pos.pieces(them, PAWN));
 
         Bitboard pinned_attacked_candidates = my_non_kings & enemy_pawn_attacks;
         while (pinned_attacked_candidates) {

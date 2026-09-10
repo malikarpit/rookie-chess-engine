@@ -181,6 +181,11 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"d2d4", "d7d5", "c2c4", "c7c6", "e2e3", "g8f6", "g1f3", "e7e6", "b1d2", "b8d7", "f1d3", "f8d6", "e1g1", "e8g8", "b2b3", "b7b6", "c1b2", "c8b7"},
     // ── Slav Defense: Exchange Variation ──
     {"d2d4", "d7d5", "c2c4", "c7c6", "c4d5", "c6d5", "b1c3", "g8f6", "c1f4", "b8c6", "e2e3", "a7a6", "f1d3", "c8g4", "g1e2", "e7e6", "e1g1", "f8d6"},
+    // ── Slav Defense: Exchange Variation 5.h4 (Tier 3 refutation of Game 24) ──
+    {"d2d4", "d7d5", "c2c4", "c7c6", "c4d5", "c6d5", "c1f4", "b8c6", "h2h4", "g8f6", "e2e3", "c8f5", "b1c3", "e7e6", "g1f3", "f8e7", "f1e2", "e8g8"},
+    // ── Slav Defense: White vs 4...Bg4 (Tier 3 refutation of Game 23) ──
+    {"d2d4", "d7d5", "c2c4", "c7c6", "e2e3", "g8f6", "g1f3", "c8g4", "b1c3", "e7e6", "h2h3", "g4h5", "g2g4", "h5g6", "f3e5", "b8d7", "e5g6", "h7g6", "c1d2"},
+
     // ── London System (Black against 1. d4 Bf4) ──
     {"d2d4", "d7d5", "c1f4", "g8f6", "e2e3", "c7c5", "c2c3", "b8c6", "b1d2", "e7e6", "g1f3", "f8d6"},
     // ── London System: White vs 2... Bf5 (Tier 3 refutation of Game 39) ──
@@ -206,6 +211,13 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"g1f3", "d7d5", "g2g3", "g8f6", "f1g2", "c7c6", "e1g1", "c8f5", "d2d3", "e7e6", "b1d2", "h7h6", "d1e1", "f8e7", "e2e4", "f5h7"},
     // ── Reti / Flank: White against 2...c5 King's Indian Attack (Tier 3 refutation of Game 45) ──
     {"g1f3", "d7d5", "g2g3", "c7c5", "f1g2", "b8c6", "e1g1", "e7e5", "d2d3", "g8f6", "c2c4", "d5d4", "e2e3", "f8e7", "e3d4", "c5d4"},
+    // ── Reti / Flank: White against 2.c4 d4 (Tier 3 refutation of Game 17) ──
+    {"g1f3", "d7d5", "c2c4", "d5d4", "e2e3", "b8c6", "e3d4", "c6d4", "f3d4", "d8d4", "b1c3", "c7c6", "d2d3", "g8f6", "c1e3", "d8d8", "d3d4", "g7g6", "f1e2", "f8g7", "e1g1", "e8g8"},
+    // ── Reti / Flank: White against 2...c5 3...e5 4...d4 (Tier 3 refutation of Game 45) ──
+    {"g1f3", "d7d5", "g2g3", "c7c5", "f1g2", "b8c6", "e1g1", "e7e5", "d2d3", "g8f6", "c2c4", "d5d4", "e2e3", "f8e7", "e3d4", "e5d4", "f1e1", "e8g8", "c1f4", "c8f5", "f3e5"},
+    // ── Reti / Flank: Black against 2.g3 3.d4 (Tier 3 refutation of Game 46) ──
+    {"g1f3", "d7d5", "g2g3", "g8f6", "d2d4", "c7c6", "f1g2", "c8f5", "e1g1", "e7e6", "c2c4", "f8e7", "b1c3", "h7h6", "d1b3", "d8b6"},
+
 
     // ── English: Four Knights (White Catalan setup) ──
     {"c2c4", "e7e5", "b1c3", "g8f6", "g1f3", "b8c6", "g2g3", "f8b4", "f1g2", "e8g8", "e1g1", "f8e8", "d2d3", "h7h6", "c1d2"},
