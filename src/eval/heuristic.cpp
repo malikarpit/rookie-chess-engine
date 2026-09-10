@@ -490,6 +490,7 @@ static Score eval_king_safety_side(const Position& pos, Color c, float phase) {
         Bitboard kz = king_zone;
         int max_attacks_on_sq = 0;
 
+        bool has_mating_square = false;
         while (kz) {
             Square s = pop_lsb(kz);
             Bitboard att = pos.attackers_to(s) & pos.pieces(~c);
@@ -499,6 +500,10 @@ static Score eval_king_safety_side(const Position& pos, Color c, float phase) {
                 int count = popcount(att);
                 if (count > max_attacks_on_sq) {
                     max_attacks_on_sq = count;
+                }
+                Bitboard def = pos.attackers_to(s) & pos.pieces(c) & ~square_bb(ksq);
+                if ((att & pos.pieces(~c, QUEEN)) && count > popcount(def)) {
+                    has_mating_square = true;
                 }
             }
         }
@@ -511,6 +516,9 @@ static Score eval_king_safety_side(const Position& pos, Color c, float phase) {
             }
             if (max_attacks_on_sq >= 2) {
                 danger += 30;
+            }
+            if (has_mating_square) {
+                danger += 280; // Imminent mating threat / infiltration into undefended square adjacent to king
             }
             score -= interp({danger, 0}, phase);
 
@@ -873,17 +881,15 @@ static Score eval_piece_activity(const Position& pos, float phase) {
 
         // ── Trapped / Poisoned Flank Queen Evaluation ──
         // Penalize early Queen expeditions deep into opponent flank pawn territory
-        // (b2/a2/g2/h2 for Black, b7/a7/g7/h7 for White) while own king is uncastled and opponent has active rooks,
-        // eliminating both queenside traps (Runs 28/29) and kingside Qg4/Qxg7 traps (Run 30 Game 3).
-        Square my_ksq = pos.king_square(col);
-        int my_kr = rank_of(my_ksq);
-        int my_kf = file_of(my_ksq);
-        int my_back_rank = (col == WHITE) ? 0 : 7;
-        bool is_castled = (my_kr == my_back_rank) && (my_kf <= 2 || my_kf >= 6);
-
-        if (!is_castled) {
+        // (b2/a2/g2/h2 for Black, b7/a7/g7/h7 for White) when opponent has active rooks,
+        // eliminating both queenside traps (Runs 28/29), Game 30 Qxb2 pin against king on b8,
+        // and kingside Qg4/Qxg7 traps (Run 30 Game 3).
+        if (phase < 0.70f) {
             Bitboard queens = pos.pieces(col, QUEEN);
             Bitboard enemy_rooks = pos.pieces(them, ROOK);
+            Square my_ksq = pos.king_square(col);
+            int my_kf = file_of(my_ksq);
+
             if (col == WHITE) {
                 // Queenside flank & corner (b7, a7, b8, a8)
                 bool queen_qs = (queens & (square_bb(make_square(1, 6)) | square_bb(make_square(0, 6)) |
@@ -893,11 +899,16 @@ static Score eval_piece_activity(const Position& pos, float phase) {
                 bool queen_ks = (queens & (square_bb(make_square(6, 6)) | square_bb(make_square(7, 6)) |
                                            square_bb(make_square(6, 7)) | square_bb(make_square(7, 7))));
                 bool enemy_rook_ks = (enemy_rooks & (FILE_BB[4] | FILE_BB[5] | FILE_BB[6] | FILE_BB[7]));
-                if ((queen_qs && enemy_rook_qs) || (queen_ks && enemy_rook_ks)) {
+                if (queen_qs && enemy_rook_qs) {
                     score -= sign * interp(W_TRAPPED_QUEEN, phase);
+                    if (my_kf <= 2) score -= sign * interp({60, 20}, phase);
+                }
+                if (queen_ks && enemy_rook_ks) {
+                    score -= sign * interp(W_TRAPPED_QUEEN, phase);
+                    if (my_kf >= 5) score -= sign * interp({60, 20}, phase);
                 }
             } else {
-                // Queenside flank & corner (b2, a2, b1, a1) — Game 44 Qxa1 refutation
+                // Queenside flank & corner (b2, a2, b1, a1) — Game 44 Qxa1 and Game 30 Qxb2 refutation
                 bool queen_qs = (queens & (square_bb(make_square(1, 1)) | square_bb(make_square(0, 1)) |
                                            square_bb(make_square(1, 0)) | square_bb(make_square(0, 0))));
                 bool enemy_rook_qs = (enemy_rooks & (FILE_BB[0] | FILE_BB[1] | FILE_BB[2] | FILE_BB[3]));
@@ -905,8 +916,13 @@ static Score eval_piece_activity(const Position& pos, float phase) {
                 bool queen_ks = (queens & (square_bb(make_square(6, 1)) | square_bb(make_square(7, 1)) |
                                            square_bb(make_square(6, 0)) | square_bb(make_square(7, 0))));
                 bool enemy_rook_ks = (enemy_rooks & (FILE_BB[4] | FILE_BB[5] | FILE_BB[6] | FILE_BB[7]));
-                if ((queen_qs && enemy_rook_qs) || (queen_ks && enemy_rook_ks)) {
+                if (queen_qs && enemy_rook_qs) {
                     score -= sign * interp(W_TRAPPED_QUEEN, phase);
+                    if (my_kf <= 2) score -= sign * interp({60, 20}, phase);
+                }
+                if (queen_ks && enemy_rook_ks) {
+                    score -= sign * interp(W_TRAPPED_QUEEN, phase);
+                    if (my_kf >= 5) score -= sign * interp({60, 20}, phase);
                 }
             }
         }
