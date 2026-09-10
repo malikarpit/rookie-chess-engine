@@ -232,30 +232,32 @@ void UCIEngine::handle_go(std::istringstream& ss) {
     } else if (wtime > 0 || btime > 0) {
         int time_left = (pos_.side_to_move() == WHITE) ? wtime : btime;
         int inc = (pos_.side_to_move() == WHITE) ? winc : binc;
-        int moves_left = (movestogo > 0) ? std::min(movestogo, 50) : 45;
+        int moves_left = (movestogo > 0) ? std::min(movestogo, 50) : 35;
 
-        // Safety cushion: reserve 50ms (or 10% of small clock) against lag and forfeit
-        int safety_buffer = std::min(50, time_left / 10);
-        int usable_time = std::max(5, time_left - safety_buffer);
+        int target = 0;
+        // ── Phase-Aware Clock Management for Increment & Sudden Death ──
+        // In the opening phase (first 10 moves) in increment games:
+        // Do NOT burn large slices of base time on standard development.
+        // Bank time so the clock increases or stays full for the middlegame/endgame.
+        if (pos_.fullmove_number() <= 10 && inc > 0 && movestogo == 0) {
+            // Target roughly 75% of increment + tiny fraction of clock
+            target = (time_left / 60) + (inc * 3 / 4);
+            int opening_cap = std::min(2500, std::max(600, inc));
+            if (target > opening_cap) target = opening_cap;
+        } else {
+            // Middlegame / Endgame: allocate smoothly based on remaining moves
+            target = (time_left / moves_left) + (inc * 4 / 5);
+            int max_cap = std::max(2500, time_left / 8);
+            if (target > max_cap) target = max_cap;
+        }
 
-        // Soft target: base allocation + 85% of increment
-        int soft_target = (usable_time / moves_left) + (inc * 17 / 20);
-
-        // Cap soft target when clock is high (e.g. 3.5s in rapid, scaling up to 6s in classical)
-        // This prevents burning 15-20s on routine opening moves while keeping clock healthy
-        int max_soft = (inc > 0) ? std::min(3500, std::max(1500, usable_time / 40))
-                                 : std::min(8000, std::max(2000, usable_time / 20));
-        if (soft_target > max_soft) soft_target = max_soft;
-        if (soft_target < 5) soft_target = 5;
-
-        // Hard maximum ceiling: up to 2.0x soft target for complex/unstable positions,
-        // never exceeding remaining usable time
-        int hard_target = std::min(usable_time, std::max(soft_target * 2, soft_target + inc));
-        if (hard_target < soft_target) hard_target = soft_target;
-
-        limits.soft_time_ms = soft_target;
-        limits.hard_time_ms = hard_target;
-        limits.move_time_ms = hard_target;
+        // Safety cushion against lag and timeout (reserve at least 80ms)
+        int max_allowed = std::max(10, time_left - 80);
+        if (target > max_allowed) target = max_allowed;
+        if (target < 5) target = 5;
+        limits.move_time_ms = target;
+        limits.soft_time_ms = target;
+        limits.hard_time_ms = std::min(max_allowed, std::max(target + 50, target * 14 / 10));
     } else if (depth == 0 && nodes == 0) {
         // Default search depth if no limits specified
         limits.max_depth = 6;

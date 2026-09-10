@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.20)
 project(ChessBot LANGUAGES CXX)
 
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Choose the type of build." FORCE)
+endif()
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -18,6 +22,7 @@ add_library(chess_engine STATIC
     src/search/see.cpp
     src/eval/heuristic.cpp
     src/uci/uci.cpp
+    src/search/book.cpp
 )
 target_include_directories(chess_engine PUBLIC ${CMAKE_SOURCE_DIR}/src)
 
@@ -39,6 +44,7 @@ add_library(chess_engine_variant STATIC
     src/eval_variant/heuristic.cpp
     src/eval_variant/heuristic_adapter.cpp
     src/uci/uci.cpp
+    src/search/book.cpp
 )
 target_compile_definitions(chess_engine_variant PRIVATE ENGINE_NAME="ChessBot-Variant")
 target_include_directories(chess_engine_variant PUBLIC ${CMAKE_SOURCE_DIR}/src)
@@ -77,6 +83,7 @@ add_executable(chess_tests
     tests/test_see.cpp
     tests/test_tactical_blunder_repro.cpp
     tests/test_see_pruning_main_search.cpp
+    tests/test_book.cpp
 )
 target_link_libraries(chess_tests PRIVATE chess_engine GTest::gtest_main)
 target_include_directories(chess_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)

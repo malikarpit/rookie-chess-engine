@@ -11,6 +11,7 @@
 //
 // ============================================================================
 #include "search/search.hpp"
+#include "search/book.hpp"
 #include "search/see.hpp"
 #include "eval/heuristic.hpp"
 #include "board/movegen.hpp"
@@ -338,6 +339,7 @@ static SearchResult root_search(Position& pos, int depth, SearchState& state) {
         pos.make_move(m);
 
         Score score;
+
         if (i == 0) {
             // PV move: full window
             score = -negamax(pos, depth - 1, -beta, -alpha, 1, state);
@@ -416,6 +418,26 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
         return completed;
     }
 
+    // Opening book check: moves 1-8 play instantaneous sound master book moves in timed games
+    bool is_timed_search = (limits.move_time_ms > 0 || limits.hard_time_ms > 0 || limits.soft_time_ms > 0);
+    if (limits.use_book && is_timed_search && pos.fullmove_number() <= 8) {
+        Move book_m = get_book_move(pos);
+        if (!book_m.is_none()) {
+            for (Move m : root_moves) {
+                if (m == book_m) {
+                    completed.best_move = book_m;
+                    completed.depth = 1;
+                    completed.score = SCORE_ZERO;
+                    completed.nodes = 1;
+                    if (limits.info_callback) {
+                        limits.info_callback(1, SCORE_ZERO, 1, 0, {book_m});
+                    }
+                    return completed;
+                }
+            }
+        }
+    }
+
     // Iterative deepening loop
     Move last_best_move = Move::none();
     int stable_depths = 0;
@@ -485,7 +507,7 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
 
         // ── Fast Decision Early Exit (Anti-Haywire / Anti-Rushing Guard) ──
         // Only bank clock time when:
-        //  1. Reached deep search (depth >= 7 - strictly prohibited before depth 7 to prevent 4-depth shallow traps!)
+        //  1. Reached deep search (depth >= 7 - strictly prohibited before depth 7 to prevent shallow traps!)
         //  2. 4+ consecutive depths agree on the exact same best move
         //  3. Score is non-volatile (delta <= 25 cp across iterations)
         //  4. Not in check and best move is quiet
@@ -496,7 +518,7 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
         if (depth >= 7 && stable_depths >= 4 && !score_volatile && !pos.in_check() &&
             is_safe_quiet && had_root_tt && soft_limit > 0 &&
             completed.time_ms >= (soft_limit * 7 / 20)) {
-            break; // Bank remaining clock time safely
+            break; // Bank remaining 65% clock time safely
         }
 
         // Dynamic Elastic Time Allocation:
@@ -520,6 +542,18 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
         // Node limit check
         if (limits.max_nodes > 0 && state.nodes >= static_cast<uint64_t>(limits.max_nodes))
             break;
+    }
+
+    // ── Shallow Horizon Negative-SEE Sacrifice Guard ──
+    // If search halted at shallow depth (depth <= 4) with a losing capture (SEE < -100 cp)
+    // while the previous depth chose a non-losing move, fall back to the safe move from the previous depth!
+    // Prevents speculative piece sacrifices (e.g. 5... Bxf2+?? in Game 20) under shallow time cutoffs.
+    if (completed.depth <= 4 && !completed.best_move.is_none() && completed.best_move.is_capture()) {
+        if (!see_ge(pos, completed.best_move, -100)) {
+            if (!last_best_move.is_none() && see_ge(pos, last_best_move, 0)) {
+                completed.best_move = last_best_move;
+            }
+        }
     }
 
     if (completed.time_ms == 0) {

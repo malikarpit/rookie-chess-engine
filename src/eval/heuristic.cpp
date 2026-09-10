@@ -213,8 +213,11 @@ static constexpr Weight W_CENTER_ATTACK_CORE= {  5,   2};   // per core center a
 static constexpr Weight W_CENTER_ATTACK_EXT = {  2,   1};   // per extended center attack
 static constexpr Weight W_DEVELOPMENT       = { 12,   0};   // per developed minor piece
 static constexpr Weight W_CASTLED_BONUS     = { 30,   0};   // for having castled
-static constexpr Weight W_EARLY_QUEEN_PENALTY= { 20,   0};  // queen out while 2+ minors still home
+static constexpr Weight W_EARLY_QUEEN_PENALTY= { 35,   0};  // queen out while 2+ minors still home (scaled by undeveloped minors)
 static constexpr Weight W_UNCASTLED_PENALTY = { 15,   0};  // lost castling rights without castling
+static constexpr Weight W_TRAPPED_BISHOP    = { 160, 160}; // bishop trapped on flank by enemy pawn (e.g. Bxa2 vs b3, Bxa7 vs b6)
+static constexpr Weight W_TRAPPED_QUEEN     = { 120,  40}; // queen on enemy flank pawn (b2/b7/a2/a7/g2/g7/h2/h7) while uncastled
+static constexpr Weight W_TRAPPED_ROOK      = { 150, 150}; // rook on 7th rank undefended and attacked by enemy king
 // ── 3.1 Piece Activity & Infiltration (Official Change 3: derived from Set 5 Champion) ──
 // Why: Rooks on open files and 7th rank ("pig on 7th") attack enemy pawn chains from behind
 // and cut off enemy kings. Synergizes with bishop pairs for decisive endgame conversions.
@@ -245,7 +248,14 @@ static constexpr Weight W_KNIGHT_OUTPOST    = { 20,  10};   // knight on outpost
 //   - Ultra-Fortress:    SHIELD={25, 0}, MISSING={-45, 0}, OPEN_FILE={-55, -15}
 static constexpr Weight W_SHIELD_PAWN       = { 15,   0};   // per shield pawn present (Official: boosted from {10, 0})
 static constexpr Weight W_SHIELD_MISSING    = {-30,   0};   // per missing shield pawn (Official: boosted penalty from {-15, 0})
+static constexpr Weight W_SHIELD_ADVANCED_1 = {-15,   0};   // castled shield pawn pushed 1 step (e.g. g3/h3)
+static constexpr Weight W_SHIELD_ADVANCED_2 = {-35,   0};   // castled shield pawn pushed 2+ steps (e.g. g4/h4)
 static constexpr Weight W_KING_OPEN_FILE    = {-40, -10};   // open file near king (Official: boosted penalty from {-25, -5})
+static constexpr Weight W_KING_SEMI_OPEN_FILE = {-20, -5};   // semi-open file for enemy near king (Run 34)
+static constexpr Weight W_KING_RAY_BATTERY   = {-60, -10};   // enemy heavy piece on open/semi-open file directly facing king (Run 34)
+static constexpr Weight W_KING_FLANK_BATTERY = {-30,  -5};   // enemy heavy piece on open/semi-open file facing adjacent shield (Run 34)
+static constexpr Weight W_KING_CENTER_RAY   = {-70, -10};   // enemy Rook/Queen on open center file facing uncastled king
+static constexpr Weight W_KING_CENTER_SEMI_RAY = {-35, -5}; // enemy Rook/Queen on semi-open center file facing uncastled king
 static constexpr Weight W_KING_LUFT         = { 15,  10};   // king has escape square on back rank when enemy heavy pieces present
 static constexpr Weight W_KING_DEFENDER     = { 10,   0};   // friendly minor piece defending within Chebyshev dist <= 2 of castled king
 
@@ -265,13 +275,6 @@ static constexpr Weight W_PASSED_OWN_KING_DIST = {  0,   6};   // per proximity 
 // Prevents 150-ply shuffle draws in winning endgames (K+R vs K, K+B+B vs K, K+Q vs K).
 static constexpr Score MOP_UP_CORNER_BONUS    = 40; // per unit pushed away from center
 static constexpr Score MOP_UP_PROXIMITY_BONUS = 25; // per unit friendly king closes in
-
-// ── 3.5 Tarrasch Rook Rule & Connected Passed Pawn Cohesion (Official Step 3) ──
-// Why: Rooks belong behind passed pawns (Tarrasch's Rule). Connected passed pawn
-// duos (e.g. a4 + b3) must be preserved as unified rolling entities in endgames.
-static constexpr Weight W_ROOK_BEHIND_PASSED       = { 20,  50};   // friendly rook behind advanced passed pawn
-static constexpr Weight W_ENEMY_ROOK_BEHIND_PASSED = { 10,  25};   // enemy rook behind our passed pawn
-static constexpr Weight W_PASSED_CONNECTED         = { 20,  40};   // connected passed pawns (phalanx/chain)
 
 // ═══════════════════════════════════════════════════════════════════════════
 // HELPER: interpolate a weight by phase
@@ -383,6 +386,10 @@ static Score eval_mobility(const Position& pos, float phase) {
 static Score eval_king_safety_side(const Position& pos, Color c, float phase) {
     Square ksq = pos.king_square(c);
     int kfile = file_of(ksq);
+    int kr = rank_of(ksq);
+    int back_rank = (c == WHITE) ? 0 : 7;
+    bool on_back = (kr == back_rank);
+    bool castled_pos = on_back && (kfile <= 2 || kfile >= 6);
     Score score = 0;
 
     // Pawn shield: check 3 files around king for friendly pawns
@@ -390,25 +397,103 @@ static Score eval_king_safety_side(const Position& pos, Color c, float phase) {
         Bitboard file_pawns = pos.pieces(c, PAWN) & FILE_BB[f];
         if (file_pawns) {
             score += interp(W_SHIELD_PAWN, phase);
+            // Shield advancement penalty for castled kings (holes on rank 3/4)
+            if (castled_pos && phase < 0.75f) {
+                Square psq = (c == WHITE) ? lsb(file_pawns) : msb(file_pawns);
+                int r_rel = relative_rank(c, psq);
+                if (r_rel == 2) {
+                    score += interp(W_SHIELD_ADVANCED_1, phase);
+                } else if (r_rel >= 3) {
+                    score += interp(W_SHIELD_ADVANCED_2, phase);
+                }
+            }
         } else {
             score += interp(W_SHIELD_MISSING, phase);
         }
     }
 
-    // Open/semi-open files near king
-    for (int f = std::max(0, kfile - 1); f <= std::min(7, kfile + 1); ++f) {
-        Bitboard w_pawns = pos.pieces(WHITE, PAWN) & FILE_BB[f];
-        Bitboard b_pawns = pos.pieces(BLACK, PAWN) & FILE_BB[f];
-        if (!w_pawns && !b_pawns) {
-            // Open file
-            score += interp(W_KING_OPEN_FILE, phase);
+    // Open/semi-open files near king and enemy heavy piece batteries (Run 34)
+    if (phase < 0.85f) {
+        Bitboard enemy_heavy = pos.pieces(~c, ROOK) | pos.pieces(~c, QUEEN);
+        for (int f = std::max(0, kfile - 1); f <= std::min(7, kfile + 1); ++f) {
+            Bitboard my_pawns = pos.pieces(c, PAWN) & FILE_BB[f];
+            Bitboard enemy_pawns = pos.pieces(~c, PAWN) & FILE_BB[f];
+            if (!enemy_pawns) {
+                if (!my_pawns) {
+                    // Open file
+                    score += interp(W_KING_OPEN_FILE, phase);
+                } else {
+                    // Semi-open file for enemy facing king shield
+                    score += interp(W_KING_SEMI_OPEN_FILE, phase);
+                }
+
+                // Enemy heavy artillery (Rook/Queen) actively posted on open/semi-open file
+                if (enemy_heavy & FILE_BB[f]) {
+                    if (f == kfile) {
+                        score += interp(W_KING_RAY_BATTERY, phase);
+                    } else {
+                        score += interp(W_KING_FLANK_BATTERY, phase);
+                    }
+                }
+            }
+        }
+    }
+
+    // Uncastled center ray (Games 20, 22 refutation):
+    // When uncastled king on d/e file faces enemy Rook/Queen along that file
+    if (!castled_pos && phase < 0.80f && (kfile == 3 || kfile == 4)) {
+        Bitboard enemy_heavy = pos.pieces(~c, ROOK) | pos.pieces(~c, QUEEN);
+        Bitboard file_heavy = enemy_heavy & FILE_BB[kfile];
+        if (file_heavy) {
+            Bitboard occ_without_friendly = pos.all_pieces() & ~pos.pieces(c);
+            Bitboard ray_to_king = rook_attacks(ksq, occ_without_friendly) & file_heavy;
+            if (ray_to_king) {
+                Bitboard my_pawns = pos.pieces(c, PAWN) & FILE_BB[kfile];
+                if (!my_pawns) {
+                    score += interp(W_KING_CENTER_RAY, phase);
+                } else {
+                    score += interp(W_KING_CENTER_SEMI_RAY, phase);
+                }
+            }
+        }
+    }
+
+    // King Zone Attack Danger (Game 21 refutation):
+    // Evaluate tactical convergence of enemy minor/major pieces attacking the king zone
+    if (phase < 0.75f) {
+        Bitboard king_zone = attacks::king_attacks(ksq);
+        Bitboard enemy_attackers = BB_EMPTY;
+        Bitboard kz = king_zone;
+        int max_attacks_on_sq = 0;
+
+        while (kz) {
+            Square s = pop_lsb(kz);
+            Bitboard att = pos.attackers_to(s) & pos.pieces(~c);
+            att &= (pos.pieces(~c, KNIGHT) | pos.pieces(~c, BISHOP) | pos.pieces(~c, ROOK) | pos.pieces(~c, QUEEN));
+            if (att) {
+                enemy_attackers |= att;
+                int count = popcount(att);
+                if (count > max_attacks_on_sq) {
+                    max_attacks_on_sq = count;
+                }
+            }
+        }
+
+        int num_attackers = popcount(enemy_attackers);
+        if (num_attackers >= 2) {
+            Score danger = (num_attackers == 2) ? 20 : ((num_attackers == 3) ? 50 : 90);
+            if (enemy_attackers & pos.pieces(~c, QUEEN)) {
+                danger = danger * 3 / 2;
+            }
+            if (max_attacks_on_sq >= 2) {
+                danger += 30;
+            }
+            score -= interp({danger, 0}, phase);
         }
     }
 
     // Luft (escape square): If king is on back rank and opponent has heavy pieces (rooks/queens),
     // reward having an open flight square on rank 2/7 to eliminate back-rank mating nets.
-    int kr = rank_of(ksq);
-    int back_rank = (c == WHITE) ? 0 : 7;
     int step = (c == WHITE) ? 1 : -1;
     Bitboard enemy_heavy = pos.pieces(~c, ROOK) | pos.pieces(~c, QUEEN);
     if (kr == back_rank && enemy_heavy) {
@@ -615,6 +700,9 @@ static Score eval_development_side(const Position& pos, Color c, float phase) {
     }
 
     // Early Queen penalty: queen off home square while 2+ minors still home
+    // Scaled by the number of undeveloped minors (undeveloped - 1) to completely
+    // eradicate premature Queen wanderings (e.g. 2... Qxd5, 3... Qf6, 4... Qb6)
+    // that artificially farm Queen mobility while conceding critical development tempos.
     Square queen_home = make_square(3, back_rank);
     Bitboard queens = pos.pieces(c, QUEEN);
     if (queens && !(queens & square_bb(queen_home))) {
@@ -624,7 +712,7 @@ static Score eval_development_side(const Position& pos, Color c, float phase) {
                                 square_bb(make_square(6, back_rank)));
         int undeveloped = popcount(minors & minor_homes);
         if (undeveloped >= 2) {
-            score -= interp(W_EARLY_QUEEN_PENALTY, phase);
+            score -= interp(W_EARLY_QUEEN_PENALTY, phase) * (undeveloped - 1);
         }
     }
 
@@ -643,6 +731,7 @@ static Score eval_piece_activity(const Position& pos, float phase) {
 
     for (int c = WHITE; c <= BLACK; ++c) {
         Color col = static_cast<Color>(c);
+        Color them = ~col;
         int sign = (c == WHITE) ? 1 : -1;
 
         // Rook on open/semi-open file
@@ -663,6 +752,14 @@ static Score eval_piece_activity(const Position& pos, float phase) {
             int rel_rank = relative_rank(col, sq);
             if (rel_rank == 6) { // 7th rank (0-indexed from own side)
                 score += sign * interp(W_ROOK_7TH_RANK, phase);
+
+                // Trapped rook on 7th rank: attacked by enemy king with no friendly defenders (Game 21 refutation)
+                Bitboard att_sq = pos.attackers_to(sq);
+                bool attacked_by_king = (att_sq & pos.pieces(them, KING));
+                bool has_friendly_def = (att_sq & pos.pieces(col));
+                if (attacked_by_king && !has_friendly_def) {
+                    score -= sign * interp(W_TRAPPED_ROOK, phase);
+                }
             }
         }
 
@@ -681,7 +778,6 @@ static Score eval_piece_activity(const Position& pos, float phase) {
 
             bool challengeable = false;
             int file = file_of(sq), rank = rank_of(sq);
-            Color them = ~col;
             for (int df = -1; df <= 1; df += 2) {
                 int nf = file + df;
                 if (nf < 0 || nf > 7) continue;
@@ -694,6 +790,83 @@ static Score eval_piece_activity(const Position& pos, float phase) {
             }
             if (!challengeable) {
                 score += sign * interp(W_KNIGHT_OUTPOST, phase);
+            }
+        }
+
+        // ── Trapped Bishop Evaluation ──
+        // Discourage reckless pawn grabs on flank squares (e.g. Bxa2, Bxh2, Bxa7, Bxh7)
+        // that leave the bishop with zero retreat squares when opponent pushes b3/g3/b6/g6.
+        Bitboard bishops = pos.pieces(col, BISHOP);
+        Bitboard enemy_pawns = pos.pieces(them, PAWN);
+        if (col == WHITE) {
+            // White Bishop on a7 trapped by Black pawn on b6 (Run 29 Game 47 refutation)
+            if ((bishops & square_bb(make_square(0, 6))) && (enemy_pawns & square_bb(make_square(1, 5)))) {
+                score -= sign * interp(W_TRAPPED_BISHOP, phase);
+            }
+            // White Bishop on b8 trapped by Black pawn on c7
+            if ((bishops & square_bb(make_square(1, 7))) && (enemy_pawns & square_bb(make_square(2, 6)))) {
+                score -= sign * interp(W_TRAPPED_BISHOP, phase);
+            }
+            // White Bishop on h7 trapped by Black pawn on g6
+            if ((bishops & square_bb(make_square(7, 6))) && (enemy_pawns & square_bb(make_square(6, 5)))) {
+                score -= sign * interp(W_TRAPPED_BISHOP, phase);
+            }
+            // White Bishop on g8 trapped by Black pawn on f7
+            if ((bishops & square_bb(make_square(6, 7))) && (enemy_pawns & square_bb(make_square(5, 6)))) {
+                score -= sign * interp(W_TRAPPED_BISHOP, phase);
+            }
+        } else {
+            // Black Bishop on a2 trapped by White pawn on b3 (Run 29 Game 26 refutation)
+            if ((bishops & square_bb(make_square(0, 1))) && (enemy_pawns & square_bb(make_square(1, 2)))) {
+                score -= sign * interp(W_TRAPPED_BISHOP, phase);
+            }
+            // Black Bishop on b1 trapped by White pawn on c2
+            if ((bishops & square_bb(make_square(1, 0))) && (enemy_pawns & square_bb(make_square(2, 1)))) {
+                score -= sign * interp(W_TRAPPED_BISHOP, phase);
+            }
+            // Black Bishop on h2 trapped by White pawn on g3
+            if ((bishops & square_bb(make_square(7, 1))) && (enemy_pawns & square_bb(make_square(6, 2)))) {
+                score -= sign * interp(W_TRAPPED_BISHOP, phase);
+            }
+            // Black Bishop on g1 trapped by White pawn on f2
+            if ((bishops & square_bb(make_square(6, 0))) && (enemy_pawns & square_bb(make_square(5, 1)))) {
+                score -= sign * interp(W_TRAPPED_BISHOP, phase);
+            }
+        }
+
+        // ── Trapped / Poisoned Flank Queen Evaluation ──
+        // Penalize early Queen expeditions deep into opponent flank pawn territory
+        // (b2/a2/g2/h2 for Black, b7/a7/g7/h7 for White) while own king is uncastled and opponent has active rooks,
+        // eliminating both queenside traps (Runs 28/29) and kingside Qg4/Qxg7 traps (Run 30 Game 3).
+        Square my_ksq = pos.king_square(col);
+        int my_kr = rank_of(my_ksq);
+        int my_kf = file_of(my_ksq);
+        int my_back_rank = (col == WHITE) ? 0 : 7;
+        bool is_castled = (my_kr == my_back_rank) && (my_kf <= 2 || my_kf >= 6);
+
+        if (!is_castled) {
+            Bitboard queens = pos.pieces(col, QUEEN);
+            Bitboard enemy_rooks = pos.pieces(them, ROOK);
+            if (col == WHITE) {
+                // Queenside flank (b7, a7)
+                bool queen_qs = (queens & (square_bb(make_square(1, 6)) | square_bb(make_square(0, 6))));
+                bool enemy_rook_qs = (enemy_rooks & (FILE_BB[0] | FILE_BB[1] | FILE_BB[2] | FILE_BB[3]));
+                // Kingside flank (g7, h7) — Run 30 Game 3 refutation
+                bool queen_ks = (queens & (square_bb(make_square(6, 6)) | square_bb(make_square(7, 6))));
+                bool enemy_rook_ks = (enemy_rooks & (FILE_BB[4] | FILE_BB[5] | FILE_BB[6] | FILE_BB[7]));
+                if ((queen_qs && enemy_rook_qs) || (queen_ks && enemy_rook_ks)) {
+                    score -= sign * interp(W_TRAPPED_QUEEN, phase);
+                }
+            } else {
+                // Queenside flank (b2, a2)
+                bool queen_qs = (queens & (square_bb(make_square(1, 1)) | square_bb(make_square(0, 1))));
+                bool enemy_rook_qs = (enemy_rooks & (FILE_BB[0] | FILE_BB[1] | FILE_BB[2] | FILE_BB[3]));
+                // Kingside flank (g2, h2)
+                bool queen_ks = (queens & (square_bb(make_square(6, 1)) | square_bb(make_square(7, 1))));
+                bool enemy_rook_ks = (enemy_rooks & (FILE_BB[4] | FILE_BB[5] | FILE_BB[6] | FILE_BB[7]));
+                if ((queen_qs && enemy_rook_qs) || (queen_ks && enemy_rook_ks)) {
+                    score -= sign * interp(W_TRAPPED_QUEEN, phase);
+                }
             }
         }
     }
@@ -747,39 +920,6 @@ static Score eval_passed_pawns(const Position& pos, float phase) {
                 Bitboard supporters = attacks::pawn_attacks(them, sq) & pawns;
                 if (supporters) {
                     base += interp(W_PASSED_PROTECTED, phase);
-                }
-
-                // Advanced passed pawn terms (rank 3+ / rel_r >= 2):
-                if (rel_r >= 2) {
-                    // Connected passed pawn cohesion (phalanx or supporting chain)
-                    Bitboard adj_files = BB_EMPTY;
-                    if (f > 0) adj_files |= FILE_BB[f - 1];
-                    if (f < 7) adj_files |= FILE_BB[f + 1];
-                    Bitboard neighbor_ranks = RANK_BB[r];
-                    if (col == WHITE) {
-                        if (r > 0) neighbor_ranks |= RANK_BB[r - 1];
-                        if (r < 7) neighbor_ranks |= RANK_BB[r + 1];
-                    } else {
-                        if (r < 7) neighbor_ranks |= RANK_BB[r + 1];
-                        if (r > 0) neighbor_ranks |= RANK_BB[r - 1];
-                    }
-                    if (pawns & adj_files & neighbor_ranks) {
-                        base += interp(W_PASSED_CONNECTED, phase);
-                    }
-
-                    // Tarrasch Rook Rule: Rooks behind passed pawns
-                    Bitboard rooks_behind = BB_EMPTY;
-                    if (col == WHITE) {
-                        for (int rr = 0; rr < r; ++rr) rooks_behind |= RANK_BB[rr];
-                    } else {
-                        for (int rr = r + 1; rr < 8; ++rr) rooks_behind |= RANK_BB[rr];
-                    }
-                    if (pos.pieces(col, ROOK) & FILE_BB[f] & rooks_behind) {
-                        base += interp(W_ROOK_BEHIND_PASSED, phase);
-                    }
-                    if (pos.pieces(them, ROOK) & FILE_BB[f] & rooks_behind) {
-                        base -= interp(W_ENEMY_ROOK_BEHIND_PASSED, phase);
-                    }
                 }
 
                 // King distance & escort bonuses apply to advanced passed pawns (rank 4+)

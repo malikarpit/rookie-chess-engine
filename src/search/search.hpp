@@ -39,8 +39,9 @@ struct SearchLimits {
     int max_depth = 64;                     // Maximum depth to search
     int64_t max_nodes = 0;                  // Node limit (0 = no limit)
     int move_time_ms = 0;                   // Time per move in ms (0 = no limit)
-    int soft_time_ms = 0;                   // Soft time target in ms (0 = derive from move_time_ms)
-    int hard_time_ms = 0;                   // Hard maximum time limit in ms (0 = derive from move_time_ms)
+    int soft_time_ms = 0;                   // Soft time limit in ms (0 = derive from move_time_ms)
+    int hard_time_ms = 0;                   // Hard time limit in ms (0 = derive from move_time_ms)
+    bool use_book = true;                   // Consult master opening book during timed search
     SearchInfoCallback info_callback{};     // Optional callback invoked per completed iteration
 };
 

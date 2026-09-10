@@ -277,26 +277,107 @@ TEST(HeuristicTest, PassedPawnPromotionUrgency) {
     EXPECT_GT(s7, s4 + 200); // 7th rank passed pawn is valued as an urgent queen runner
 }
 
-TEST(HeuristicTest, TarraschRookBehindPassedPawn) {
-    // White rook on d1 behind passed pawn on d5 vs White rook on a1
-    Position pos_behind, pos_away;
-    pos_behind.set_fen("8/8/8/3P4/4k3/8/8/3RK3 w - - 0 1");
-    pos_away.set_fen("8/8/8/3P4/4k3/8/8/R3K3 w - - 0 1");
+TEST(HeuristicTest, TrappedBishopPenalty) {
+    // Black bishop on a2 trapped by White pawn on b3 vs free bishop on e6
+    Position pos_trapped, pos_free;
+    pos_trapped.set_fen("r3k2r/pp2ppbp/3p1np1/8/8/1P6/b1PPPPPP/RNBQK2R w KQkq - 0 10");
+    pos_free.set_fen("r3k2r/pp2ppbp/3pbnp1/8/8/1P6/2PPPPPP/RNBQK2R w KQkq - 0 10");
 
-    Score s_behind = heuristic_evaluate(pos_behind);
-    Score s_away = heuristic_evaluate(pos_away);
-    EXPECT_GT(s_behind, s_away);
+    Score s_trapped = heuristic_evaluate(pos_trapped);
+    Score s_free = heuristic_evaluate(pos_free);
+    // Score is from White's perspective; penalty on Black should make s_trapped significantly higher
+    EXPECT_GT(s_trapped, s_free + 100);
 }
 
-TEST(HeuristicTest, ConnectedPassedPawnCohesion) {
-    // Connected passed pawns (a4+b4) vs isolated/separated passed pawns (a4+f4)
-    Position pos_connected, pos_separated;
-    pos_connected.set_fen("8/8/8/8/PP2k3/8/8/4K3 w - - 0 1");
-    pos_separated.set_fen("8/8/8/8/P3kP2/8/8/4K3 w - - 0 1");
+TEST(HeuristicTest, TrappedBishopWhitePenalty) {
+    // White bishop on a7 trapped by Black pawn on b6 vs free bishop on e3
+    Position pos_trapped, pos_free;
+    pos_trapped.set_fen("rnbqk2r/B1pppppp/1p6/8/8/3P1NP1/PP2PPBP/R3K2R w KQkq - 0 10");
+    pos_free.set_fen("rnbqk2r/2pppppp/1p6/8/8/3PBNP1/PP2PPBP/R3K2R w KQkq - 0 10");
 
-    Score s_conn = heuristic_evaluate(pos_connected);
-    Score s_sep = heuristic_evaluate(pos_separated);
-    EXPECT_GT(s_conn, s_sep);
+    Score s_trapped = heuristic_evaluate(pos_trapped);
+    Score s_free = heuristic_evaluate(pos_free);
+    // Score is from White's perspective; penalty on White should make s_trapped significantly lower
+    EXPECT_LT(s_trapped, s_free - 100);
+}
+
+TEST(HeuristicTest, TrappedFlankQueenPenalty) {
+    // Black queen venturing to b2 while king is uncastled on e8 and White rook is on a1
+    Position pos_flank_queen, pos_central_queen;
+    pos_flank_queen.set_fen("r1b1k2r/pp1ppppp/2n5/8/8/2P5/Pq1PPPPP/RN1QKBNR w KQkq - 0 6");
+    pos_central_queen.set_fen("r1b1k2r/pp1ppppp/2n5/8/8/2P5/P2PPPPP/RN1QKBNR w KQkq - 0 6");
+
+    Score s_flank = heuristic_evaluate(pos_flank_queen);
+    Score s_central = heuristic_evaluate(pos_central_queen);
+    // Even though Black has an extra queen on b2 in pos_flank_queen,
+    // the trapped queen penalty and trapped position significantly penalizes Black compared to normal queen value
+    // (queen is ~900cp, but trapped queen penalty reduces it)
+    EXPECT_LT(s_flank, s_central - 700); // Queen value (900) minus trapped penalty (120+)
+}
+
+TEST(HeuristicTest, TrappedFlankQueenKingsidePenalty) {
+    // White queen venturing to g7 while king is uncastled on e1 and Black rook is on h8 (Game 3 refutation)
+    Position pos_flank, pos_safe;
+    pos_flank.set_fen("r3k2r/pppb1pQp/2n5/4p3/8/8/PPPP1PPP/RNB1K1NR w KQkq - 0 6");
+    pos_safe.set_fen("r3k2r/pppb1p1p/2n5/4p3/8/8/PPPPQPPP/RNB1K1NR w KQkq - 0 6");
+
+    Score s_flank = heuristic_evaluate(pos_flank);
+    Score s_safe = heuristic_evaluate(pos_safe);
+    // Even though both positions have equal material, the queen trapped on g7 with enemy rook on h8
+    // should evaluate significantly lower than queen safely placed on e2
+    EXPECT_LE(s_flank, s_safe - 70);
+}
+
+TEST(HeuristicTest, TrappedRook7thRankPenalty) {
+    // White rook on g7 attacked by Black king on f8 with no friendly defenders (Game 21 refutation)
+    Position pos_trapped_r, pos_defended_r;
+    pos_trapped_r.set_fen("5k2/6R1/8/8/8/3P4/PPP2PPP/4K3 w - - 0 1");
+    pos_defended_r.set_fen("5k2/6R1/7P/8/8/3P4/PPP2PP1/4K3 w - - 0 1");
+
+    Score s_trapped = heuristic_evaluate(pos_trapped_r);
+    Score s_defended = heuristic_evaluate(pos_defended_r);
+    // Defended rook on 7th rank with pawn protection should evaluate much higher than hanging rook next to king
+    EXPECT_LT(s_trapped, s_defended - 100);
+}
+
+TEST(HeuristicTest, UncastledCenterRayPenalty) {
+    Position pos_open_ray, pos_blocked;
+    pos_open_ray.set_fen("r1bqk2r/pppp1ppp/2n5/8/1b2n3/2N2N2/PPPP1PPP/R1BQR1K1 w kq - 0 7");
+    pos_blocked.set_fen("r1bqk2r/pppp1ppp/2n5/4p3/1b2n3/2N2N2/PPPP1PPP/R1BQR1K1 w kq - 0 7");
+
+    Score s_open = heuristic_evaluate(pos_open_ray);
+    Score s_blocked = heuristic_evaluate(pos_blocked);
+    EXPECT_GT(s_open, s_blocked + 40);
+}
+
+TEST(HeuristicTest, KingDangerConvergencePenalty) {
+    Position pos_danger, pos_peaceful;
+    pos_danger.set_fen("3R4/1b3ppk/3B3p/1P2p3/5nq1/P1N5/1P3PPP/4R1K1 w - - 0 23");
+    pos_peaceful.set_fen("3R4/b4ppk/3B3p/1P2p3/q7/P1N5/1P3PPP/4R1K1 w - - 0 23");
+
+    Score s_danger = heuristic_evaluate(pos_danger);
+    Score s_peaceful = heuristic_evaluate(pos_peaceful);
+    EXPECT_LT(s_danger, s_peaceful - 40);
+}
+
+TEST(HeuristicTest, KingFlankHeavyBatteryPenalty) {
+    Position pos_battery, pos_no_battery;
+    // Game 7: White king on g1. Black has rook bearing down on g8 facing king shield vs rook on center d8
+    pos_battery.set_fen("r1bqk1r1/ppp1np2/2n1bp2/1B1p4/3P4/2N2N2/PPP2PPP/R1BQ1RK1 w q - 1 11");
+    pos_no_battery.set_fen("r1bqk2r/ppp1np2/2n1bp2/1B1p4/3P4/2N2N2/PPP2PPP/R1BQ1RK1 w q - 1 11");
+
+    Score s_battery = heuristic_evaluate(pos_battery);
+    Score s_no_battery = heuristic_evaluate(pos_no_battery);
+    EXPECT_LT(s_battery, s_no_battery - 15);
+}
+TEST(HeuristicTest, ShieldPawnAdvancementPenalty) {
+    Position pos_intact, pos_advanced;
+    pos_intact.set_fen("r1bq1rk1/pppp1ppp/2n2n2/4p3/1b6/2NP1N2/PPP1PPPP/R1BQ1RK1 w - - 0 1");
+    pos_advanced.set_fen("r1bq1rk1/pppp1ppp/2n2n2/4p3/1b4P1/2NP1N2/PPP1PP1P/R1BQ1RK1 w - - 0 1");
+
+    Score s_intact = heuristic_evaluate(pos_intact);
+    Score s_advanced = heuristic_evaluate(pos_advanced);
+    EXPECT_GT(s_intact, s_advanced + 20);
 }
 
 
