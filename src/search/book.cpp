@@ -33,6 +33,9 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "f8d6", "e1g1", "g8e7", "c2c3", "e8g8", "d2d4", "e7g6", "c1e3"},
     // ── Open Game: Ruy Lopez Modern Deferred 3...Bd6 4.O-O a6 ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "f8d6", "e1g1", "a7a6", "b5a4", "b7b5", "a4b3", "g8f6", "c2c3", "e8g8", "d2d4"},
+    // ── Open Game: Ruy Lopez Modern Deferred 3...Bd6 4.d3 (Tier 3 refutation of Games 21 & 22) ──
+    {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "f8d6", "d2d3", "g8f6", "e1g1", "e8g8", "c2c3", "a7a6", "b5a4", "b7b5", "a4c2", "f8e8", "f1e1", "h7h6", "b1d2", "d6f8"},
+
     // ── Open Game: Ruy Lopez Exchange ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5c6", "d7c6", "e1g1", "f7f6", "d2d4", "e5d4", "f3d4", "c7c5", "d4b3", "d8d1", "f1d1", "c8d7", "c1e3", "b7b6"},
     // ── Open Game: Ruy Lopez Exchange 5.Nc3 (Tier 3 refutation of Game 22) ──
@@ -63,6 +66,9 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "d7d6", "c2c3", "g8f6", "d2d3", "f8e7", "e1g1", "e8g8", "f1e1", "c8e6", "b1d2"},
     // ── Open Game: Italian Paris Counter 4.c3 f5 (Tier 3 refutation of Game 47) ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "d7d6", "c2c3", "f7f5", "d2d4", "f5e4", "f3g5", "d6d5", "c4b5", "e5d4", "d1d4", "g8f6", "e1g1"},
+    // ── Open Game: Italian Paris Counter 5.d4 h6 Refutation (Tier 3 refutation of Game 47) ──
+    {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "d7d6", "c2c3", "f7f5", "d2d4", "h7h6", "d4e5", "d6e5", "d1d8", "e8d8", "e4f5", "c8f5", "e1g1", "g8f6", "c1e3", "f8d6", "b1d2"},
+
     // ── Open Game: Italian Two Knights ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6", "d2d3", "f8c5", "c2c3", "e8g8", "e1g1", "d7d6", "f1e1", "a7a6", "c4b3"},
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6", "d2d4", "e5d4", "e4e5", "d7d5", "f1b5", "f6e4", "f3d4", "c8d7", "b5c6", "b7c6", "e1g1", "f8c5"},
@@ -98,6 +104,9 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f1c4", "g8f6", "e1g1", "e7e6", "d1e2", "f8e7", "f1d1", "e8g8", "c2c3", "b8c6"},
     // ── Sicilian: Anti-Sicilian 2.Ne2 Accelerated Dragon (Tier 3 refutation of Game 34) ──
     {"e2e4", "c7c5", "g1e2", "b8c6", "d2d4", "c5d4", "e2d4", "g7g6", "c2c4", "f8g7", "c1e3", "g8f6", "b1c3", "e8g8", "f1e2", "d7d6", "e1g1"},
+    // ── Sicilian: Accelerated Dragon vs 4.Qxd4 Defense (Tier 3 refutation of Game 34) ──
+    {"e2e4", "c7c5", "g1f3", "g7g6", "d2d4", "c5d4", "d1d4", "g8f6", "b1c3", "b8c6", "d4a4", "d7d6", "e4e5", "d6e5", "f3e5", "c8d7", "e5d7", "d8d7", "f1e2", "f8g7", "e1g1", "e8g8"},
+
     // ── Sicilian: Open Classical / Dragon (enforces sound 4.Nxd4) ──
     {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3", "g7g6", "c1e3", "f8g7", "f2f3", "e8g8", "d1d2", "b8c6", "f1c4", "c8d7"},
     // ── Sicilian: Chekhover Variation 4.Qxd4 Defense (Tier 3 refutation of Game 26) ──
@@ -122,9 +131,12 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     // ── French: Black against 2. Nc3 (Tier 3 refutation of Game 36) ──
     {"e2e4", "e7e6", "b1c3", "d7d5", "d2d4", "g8f6", "c1g5", "f8e7", "e4e5", "f6d7", "g5e7", "d8e7", "f2f4", "e8g8", "g1f3", "c7c5", "d1d2", "b8c6"},
     // ── French: Black against 2. c3 (Tier 3 refutation of Game 36) ──
-    {"e2e4", "e7e6", "c2c3", "d7d5", "e4e5", "c7c5", "d2d4", "b8c6", "g1f3", "d8b6", "f1e2", "c5d4", "c3d4", "g8e7"},
+    {"e2e4", "e7e6", "c2c3", "d7d5", "e4e5", "c7c5", "d2d4", "b8c6", "g1f3", "d8b6", "f1e2", "c5d4", "c3d4", "g8e7", "b1a3", "e7f5", "a3c2", "f8e7", "e1g1", "e8g8", "b2b3", "c8d7"},
+    // ── French: 2.c3 3.exd5 Exchange Variation (Tier 3 refutation of Game 8) ──
+    {"e2e4", "e7e6", "c2c3", "d7d5", "e4d5", "e6d5", "d2d4", "g8f6", "g1f3", "f8d6", "f1d3", "e8g8", "e1g1", "c8g4", "c1g5", "b8d7", "b1d2", "c7c6", "d1c2", "d8c7"},
     // ── French: 2.c3 3.Nf3 Nxe4 Defense (Tier 3 refutation of Game 8) ──
     {"e2e4", "e7e6", "c2c3", "d7d5", "g1f3", "d5e4", "d1a4", "c8d7", "a4e4", "d7c6", "e4e3", "g8f6", "d2d4", "f8e7", "f1d3", "e8g8"},
+
     // ── French: White against 2... b6 Owen Defense (Tier 3 refutation of Game 35) ──
     {"e2e4", "e7e6", "d2d4", "b7b6", "f1d3", "c8b7", "g1f3", "g8f6", "d1e2", "d7d5", "e4e5", "f6d7", "e1g1", "c7c5", "c2c3", "b8c6"},
     // ── French: Steinitz Center against 3... Bd7 (Tier 3 refutation of Game 7) ──
@@ -134,8 +146,11 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "c7c6", "d2d4", "d7d5", "e4d5", "c6d5", "f1d3", "b8c6", "c2c3", "g8f6", "c1f4", "c8g4", "g1f3", "e7e6", "b1d2", "f8d6"},
     // ── Caro-Kann: Black against 2. c3 (Tier 3 refutation of Game 10) ──
     {"e2e4", "c7c6", "c2c3", "d7d5", "e4d5", "c6d5", "d2d4", "b8c6", "g1f3", "g8f6", "f1d3", "c8g4", "e1g1", "e7e6", "f1e1", "f8e7"},
-    // ── Caro-Kann: Classical Capablanca ──
-    {"e2e4", "c7c6", "d2d4", "d7d5", "b1c3", "d5e4", "c3e4", "c8f5", "e4g3", "f5g6", "g1f3", "b8d7", "f1d3", "e7e6", "e1g1", "g8f6"},
+    // ── Caro-Kann: Classical Capablanca White (Tier 3 refutation of Games 9 & 10) ──
+    {"e2e4", "c7c6", "d2d4", "d7d5", "b1c3", "d5e4", "c3e4", "c8f5", "e4g3", "f5g6", "h2h4", "h7h6", "g1f3", "b8d7", "h4h5", "g6h7", "f1d3", "h7d3", "d1d3", "e7e6", "c1d2", "g8f6", "e1c1"},
+    // ── Caro-Kann: Classical Capablanca Black (Tier 3 refutation of Game 38) ──
+    {"e2e4", "c7c6", "g1f3", "d7d5", "b1c3", "d5e4", "c3e4", "c8f5", "e4g3", "f5g6", "f1c4", "e7e6", "e1g1", "g8f6", "d2d4", "b8d7", "f1e1", "f8e7", "c2c3", "e8g8"},
+
     // ── Caro-Kann: Fantasy 3.f3 ──
     {"e2e4", "c7c6", "d2d4", "d7d5", "f2f3", "e7e6", "b1c3", "f8b4", "c1d2", "g8e7", "a2a3", "b4c3", "d2c3", "e8g8"},
     // ── Caro-Kann: White against 2... d6 Modern / Pirc setup (Tier 3 refutation of Games 9 & 37) ──
@@ -234,6 +249,9 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"c2c4", "e7e5", "b1c3", "g8f6", "g1f3", "d7d6", "d2d4", "b8d7", "e2e4", "f8e7", "f1e2", "e8g8", "e1g1", "c7c6"},
     // ── English: White vs 2... Nf6 3... Bd6 (Tier 3 refutation of Game 15) ──
     {"c2c4", "e7e5", "b1c3", "g8f6", "g1f3", "f8d6", "g2g3", "e8g8", "f1g2", "f8e8", "e1g1", "c7c6", "d2d4", "e5d4", "d1d4", "d6c7"},
+    // ── English: White vs 2... h6 Fianchetto Refutation (Tier 3 refutation of Game 43) ──
+    {"c2c4", "e7e5", "b1c3", "h7h6", "g2g3", "g8f6", "f1g2", "b8c6", "g1f3", "f8c5", "e1g1", "e8g8", "d2d3", "d7d6", "a2a3", "a7a6", "b2b4", "c5a7", "c1b2"},
+
     // ── English: Symmetrical Classical ──
     {"c2c4", "c7c5", "g1f3", "g8f6", "b1c3", "d7d5", "c4d5", "f6d5", "g2g3", "b8c6", "f1g2", "e7e6", "e1g1", "f8e7"},
     // ── English: Symmetrical Rubinstein ──
