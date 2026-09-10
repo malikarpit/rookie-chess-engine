@@ -83,7 +83,8 @@ tournament_logs/
     ├── run_07_sf2400_battery_fix_and_repertoire_refinement/ <-- Run 07: All-Time Record 16 Wins (50.0%, ~2400 Elo)
     ├── run_08_sf2400_tightened_see_and_caro_advance_mastery/ <-- Run 08: Tightened SEE & Caro-Kann Advance (47.0%, ~2379 Elo)
     ├── run_09_sf2400_mating_square_defense_and_najdorf_english/ <-- Run 09: All-Time Record 17 Wins (56.0%, ~2442 Elo)
-    └── run_10_sf2400_xray_defense_and_trapped_knight_mastery/ <-- Run 10: Queen X-Ray Defense & Trapped Corner Knight
+    ├── run_10_sf2400_xray_defense_and_trapped_knight_mastery/ <-- Run 10: Queen X-Ray Defense & Trapped Corner Knight (49.0%, ~2393 Elo)
+    └── run_11_sf2400_open_file_discovery_and_reti_slav_mastery/ <-- Run 11: Open-File Discovery Gate & Reti/Slav Mastery
 ```
 
 ---
@@ -111,7 +112,9 @@ tournament_logs/
 | **07** | 2026-09-10 | 16W - 16L - 18D | **50.0%** (25.0/50) | **0.0 Elo** | **~2400 Elo** | Battery Fix & Repertoire Refinement: **All-Time Record 16 Wins**! Converted Games 18, 22, 31, 37 into draws and Games 24, 41 into wins. 50% match parity maintained against IM Stockfish 2400. | Completed |
 | **08** | 2026-09-10 | 13W - 16L - 21D | **47.0%** (23.5/50) | -20.9 Elo | **~2379 Elo** | Tightened SEE & Caro-Kann Advance: Queen's Pawn `d4 d5` 100% undefeated (+1 -0 =3, 62.5%); Game 39 converted from 18-ply `Rxf7` blunder to 150-ply draw! Italian Game 75% (+2 -0 =2); Sicilian swept 2 wins (+2 -0 =0); Caro Game 9, Reti Game 45, Elephant Game 31 won! | Completed |
 | **09** | 2026-09-10 | 17W - 11L - 22D | **56.0%** (28.0/50) | **+41.9 Elo** | **~2442 Elo** | Mating Square Defense & Najdorf English: **★ NEW ALL-TIME PEAK 56.0%!** 17 Wins against SF 2400! White scored 70.0% (+11 -1 =13). Game 13 converted from blunder to 150-ply draw; Game 43 won in 77 plies; Games 3 & 4 and 39 & 40 swept (100% wins); Reti scored 87.5%; Caro-Kann 100% undefeated! | Completed |
-| **10** | 2026-09-10 | *In Progress* | — | — | — | Queen X-Ray Defense & Trapped Corner Knight: Penalize enemy Rook/Bishop X-rays on Queen along open files/diagonals; penalize trapped corner knights; penalize pinned pieces attacked by enemy pawns; English, Sicilian Chekhover, Ruy Lopez Cozio book expansions. | **In Progress** |
+| **10** | 2026-09-10 | 13W - 14L - 23D | **49.0%** (24.5/50) | -6.9 Elo | **~2393 Elo** | Queen X-Ray Defense & Trapped Corner Knight: Validated French Games 35 & 36 sweep (2.0/2), French Game 8 draw, English Games 16 & 44 draws, Ruy Lopez Game 50 draw, startpos 3.5/4 (87.5%). Bottlenecks in Reti/Slav queen discovery on closed files diagnosed and addressed. | Completed |
+| **11** | 2026-09-10 | *In Progress* | — | — | — | Open-File Queen Discovery Gate & Reti/Slav Mastery: Restrict Queen discovery penalty strictly to open/semi-open files (zero intervening pawns); add unconditional trapped queen corner guard; bitboard speedup for trapped knights; Reti 2.c4 d4, Reti vs e5/d4, Reti vs 3.d4, Slav 5.h4, Slav 4...Bg4 book expansions. | **In Progress** |
+
 
 
 

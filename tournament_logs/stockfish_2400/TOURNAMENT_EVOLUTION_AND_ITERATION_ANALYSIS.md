@@ -176,28 +176,40 @@ xychart-beta
   - Trapped corner knight without escape squares (Game 44 `9... Nxa1`).
   - Pinned piece under pawn attack (Game 50 `11. d5` attacking pinned `Nc6`).
 
+### Run 10: Queen X-Ray Defense & Trapped Corner Knight
+* **Match Record**: 13 Wins – 14 Losses – 23 Draws (24.5 / 50 = **49.0%**, **~2393 Elo**).
+* **Target Fixes Validated**:
+  - **French Defense Swept (2.0 / 2 in G35 & G36)**: Game 36 was converted from a 35-ply loss in Run 09 to a decisive **72-ply victory**! Game 35 was also won in 67 plies.
+  - **French Defense Game 8**: Converted from a loss into a solid **150-ply draw**.
+  - **English Opening Game 16**: Converted from a loss into a solid **150-ply draw**.
+  - **English Opening Game 44**: Converted from a catastrophic knight-corner blunder loss into a solid **150-ply draw**.
+  - **Ruy Lopez Game 50**: Converted from a 13-ply pin collapse into a solid **150-ply draw**.
+  - **Startpos Dominance (Games 2, 29, 30)**: ChessBot won Game 2 (96 plies), Game 29 (121 plies), and Game 30 (72 plies) — scoring **3.5 / 4 (87.5%)**!
+* **Diagnosed Bottlenecks for Run 11**:
+  - Queen X-Ray discovery penalty fired on closed files with multiple intervening pawns, over-penalizing natural Queen placement on `c7/b6` in Reti and Slav. Restricting the discovery penalty to **open/semi-open files (zero intervening pawns)** restores queen mobility.
+  - Corner Back-Rank Trapped Queen Guard (Game 23): White played `7. Qxb7 8. Qxa8??`, capturing Black's rook on `a8` which negated `enemy_rook_qs` and allowed the queen to get trapped. Unconditional corner back-rank queen penalty (`a8/b8` for White, `a1/b1` for Black) prevents this.
+  - Missing Grandmaster book lines in Reti and Slav (Games 17, 23, 24, 45, 46).
+
 ---
 
 ## 4. Repertoire Performance vs Stockfish 2400
 
-| Opening Line | Run 01 Score | Run 02 Score | Run 03 Score | Run 04 Score | Run 05 Score | Run 06 Score | Run 07 Score | Run 08 Score | Run 09 Score | Status vs SF 2400 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Open Game** (`e2e4 e7e5`) | 1.5 / 4 (37.5%) | 1.5 / 4 (37.5%) | 1.5 / 4 (37.5%) | 0.5 / 4 (12.5%) | 2.5 / 4 (62.5%) | 2.0 / 4 (50.0%) | 2.5 / 4 (62.5%) | 0.5 / 2 (25.0%) | **2.0 / 2 (100.0%)** ★ | **Dominant (Swept 2.0/2)** |
-| **Petrov's Defense** (`e4 e5 Nf3 Nf6`) | — | — | — | — | — | — | — | 1.0 / 2 (50.0%) | **2.0 / 2 (100.0%)** ★ | **Dominant (Swept 2.0/2)** |
-| **Reti Opening** (`g1f3 d7d5`) | 1.5 / 4 (37.5%) | 1.5 / 4 (37.5%) | 2.0 / 4 (50.0%) | 1.5 / 4 (37.5%) | 2.0 / 4 (50.0%) | 2.0 / 4 (50.0%) | 2.0 / 4 (50.0%) | 2.0 / 2 (100.0%) | **1.5 / 2 (75.0%)** ★ | **Dominant (+1 -0 =1)** |
-| **Indian Defenses** (`d2d4 g8f6`) | 1.0 / 2 (50.0%) | 1.5 / 2 (75.0%) | 1.5 / 2 (75.0%) | 2.5 / 4 (62.5%) | 2.0 / 4 (50.0%) | 1.5 / 4 (37.5%) | 2.0 / 2 (100.0%) | 1.5 / 2 (75.0%) | **1.5 / 2 (75.0%)** ★ | **Dominant (+1 -0 =1)** |
-| **King's Indian** (`d2d4 g8f6 c4 g6`) | 1.0 / 2 (50.0%) | 1.5 / 2 (75.0%) | 1.5 / 2 (75.0%) | 0.5 / 2 (25.0%) | 0.5 / 2 (25.0%) | 1.0 / 2 (50.0%) | 1.5 / 2 (75.0%) | 0.5 / 2 (25.0%) | **1.5 / 2 (75.0%)** ★ | **Dominant (+1 -0 =1)** |
-| **Ruy Lopez** (`e2e4 e7e5 ... Bb5`) | 0.5 / 4 (12.5%) | 2.5 / 4 (62.5%) | 2.0 / 4 (50.0%) | 2.0 / 4 (50.0%) | 1.5 / 4 (37.5%) | 2.0 / 4 (50.0%) | 2.5 / 4 (62.5%) | 1.0 / 2 (50.0%) | **1.5 / 2 (75.0%)** ★ | **Dominant (+1 -0 =1)** |
-| **Caro-Kann Defense** (`e2e4 c7c6`) | 1.5 / 4 (37.5%) | 1.5 / 4 (37.5%) | 2.0 / 4 (50.0%) | 2.0 / 4 (50.0%) | 2.0 / 4 (50.0%) | 2.0 / 4 (50.0%) | 0.5 / 4 (12.5%) | 3.5 / 6 (58.3%) | **3.0 / 6 (50.0%)** | Undefeated in G9, 10, 37, 38 |
-| **QGD / Queen's Pawn** (`d2d4 d7d5`) | 0.5 / 4 (12.5%) | 1.0 / 4 (25.0%) | 2.0 / 4 (50.0%) | 2.5 / 4 (62.5%) | 1.5 / 4 (37.5%) | 2.0 / 4 (50.0%) | 1.0 / 4 (25.0%) | 2.5 / 6 (41.7%) | **3.5 / 6 (58.3%)** ★ | **Strong (G39 & G40 won)** |
-| **Italian Game** (`e2e4 e7e5 ... Bc4`) | 2.5 / 4 (62.5%) | 1.5 / 4 (37.5%) | 2.5 / 4 (62.5%) | 3.0 / 4 (75.0%) | 2.5 / 4 (62.5%) | 3.0 / 4 (75.0%) | 2.0 / 4 (50.0%) | 1.5 / 2 (75.0%) | **1.0 / 2 (50.0%)** | 2 Solid Draws |
-| **Slav Defense** (`d2d4 d7d5 c2c4 c7c6`) | 0.5 / 4 (12.5%) | 2.5 / 4 (62.5%) | 1.5 / 2 (75.0%) | 1.5 / 2 (75.0%) | 0.0 / 2 (0.0%) | 0.5 / 2 (25.0%) | 1.5 / 2 (75.0%) | 1.5 / 2 (75.0%) | **1.0 / 2 (50.0%)** | Game 23 won in 45 plies |
-| **English Opening** (`c2c4 e7e5`) | 2.5 / 4 (62.5%) | 0.5 / 4 (12.5%) | 2.5 / 4 (62.5%) | 1.0 / 4 (25.0%) | 2.0 / 4 (50.0%) | 2.5 / 4 (62.5%) | 2.0 / 4 (50.0%) | 1.5 / 2 (75.0%) | **2.0 / 4 (50.0%)** | Game 15 & 43 won |
-| **Startpos** (`""`) | 1.0 / 4 (25.0%) | 1.5 / 4 (37.5%) | 1.5 / 4 (37.5%) | 0.5 / 4 (12.5%) | 2.0 / 4 (50.0%) | 2.0 / 4 (50.0%) | 1.0 / 4 (25.0%) | 1.0 / 2 (50.0%) | **1.0 / 2 (50.0%)** | 2 Solid Draws |
-| **French Defense** (`e2e4 e7e6`) | 2.5 / 4 (62.5%) | 1.5 / 4 (37.5%) | 2.0 / 4 (50.0%) | 1.5 / 4 (37.5%) | 2.0 / 4 (50.0%) | 2.0 / 4 (50.0%) | 1.5 / 4 (37.5%) | 1.0 / 6 (16.7%) | **3.0 / 6 (50.0%)** | G7 drawn, G35 won |
-| **Sicilian Defense** (`e2e4 c7c5`) | 2.5 / 4 (62.5%) | 2.0 / 4 (50.0%) | 2.0 / 4 (50.0%) | 2.0 / 4 (50.0%) | 1.5 / 4 (37.5%) | 2.5 / 4 (62.5%) | 2.0 / 4 (50.0%) | 1.0 / 2 (50.0%) | **2.5 / 6 (41.7%)** | Closed won, anti-sicilians active |
-
-
+| Opening Line | Run 01 Score | Run 02 Score | Run 03 Score | Run 04 Score | Run 05 Score | Run 06 Score | Run 07 Score | Run 08 Score | Run 09 Score | Run 10 Score | Status vs SF 2400 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Open Game** (`e2e4 e7e5`) | 1.5 / 4 (37.5%) | 1.5 / 4 (37.5%) | 1.5 / 4 (37.5%) | 0.5 / 4 (12.5%) | 2.5 / 4 (62.5%) | 2.0 / 4 (50.0%) | 2.5 / 4 (62.5%) | 0.5 / 2 (25.0%) | 2.0 / 2 (100.0%) | **2.0 / 4 (50.0%)** | Solid Parity |
+| **Petrov's Defense** (`e4 e5 Nf3 Nf6`) | — | — | — | — | — | — | — | 1.0 / 2 (50.0%) | 2.0 / 2 (100.0%) | — | Dominant |
+| **Reti Opening** (`g1f3 d7d5`) | 1.5 / 4 (37.5%) | 1.5 / 4 (37.5%) | 2.0 / 4 (50.0%) | 1.5 / 4 (37.5%) | 2.0 / 4 (50.0%) | 2.0 / 4 (50.0%) | 2.0 / 4 (50.0%) | 2.0 / 2 (100.0%) | 1.5 / 2 (75.0%) | **0.5 / 4 (12.5%)** | Target for Run 11 |
+| **Indian Defenses** (`d2d4 g8f6`) | 1.0 / 2 (50.0%) | 1.5 / 2 (75.0%) | 1.5 / 2 (75.0%) | 2.5 / 4 (62.5%) | 2.0 / 4 (50.0%) | 1.5 / 4 (37.5%) | 2.0 / 2 (100.0%) | 1.5 / 2 (75.0%) | 1.5 / 2 (75.0%) | **1.5 / 4 (37.5%)** | Solid |
+| **King's Indian** (`d2d4 g8f6 c4 g6`) | 1.0 / 2 (50.0%) | 1.5 / 2 (75.0%) | 1.5 / 2 (75.0%) | 0.5 / 2 (25.0%) | 0.5 / 2 (25.0%) | 1.0 / 2 (50.0%) | 1.5 / 2 (75.0%) | 0.5 / 2 (25.0%) | 1.5 / 2 (75.0%) | **1.0 / 2 (50.0%)** | Parity |
+| **Ruy Lopez** (`e2e4 e7e5 ... Bb5`) | 0.5 / 4 (12.5%) | 2.5 / 4 (62.5%) | 2.0 / 4 (50.0%) | 2.0 / 4 (50.0%) | 1.5 / 4 (37.5%) | 2.0 / 4 (50.0%) | 2.5 / 4 (62.5%) | 1.0 / 2 (50.0%) | 1.5 / 2 (75.0%) | **1.5 / 4 (37.5%)** | G50 drawn |
+| **Caro-Kann Defense** (`e2e4 c7c6`) | 1.5 / 4 (37.5%) | 1.5 / 4 (37.5%) | 2.0 / 4 (50.0%) | 2.0 / 4 (50.0%) | 2.0 / 4 (50.0%) | 2.0 / 4 (50.0%) | 0.5 / 4 (12.5%) | 3.5 / 6 (58.3%) | 3.0 / 6 (50.0%) | **2.5 / 4 (62.5%)** ★ | Strong (+1 -0 =3) |
+| **QGD / Queen's Pawn** (`d2d4 d7d5`) | 0.5 / 4 (12.5%) | 1.0 / 4 (25.0%) | 2.0 / 4 (50.0%) | 2.5 / 4 (62.5%) | 1.5 / 4 (37.5%) | 2.0 / 4 (50.0%) | 1.0 / 4 (25.0%) | 2.5 / 6 (41.7%) | 3.5 / 6 (58.3%) | **3.0 / 4 (75.0%)** ★ | Dominant (+2 -0 =2) |
+| **Italian Game** (`e2e4 e7e5 ... Bc4`) | 2.5 / 4 (62.5%) | 1.5 / 4 (37.5%) | 2.5 / 4 (62.5%) | 3.0 / 4 (75.0%) | 2.5 / 4 (62.5%) | 3.0 / 4 (75.0%) | 2.0 / 4 (50.0%) | 1.5 / 2 (75.0%) | 1.0 / 2 (50.0%) | **2.0 / 4 (50.0%)** | Parity |
+| **Slav Defense** (`d2d4 d7d5 c2c4 c7c6`) | 0.5 / 4 (12.5%) | 2.5 / 4 (62.5%) | 1.5 / 2 (75.0%) | 1.5 / 2 (75.0%) | 0.0 / 2 (0.0%) | 0.5 / 2 (25.0%) | 1.5 / 2 (75.0%) | 1.5 / 2 (75.0%) | 1.0 / 2 (50.0%) | **0.0 / 2 (0.0%)** | Target for Run 11 |
+| **English Opening** (`c2c4 e7e5`) | 2.5 / 4 (62.5%) | 0.5 / 4 (12.5%) | 2.5 / 4 (62.5%) | 1.0 / 4 (25.0%) | 2.0 / 4 (50.0%) | 2.5 / 4 (62.5%) | 2.0 / 4 (50.0%) | 1.5 / 2 (75.0%) | 2.0 / 4 (50.0%) | **2.0 / 4 (50.0%)** | G16 & G44 drawn |
+| **Startpos** (`""`) | 1.0 / 4 (25.0%) | 1.5 / 4 (37.5%) | 1.5 / 4 (37.5%) | 0.5 / 4 (12.5%) | 2.0 / 4 (50.0%) | 2.0 / 4 (50.0%) | 1.0 / 4 (25.0%) | 1.0 / 2 (50.0%) | 1.0 / 2 (50.0%) | **3.5 / 4 (87.5%)** ★ | **Dominant (+3 -0 =1)** |
+| **French Defense** (`e2e4 e7e6`) | 2.5 / 4 (62.5%) | 1.5 / 4 (37.5%) | 2.0 / 4 (50.0%) | 1.5 / 4 (37.5%) | 2.0 / 4 (50.0%) | 2.0 / 4 (50.0%) | 1.5 / 4 (37.5%) | 1.0 / 6 (16.7%) | 3.0 / 6 (50.0%) | **3.0 / 4 (75.0%)** ★ | **Dominant (+2 -0 =2)** |
+| **Sicilian Defense** (`e2e4 c7c5`) | 2.5 / 4 (62.5%) | 2.0 / 4 (50.0%) | 2.0 / 4 (50.0%) | 2.0 / 4 (50.0%) | 1.5 / 4 (37.5%) | 2.5 / 4 (62.5%) | 2.0 / 4 (50.0%) | 1.0 / 2 (50.0%) | 2.5 / 6 (41.7%) | **2.0 / 6 (33.3%)** | Tactical Sidelines |
 
 
 
