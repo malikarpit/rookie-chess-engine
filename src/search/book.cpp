@@ -35,6 +35,8 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "f8d6", "e1g1", "a7a6", "b5a4", "b7b5", "a4b3", "g8f6", "c2c3", "e8g8", "d2d4"},
     // ── Open Game: Ruy Lopez Exchange ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5c6", "d7c6", "e1g1", "f7f6", "d2d4", "e5d4", "f3d4", "c7c5", "d4b3", "d8d1", "f1d1", "c8d7", "c1e3", "b7b6"},
+    // ── Open Game: Ruy Lopez Exchange 5.Nc3 (Tier 3 refutation of Game 22) ──
+    {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5c6", "d7c6", "b1c3", "f7f6", "d2d4", "e5d4", "d1d4", "d8d4", "f3d4", "c8d7", "c1e3", "e8c8", "e1c1", "f8d6"},
     // ── Open Game: Ruy Lopez 5.Nc3 Sideline ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5a4", "g8f6", "b1c3", "b7b5", "a4b3", "f8e7", "d2d3", "d7d6", "a2a3", "e8g8", "e1g1", "c8g4"},
     // ── Open Game: Ruy Lopez 5.d4 Center Attack ──
@@ -77,6 +79,10 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "e7e5", "b1c3", "g8f6", "f2f4", "d7d5", "f4e5", "f6e4", "d1f3", "b8c6", "f1b5", "e4c3", "b2c3", "f8e7"},
     // ── Open Game: Elephant Gambit Refutation (Tier 3 refutation of Game 3) ──
     {"e2e4", "e7e5", "g1f3", "d7d5", "e4d5", "e5e4", "d1e2", "g8f6", "d2d3", "d8d5", "b1d2", "c8e6", "d3e4", "d5d7"},
+    // ── Open Game: Elephant / Center Game 3...Qxd5 4.Nc3 Qa5 (Tier 3 refutation of Game 31) ──
+    {"e2e4", "e7e5", "g1f3", "d7d5", "e4d5", "d8d5", "b1c3", "d5a5", "d2d4", "e5d4", "d1d4", "g8f6", "c1d2", "f8e7", "f1c4", "e8g8", "e1g1"},
+    // ── Open Game: Elephant / Center Game 3...Qxd5 4.Nc3 Qc5 (Tier 3 refutation of Game 31) ──
+    {"e2e4", "e7e5", "g1f3", "d7d5", "e4d5", "d8d5", "b1c3", "d5c5", "d2d4", "e5d4", "d1d4", "c5d4", "f3d4", "c7c6", "c1f4", "g8f6", "e1c1"},
     // ── Open Game: Philidor Defense Hanham Variation (Tier 3 refutation of Game 29) ──
     {"e2e4", "e7e5", "g1f3", "d7d6", "d2d4", "g8f6", "b1c3", "e5d4", "f3d4", "f8e7", "f1e2", "e8g8", "e1g1", "c7c6", "c1e3"},
 
@@ -86,6 +92,8 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "c7c5", "g1f3", "a7a6", "c2c3", "d7d5", "e4d5", "d8d5", "d2d4", "e7e6", "f1e2", "g8f6", "e1g1", "b8c6"},
     // ── Sicilian: Anti-Sicilian 4.Bc4 (Tier 3 refutation of Game 26) ──
     {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f1c4", "g8f6", "e1g1", "e7e6", "d1e2", "f8e7", "f1d1", "e8g8", "c2c3", "b8c6"},
+    // ── Sicilian: Anti-Sicilian 2.Ne2 Accelerated Dragon (Tier 3 refutation of Game 34) ──
+    {"e2e4", "c7c5", "g1e2", "b8c6", "d2d4", "c5d4", "e2d4", "g7g6", "c2c4", "f8g7", "c1e3", "g8f6", "b1c3", "e8g8", "f1e2", "d7d6", "e1g1"},
     // ── Sicilian: Open Classical / Dragon (enforces sound 4.Nxd4) ──
     {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3", "g7g6", "c1e3", "f8g7", "f2f3", "e8g8", "d1d2", "b8c6", "f1c4", "c8d7"},
     // ── Sicilian: Najdorf ──
@@ -133,6 +141,10 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"d2d4", "d7d5", "c2c4", "e7e6", "b1c3", "g8f6", "c4d5", "e6d5", "c1g5", "f8e7", "e2e3", "c7c6", "f1d3", "e8g8"},
     // ── Queen's Gambit Declined: Catalan / Nf3 setup ──
     {"d2d4", "d7d5", "g1f3", "g8f6", "c2c4", "e7e6", "b1c3", "f8e7", "c1f4", "e8g8", "e2e3", "c7c5"},
+    // ── Queen's Pawn: 1.d4 d5 2.Nf3 a6 Catalan/Classical (Tier 3 refutation of Games 11 & 39) ──
+    {"d2d4", "d7d5", "g1f3", "a7a6", "c2c4", "e7e6", "b1c3", "g8f6", "c1g5", "f8e7", "e2e3", "e8g8", "f1d3", "d5c4", "d3c4", "b7b5"},
+    // ── Queen's Gambit: 1.d4 d5 2.c4 a6 (Tier 3 refutation of Games 11 & 39) ──
+    {"d2d4", "d7d5", "c2c4", "a7a6", "c4d5", "d8d5", "b1c3", "d5a5", "g1f3", "g8f6", "c1d2", "c7c6", "e2e4", "c8g4", "f1e2", "e7e6", "e1g1"},
     // ── Slav Defense: Classical Mainline ──
     {"d2d4", "d7d5", "c2c4", "c7c6", "g1f3", "g8f6", "b1c3", "d5c4", "a2a4", "c8f5", "e2e3", "e7e6", "f1c4", "f8b4", "e1g1", "e8g8"},
     // ── Slav Defense: Czech / Bronstein Sideline 5... Bg4 (Tier 3 refutation of Game 39) ──

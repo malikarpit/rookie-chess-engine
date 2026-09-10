@@ -440,6 +440,7 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
 
     // Iterative deepening loop
     Move last_best_move = Move::none();
+    Move last_sound_move = Move::none();
     int stable_depths = 0;
     Score last_score = SCORE_NONE;
 
@@ -505,6 +506,11 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
             stable_depths = 1;
         }
 
+        // Track the most recent sound, non-sacrificing candidate (SEE >= 0)
+        if (!completed.best_move.is_none() && see_ge(pos, completed.best_move, 0)) {
+            last_sound_move = completed.best_move;
+        }
+
         // ── Fast Decision Early Exit (Anti-Haywire / Anti-Rushing Guard) ──
         // Only bank clock time when:
         //  1. Reached deep search (depth >= 7 - strictly prohibited before depth 7 to prevent shallow traps!)
@@ -547,16 +553,16 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
     // ── Root Horizon Negative-SEE Sacrifice Guard ──
     // If the search chose a losing capture (SEE < -150 cp, sacrificing a piece/exchange for a pawn)
     // but the search score at the completed depth does not prove a clear winning advantage (score < 120),
-    // and the previous depth had chosen a sound non-sacrificing move (SEE >= 0),
-    // fall back to the sound move from the previous depth to prevent horizon hallucinations (e.g. Game 39 Bxf7+??, Game 50 Nxf2?!).
+    // and an earlier depth had chosen a sound non-sacrificing move (SEE >= 0),
+    // fall back to the sound move to prevent horizon hallucinations (e.g. Game 39 Bxf7+??, Game 41 Rxf7??, Game 50 Nxf2?!).
     if (!completed.best_move.is_none() && completed.best_move.is_capture()) {
         if (!see_ge(pos, completed.best_move, -150) && completed.score < 120) {
-            if (!last_best_move.is_none() && see_ge(pos, last_best_move, 0)) {
-                completed.best_move = last_best_move;
+            if (!last_sound_move.is_none()) {
+                completed.best_move = last_sound_move;
             }
         } else if (completed.depth <= 4 && !see_ge(pos, completed.best_move, -100)) {
-            if (!last_best_move.is_none() && see_ge(pos, last_best_move, 0)) {
-                completed.best_move = last_best_move;
+            if (!last_sound_move.is_none()) {
+                completed.best_move = last_sound_move;
             }
         }
     }

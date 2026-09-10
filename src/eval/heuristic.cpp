@@ -441,18 +441,21 @@ static Score eval_king_safety_side(const Position& pos, Color c, float phase) {
                         // Heavy piece on open/semi flank file facing adjacent king shield,
                         // PLUS enemy advanced wedge pawn on rank 4 or 5 (rel_rank >= 3)
                         // clamping the king or kicking the knight defender (e.g. g4/b4)
-                        Bitboard enemy_wedge = pos.pieces(~c, PAWN) & (FILE_BB[f] | FILE_BB[kfile]);
-                        bool has_wedge = false;
-                        Bitboard ew = enemy_wedge;
-                        while (ew) {
-                            Square psq = pop_lsb(ew);
-                            if (relative_rank(~c, psq) >= 3) {
-                                has_wedge = true;
-                                break;
+                        // Strictly restricted to castled kings (kings in center are handled by center ray check)
+                        if (castled_pos) {
+                            Bitboard enemy_wedge = pos.pieces(~c, PAWN) & (FILE_BB[f] | FILE_BB[kfile]);
+                            bool has_wedge = false;
+                            Bitboard ew = enemy_wedge;
+                            while (ew) {
+                                Square psq = pop_lsb(ew);
+                                if (relative_rank(~c, psq) >= 3) {
+                                    has_wedge = true;
+                                    break;
+                                }
                             }
-                        }
-                        if (has_wedge) {
-                            score += interp(W_KING_LETHAL_FLANK_BATTERY, phase);
+                            if (has_wedge) {
+                                score += interp(W_KING_LETHAL_FLANK_BATTERY, phase);
+                            }
                         }
                     }
                 }
