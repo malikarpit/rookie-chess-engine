@@ -102,7 +102,8 @@ class EngineProcess:
             if raw.strip() == "readyok":
                 break
 
-    def get_move(self, moves_str: str, time_ms: int = 0, depth: int = 0) -> str:
+    def get_move(self, moves_str: str, time_ms: int = 0, depth: int = 0,
+                 wtime: int = 0, btime: int = 0, winc: int = 0, binc: int = 0) -> str:
         if not self.is_alive():
             self._start()
         if moves_str:
@@ -110,7 +111,9 @@ class EngineProcess:
         else:
             self.send("position startpos")
 
-        if depth > 0:
+        if wtime > 0 or btime > 0:
+            self.send(f"go wtime {max(1, wtime)} btime {max(1, btime)} winc {winc} binc {binc}")
+        elif depth > 0:
             self.send(f"go depth {depth}")
         elif time_ms > 0:
             self.send(f"go movetime {time_ms}")
@@ -158,7 +161,8 @@ def calculate_elo_diff(score_pct: float) -> str:
 
 
 def play_game(engine_w: EngineProcess, engine_b: EngineProcess, time_ms: int = 0,
-              depth: int = 0, initial_moves_str: str = "", max_plies: int = 150):
+              depth: int = 0, initial_moves_str: str = "", max_plies: int = 150,
+              base_ms: int = 0, inc_ms: int = 0):
     moves = initial_moves_str.split() if initial_moves_str else []
     if not engine_w.is_alive():
         engine_w.restart()
@@ -170,11 +174,29 @@ def play_game(engine_w: EngineProcess, engine_b: EngineProcess, time_ms: int = 0
     engine_b.send("ucinewgame")
     engine_b.sync_ready()
 
+    wtime = base_ms
+    btime = base_ms
+
     for ply in range(len(moves), max_plies):
         moves_str = " ".join(moves)
-        current_engine = engine_w if ply % 2 == 0 else engine_b
+        is_white = (ply % 2 == 0)
+        current_engine = engine_w if is_white else engine_b
 
-        move = current_engine.get_move(moves_str, time_ms=time_ms, depth=depth)
+        t0 = time.time()
+        move = current_engine.get_move(moves_str, time_ms=time_ms, depth=depth,
+                                       wtime=wtime, btime=btime, winc=inc_ms, binc=inc_ms)
+        elapsed_ms = int((time.time() - t0) * 1000)
+
+        if base_ms > 0:
+            if is_white:
+                wtime = wtime - elapsed_ms + inc_ms
+                if wtime <= 0:
+                    return "Black", moves, f"White forfeited on time"
+            else:
+                btime = btime - elapsed_ms + inc_ms
+                if btime <= 0:
+                    return "White", moves, f"Black forfeited on time"
+
         if not move or move in ("(none)", "none", "0000", "null") or len(move) not in (4, 5):
             # No legal move -> checkmate or stalemate
             winner = "Black" if ply % 2 == 0 else "White"
@@ -211,12 +233,22 @@ def main():
     parser.add_argument("--stockfish-elo", type=int, default=1800,
                         help="Calibrated Elo rating for Stockfish baseline (e.g. 1400, 1500, 1700, 2000, 2200)")
     parser.add_argument("--games", type=int, default=10, help="Number of games to play (default: 10)")
+    parser.add_argument("--tc", default="", help="Clock time control in BASE+INC format (e.g. '60+1' for 1m+1s, '180+2' for 3m+2s)")
     parser.add_argument("--time", type=int, default=350, help="Move time in milliseconds (default: 350ms)")
     parser.add_argument("--depth", type=int, default=0, help="Fixed search depth limit (0 = use time instead)")
     parser.add_argument("--hash", type=int, default=64, help="Transposition Table size in MB (default: 64MB)")
     parser.add_argument("--pgn-out", default="", help="Path to write PGN file of all games")
     parser.add_argument("--log-file", default="", help="Path to write detailed markdown match log")
     args = parser.parse_args()
+
+    base_ms = 0
+    inc_ms = 0
+    if args.tc:
+        parts = args.tc.split("+")
+        base_sec = float(parts[0])
+        inc_sec = float(parts[1]) if len(parts) > 1 else 0.0
+        base_ms = int(base_sec * 1000)
+        inc_ms = int(inc_sec * 1000)
 
     e1_path = resolve_binary_path(args.engine1)
     e2_path = resolve_binary_path(args.engine2)
@@ -227,7 +259,12 @@ def main():
     print(f"Engine 1: {args.name1} ({e1_path})")
     name2_full = f"{args.name2} (Elo: {args.stockfish_elo})" if "stockfish" in e2_path.lower() else args.name2
     print(f"Engine 2: {name2_full} ({e2_path})")
-    strength_info = f"Depth: {args.depth} plies" if args.depth > 0 else f"Thinking Time: {args.time} ms/move"
+    if args.tc:
+        strength_info = f"Clock: {args.tc} ({base_ms/1000:.0f}s base + {inc_ms/1000:.1f}s inc)"
+    elif args.depth > 0:
+        strength_info = f"Depth: {args.depth} plies"
+    else:
+        strength_info = f"Thinking Time: {args.time} ms/move"
     print(f"Games: {args.games} | {strength_info} | Hash: {args.hash} MB")
     print("-" * 65, flush=True)
 
@@ -264,7 +301,8 @@ def main():
 
             start_t = time.time()
             result, moves, reason = play_game(white_eng, black_eng, time_ms=args.time,
-                                              depth=args.depth, initial_moves_str=opening_str)
+                                              depth=args.depth, initial_moves_str=opening_str,
+                                              base_ms=base_ms, inc_ms=inc_ms)
             dur = time.time() - start_t
 
             if result == "White":
