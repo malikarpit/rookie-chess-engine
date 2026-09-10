@@ -926,6 +926,184 @@ static Score eval_piece_activity(const Position& pos, float phase) {
                 }
             }
         }
+
+        // ── Queen X-Ray / Discovered Attack Penalty ──
+        // Penalize friendly Queen aligned with enemy Rook (along files/ranks) or enemy Bishop (along diagonals)
+        // with exactly 1 intervening piece (discovered attack / discovery check danger, Game 36 refutation).
+        if (phase < 0.75f) {
+            Bitboard my_queens = pos.pieces(col, QUEEN);
+            Bitboard enemy_rooks = pos.pieces(them, ROOK);
+            Bitboard enemy_bishops = pos.pieces(them, BISHOP);
+            Bitboard occ = pos.all_pieces();
+
+            while (my_queens) {
+                Square qsq = pop_lsb(my_queens);
+                int qf = file_of(qsq), qr = rank_of(qsq);
+
+                // Rook alignment
+                Bitboard rooks_file_rank = enemy_rooks & (FILE_BB[qf] | RANK_BB[qr]);
+                while (rooks_file_rank) {
+                    Square rsq = pop_lsb(rooks_file_rank);
+                    int rf = file_of(rsq), rr = rank_of(rsq);
+                    int blockers = 0;
+                    Square inter_sq = SQ_NONE;
+                    if (qf == rf) {
+                        int min_r = std::min(qr, rr);
+                        int max_r = std::max(qr, rr);
+                        for (int r = min_r + 1; r < max_r; ++r) {
+                            Square s = make_square(qf, r);
+                            if (occ & square_bb(s)) {
+                                blockers++;
+                                inter_sq = s;
+                            }
+                        }
+                    } else {
+                        int min_f = std::min(qf, rf);
+                        int max_f = std::max(qf, rf);
+                        for (int f = min_f + 1; f < max_f; ++f) {
+                            Square s = make_square(f, qr);
+                            if (occ & square_bb(s)) {
+                                blockers++;
+                                inter_sq = s;
+                            }
+                        }
+                    }
+                    if (blockers == 1) {
+                        Score xpen = 80;
+                        if (inter_sq != SQ_NONE && piece_color(pos.piece_on(inter_sq)) == them) {
+                            xpen = 240; // Enemy piece can move with tempo / discovered check on Queen!
+                        }
+                        score -= sign * interp({xpen, xpen / 2}, phase);
+                    }
+                }
+
+                // Bishop alignment
+                Bitboard bishops_diag = enemy_bishops;
+                while (bishops_diag) {
+                    Square bsq = pop_lsb(bishops_diag);
+                    int bf = file_of(bsq), br = rank_of(bsq);
+                    if (std::abs(qf - bf) == std::abs(qr - br)) {
+                        int df = (bf > qf) ? 1 : -1;
+                        int dr = (br > qr) ? 1 : -1;
+                        int f = qf + df, r = qr + dr;
+                        int blockers = 0;
+                        Square inter_sq = SQ_NONE;
+                        while (f != bf && r != br) {
+                            Square s = make_square(f, r);
+                            if (occ & square_bb(s)) {
+                                blockers++;
+                                inter_sq = s;
+                            }
+                            f += df;
+                            r += dr;
+                        }
+                        if (blockers == 1) {
+                            Score xpen = 70;
+                            if (inter_sq != SQ_NONE && piece_color(pos.piece_on(inter_sq)) == them) {
+                                xpen = 220; // Enemy piece can move with discovered check/attack!
+                            }
+                            score -= sign * interp({xpen, xpen / 2}, phase);
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── Trapped Corner Knight Evaluation ──
+        // Discourage grabbing deep flank pawns/rooks on corner squares (e.g. Nxa1, Nxh1, Nxa8, Nxh8)
+        // when both forward exit squares are guarded by enemy pawns/pieces or occupied (Game 44 refutation).
+        Bitboard my_knights = pos.pieces(col, KNIGHT);
+        if (col == BLACK) {
+            // Black knight on a1 (exit squares: b3, c2)
+            if (my_knights & square_bb(SQ_A1)) {
+                bool b3_blocked = (pos.attackers_to(SQ_B3) & pos.pieces(WHITE)) || (pos.all_pieces() & square_bb(SQ_B3));
+                bool c2_blocked = (pos.attackers_to(SQ_C2) & pos.pieces(WHITE)) || (pos.all_pieces() & square_bb(SQ_C2));
+                if (b3_blocked && c2_blocked) {
+                    score -= sign * interp({180, 180}, phase);
+                }
+            }
+            // Black knight on h1 (exit squares: g3, f2)
+            if (my_knights & square_bb(SQ_H1)) {
+                bool g3_blocked = (pos.attackers_to(SQ_G3) & pos.pieces(WHITE)) || (pos.all_pieces() & square_bb(SQ_G3));
+                bool f2_blocked = (pos.attackers_to(SQ_F2) & pos.pieces(WHITE)) || (pos.all_pieces() & square_bb(SQ_F2));
+                if (g3_blocked && f2_blocked) {
+                    score -= sign * interp({180, 180}, phase);
+                }
+            }
+        } else {
+            // White knight on a8 (exit squares: b6, c7)
+            if (my_knights & square_bb(SQ_A8)) {
+                bool b6_blocked = (pos.attackers_to(SQ_B6) & pos.pieces(BLACK)) || (pos.all_pieces() & square_bb(SQ_B6));
+                bool c7_blocked = (pos.attackers_to(SQ_C7) & pos.pieces(BLACK)) || (pos.all_pieces() & square_bb(SQ_C7));
+                if (b6_blocked && c7_blocked) {
+                    score -= sign * interp({180, 180}, phase);
+                }
+            }
+            // White knight on h8 (exit squares: g6, f7)
+            if (my_knights & square_bb(SQ_H8)) {
+                bool g6_blocked = (pos.attackers_to(SQ_G6) & pos.pieces(BLACK)) || (pos.all_pieces() & square_bb(SQ_G6));
+                bool f7_blocked = (pos.attackers_to(SQ_F7) & pos.pieces(BLACK)) || (pos.all_pieces() & square_bb(SQ_F7));
+                if (g6_blocked && f7_blocked) {
+                    score -= sign * interp({180, 180}, phase);
+                }
+            }
+        }
+
+        // ── Pinned Piece Under Pawn Attack Penalty ──
+        // When a friendly piece is pinned to the king along a line/diagonal and attacked by an enemy pawn,
+        // it cannot escape and is under imminent capture (Game 50 11.d5 vs Nc6 pinned by Ba4 refutation).
+        Square my_ksq = pos.king_square(col);
+        Bitboard enemy_snipers = (pos.pieces(them, BISHOP) | pos.pieces(them, QUEEN) | pos.pieces(them, ROOK));
+        Bitboard my_non_kings = pos.pieces(col) & ~square_bb(my_ksq);
+        Bitboard enemy_pawn_attacks = pawn_attacks_bb(them, pos.pieces(them, PAWN));
+
+        Bitboard pinned_attacked_candidates = my_non_kings & enemy_pawn_attacks;
+        while (pinned_attacked_candidates) {
+            Square psq = pop_lsb(pinned_attacked_candidates);
+            int kf = file_of(my_ksq), kr = rank_of(my_ksq);
+            int pf = file_of(psq), pr = rank_of(psq);
+
+            int df = 0, dr = 0;
+            if (kf == pf) { dr = (pr > kr) ? 1 : -1; }
+            else if (kr == pr) { df = (pf > kf) ? 1 : -1; }
+            else if (std::abs(kf - pf) == std::abs(kr - pr)) {
+                df = (pf > kf) ? 1 : -1;
+                dr = (pr > kr) ? 1 : -1;
+            }
+
+            if (df != 0 || dr != 0) {
+                // Check if psq is the only piece between ksq and an enemy sniper along (df, dr)
+                int f = kf + df, r = kr + dr;
+                bool clear_to_p = true;
+                while (f != pf || r != pr) {
+                    if (pos.all_pieces() & square_bb(make_square(f, r))) {
+                        clear_to_p = false;
+                        break;
+                    }
+                    f += df; r += dr;
+                }
+                if (clear_to_p) {
+                    // Check past psq for an enemy sniper
+                    f = pf + df; r = pr + dr;
+                    while (f >= 0 && f <= 7 && r >= 0 && r <= 7) {
+                        Square test_sq = make_square(f, r);
+                        if (pos.all_pieces() & square_bb(test_sq)) {
+                            if (enemy_snipers & square_bb(test_sq)) {
+                                Piece pc = pos.piece_on(test_sq);
+                                PieceType pt = piece_type(pc);
+                                bool diagonal = (df != 0 && dr != 0);
+                                if ((diagonal && (pt == BISHOP || pt == QUEEN)) ||
+                                    (!diagonal && (pt == ROOK || pt == QUEEN))) {
+                                    score -= sign * interp({220, 180}, phase);
+                                }
+                            }
+                            break;
+                        }
+                        f += df; r += dr;
+                    }
+                }
+            }
+        }
     }
 
     return score;

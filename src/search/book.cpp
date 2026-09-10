@@ -45,6 +45,8 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "g8f6", "d2d3", "d7d6", "c2c3", "f8e7", "e1g1", "e8g8"},
     // ── Open Game: Ruy Lopez Cozio Defense (Tier 3 refutation of Game 21) ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "g8e7", "e1g1", "g7g6", "c2c3", "a7a6", "b5a4", "f8g7", "d2d4", "e5d4", "c3d4", "b7b5", "a4b3", "e8g8", "b1c3", "d7d6", "h2h3"},
+    // ── Open Game: Ruy Lopez Cozio Defense 4.c3 a6 5.Ba4 (Tier 3 refutation of Game 50) ──
+    {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "g8e7", "c2c3", "a7a6", "b5a4", "d7d6", "d2d4", "c8d7", "e1g1", "e7g6", "f1e1", "f8e7", "b1d2", "e8g8"},
     // ── Open Game: Ruy Lopez Modern Steinitz Deferred (Tier 3 refutation of Game 49) ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5a4", "d7d6", "c2c3", "c8d7", "d2d4", "g8f6", "e1g1", "f8e7", "f1e1", "e8g8", "b1d2", "f8e8", "d2f1"},
     // ── Open Game: Philidor Defense (Tier 3 refutation of Game 31 fishing pole) ──
@@ -98,6 +100,8 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "c7c5", "g1e2", "b8c6", "d2d4", "c5d4", "e2d4", "g7g6", "c2c4", "f8g7", "c1e3", "g8f6", "b1c3", "e8g8", "f1e2", "d7d6", "e1g1"},
     // ── Sicilian: Open Classical / Dragon (enforces sound 4.Nxd4) ──
     {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3", "g7g6", "c1e3", "f8g7", "f2f3", "e8g8", "d1d2", "b8c6", "f1c4", "c8d7"},
+    // ── Sicilian: Chekhover Variation 4.Qxd4 Defense (Tier 3 refutation of Game 26) ──
+    {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "d1d4", "b8c6", "d4d1", "g8f6", "b1c3", "g7g6", "f1e2", "f8g7", "e1g1", "e8g8", "h2h3", "a7a6", "a2a4", "c8d7"},
     // ── Sicilian: Najdorf ──
     {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3", "a7a6", "f1e2", "e7e5", "d4b3", "f8e7", "e1g1", "e8g8"},
     // ── Sicilian: Najdorf English Attack 6.f3 Defense (Tier 3 refutation of Game 26) ──
@@ -115,8 +119,12 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "e7e6", "d2d4", "d7d5", "e4d5", "e6d5", "g1f3", "g8f6", "f1d3", "f8d6", "e1g1", "e8g8", "c1g5", "c8g4", "b1d2", "b8d7"},
     // ── French: Classical Mainline 3.Nc3 ──
     {"e2e4", "e7e6", "d2d4", "d7d5", "b1c3", "g8f6", "e4e5", "f6d7", "f2f4", "c7c5", "g1f3", "b8c6", "c1e3", "a7a6", "d1d2", "b7b5"},
+    // ── French: Black against 2. Nc3 (Tier 3 refutation of Game 36) ──
+    {"e2e4", "e7e6", "b1c3", "d7d5", "d2d4", "g8f6", "c1g5", "f8e7", "e4e5", "f6d7", "g5e7", "d8e7", "f2f4", "e8g8", "g1f3", "c7c5", "d1d2", "b8c6"},
     // ── French: Black against 2. c3 (Tier 3 refutation of Game 36) ──
     {"e2e4", "e7e6", "c2c3", "d7d5", "e4e5", "c7c5", "d2d4", "b8c6", "g1f3", "d8b6", "f1e2", "c5d4", "c3d4", "g8e7"},
+    // ── French: 2.c3 3.Nf3 Nxe4 Defense (Tier 3 refutation of Game 8) ──
+    {"e2e4", "e7e6", "c2c3", "d7d5", "g1f3", "d5e4", "d1a4", "c8d7", "a4e4", "d7c6", "e4e3", "g8f6", "d2d4", "f8e7", "f1d3", "e8g8"},
     // ── French: White against 2... b6 Owen Defense (Tier 3 refutation of Game 35) ──
     {"e2e4", "e7e6", "d2d4", "b7b6", "f1d3", "c8b7", "g1f3", "g8f6", "d1e2", "d7d5", "e4e5", "f6d7", "e1g1", "c7c5", "c2c3", "b8c6"},
     // ── French: Steinitz Center against 3... Bd7 (Tier 3 refutation of Game 7) ──
@@ -204,6 +212,10 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"c2c4", "e7e5", "b1c3", "g8f6", "g1f3", "b8c6", "g2g3", "d7d5", "c4d5", "f6d5", "f1g2", "d5b6", "e1g1", "f8e7", "d2d3", "e8g8", "c1e3"},
     // ── English: Reverse Dragon (Tier 3 refutation of Game 44) ──
     {"c2c4", "e7e5", "b1c3", "g8f6", "g2g3", "d7d5", "c4d5", "f6d5", "f1g2", "c8e6", "g1f3", "b8c6", "e1g1", "f8e7", "d2d4", "e5d4", "f3d4", "c6d4", "d1d4", "d5c3", "b2c3", "d8d4", "c3d4", "c7c6"},
+    // ── English: Reverse Dragon 5.h4 Refutation (Tier 3 refutation of Game 44) ──
+    {"c2c4", "e7e5", "b1c3", "g8f6", "g2g3", "d7d5", "c4d5", "f6d5", "h2h4", "c8e6", "f1g2", "b8c6", "g1f3", "f8e7", "d2d3", "h7h6", "e1g1", "e8g8"},
+    // ── English: Four Knights / Center Defense against 3.e3 (Tier 3 refutation of Game 16) ──
+    {"c2c4", "e7e5", "b1c3", "g8f6", "e2e3", "b8c6", "a2a3", "d7d5", "c4d5", "f6d5", "d1c2", "f8e7", "g1f3", "e8g8", "f1e2", "c8e6"},
     // ── English: White vs 2... Nf6 3... Qe7 ──
     {"c2c4", "e7e5", "b1c3", "g8f6", "g1f3", "d8e7", "e2e4", "b8c6", "f1e2", "g7g6", "d2d4", "e5d4", "f3d4", "f8g7", "c1e3", "e8g8", "e1g1"},
     // ── English: White vs 2... Nf6 3... d6 (Old Indian structure) ──
