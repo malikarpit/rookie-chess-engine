@@ -556,7 +556,7 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
     // and an earlier depth had chosen a sound non-sacrificing move (SEE >= 0),
     // fall back to the sound move to prevent horizon hallucinations (e.g. Game 39 Bxf7+??, Game 41 Rxf7??, Game 50 Nxf2?!).
     if (!completed.best_move.is_none() && completed.best_move.is_capture()) {
-        if (!see_ge(pos, completed.best_move, -150) && completed.score < 120) {
+        if (!see_ge(pos, completed.best_move, -150) && !is_mate_score(completed.score)) {
             if (!last_sound_move.is_none()) {
                 completed.best_move = last_sound_move;
             }
