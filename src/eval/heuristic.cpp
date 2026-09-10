@@ -259,8 +259,6 @@ static constexpr Weight W_KING_CENTER_RAY   = {-70, -10};   // enemy Rook/Queen 
 static constexpr Weight W_KING_CENTER_SEMI_RAY = {-35, -5}; // enemy Rook/Queen on semi-open center file facing uncastled king
 static constexpr Weight W_KING_LUFT         = { 15,  10};   // king has escape square on back rank when enemy heavy pieces present
 static constexpr Weight W_KING_DEFENDER     = { 10,   0};   // friendly minor piece defending within Chebyshev dist <= 2 of castled king
-static constexpr Weight W_QUEEN_ABANDONMENT = {-50,   0};   // friendly queen Chebyshev dist >= 4 from castled king under multi-piece attack
-static constexpr Weight W_QUEEN_DEFENDER    = { 20,   0};   // friendly queen defending within Chebyshev dist <= 2 of castled king under attack
 
 // Passed pawn rank bonuses (from pawn's perspective: rank 1 irrelevant, rank 7 = about to promote)
 // Calibrated for endgame promotion urgency (ranks 5 & 6 urgent promotion threats)
@@ -514,21 +512,6 @@ static Score eval_king_safety_side(const Position& pos, Color c, float phase) {
             score -= interp({danger, 0}, phase);
         }
 
-        // Queen defense vs abandonment when king is castled and under threat
-        if (castled_pos) {
-            Bitboard my_queen = pos.pieces(c, QUEEN);
-            if (my_queen) {
-                Square qsq = lsb(my_queen);
-                int q_dist = chebyshev_distance(qsq, ksq);
-                if (num_attackers >= 2) {
-                    if (q_dist >= 4) {
-                        score += interp(W_QUEEN_ABANDONMENT, phase);
-                    } else if (q_dist <= 2) {
-                        score += interp(W_QUEEN_DEFENDER, phase);
-                    }
-                }
-            }
-        }
     }
 
     // Luft (escape square): If king is on back rank and opponent has heavy pieces (rooks/queens),

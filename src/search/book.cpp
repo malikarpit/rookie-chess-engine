@@ -88,8 +88,10 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
 
     // ── French: Exchange Variation (Symmetrical, harmonious, active diagonals) ──
     {"e2e4", "e7e6", "d2d4", "d7d5", "e4d5", "e6d5", "g1f3", "g8f6", "f1d3", "f8d6", "e1g1", "e8g8", "c1g5", "c8g4", "b1d2", "b8d7"},
-    // ── French: Black against 2. Nc3 ──
-    {"e2e4", "e7e6", "b1c3", "d7d5", "e4d5", "e6d5", "d2d4", "g8f6", "g1f3", "f8d6", "f1d3", "e8g8"},
+    // ── French: Classical Mainline 3.Nc3 ──
+    {"e2e4", "e7e6", "d2d4", "d7d5", "b1c3", "g8f6", "e4e5", "f6d7", "f2f4", "c7c5", "g1f3", "b8c6", "c1e3", "a7a6", "d1d2", "b7b5"},
+    // ── French: Black against 2. c3 (Tier 3 refutation of Game 36) ──
+    {"e2e4", "e7e6", "c2c3", "d7d5", "e4e5", "c7c5", "d2d4", "b8c6", "g1f3", "d8b6", "f1e2", "c5d4", "c3d4", "g8e7"},
 
     // ── Caro-Kann: Exchange Variation (Solid open c-file, no weakness) ──
     {"e2e4", "c7c6", "d2d4", "d7d5", "e4d5", "c6d5", "f1d3", "b8c6", "c2c3", "g8f6", "c1f4", "c8g4", "g1f3", "e7e6", "b1d2", "f8d6"},
@@ -124,6 +126,8 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"d2d4", "d7d5", "c2c4", "c7c6", "c4d5", "c6d5", "b1c3", "g8f6", "c1f4", "b8c6", "e2e3", "a7a6", "f1d3", "c8g4", "g1e2", "e7e6", "e1g1", "f8d6"},
     // ── London System (Black against 1. d4 Bf4) ──
     {"d2d4", "d7d5", "c1f4", "g8f6", "e2e3", "c7c5", "c2c3", "b8c6", "b1d2", "e7e6", "g1f3", "f8d6"},
+    // ── London System: White vs 2... Bf5 (Tier 3 refutation of Game 39) ──
+    {"d2d4", "d7d5", "c1f4", "c8f5", "e2e3", "g8f6", "g1f3", "e7e6", "f1d3", "f5d3", "d1d3", "c7c6", "e1g1", "f8d6", "f4g3", "e8g8", "b1d2"},
 
     // ── King's Indian & Grünfeld Defenses (against 1. d4) ──
     {"d2d4", "g8f6", "c2c4", "g7g6", "b1c3", "f8g7", "e2e4", "d7d6", "g1f3", "e8g8", "f1e2", "e7e5", "e1g1", "b8c6", "d4d5", "c6e7"},
@@ -151,6 +155,8 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"c2c4", "e7e5", "b1c3", "g8f6", "g1f3", "d8e7", "e2e4", "b8c6", "f1e2", "g7g6", "d2d4", "e5d4", "f3d4", "f8g7", "c1e3", "e8g8", "e1g1"},
     // ── English: White vs 2... Nf6 3... d6 (Old Indian structure) ──
     {"c2c4", "e7e5", "b1c3", "g8f6", "g1f3", "d7d6", "d2d4", "b8d7", "e2e4", "f8e7", "f1e2", "e8g8", "e1g1", "c7c6"},
+    // ── English: White vs 2... Nf6 3... Bd6 (Tier 3 refutation of Game 15) ──
+    {"c2c4", "e7e5", "b1c3", "g8f6", "g1f3", "f8d6", "g2g3", "e8g8", "f1g2", "f8e8", "e1g1", "c7c6", "d2d4", "e5d4", "d1d4", "d6c7"},
     // ── English: Symmetrical Classical ──
     {"c2c4", "c7c5", "g1f3", "g8f6", "b1c3", "d7d5", "c4d5", "f6d5", "g2g3", "b8c6", "f1g2", "e7e6", "e1g1", "f8e7"},
     // ── English: Symmetrical Rubinstein ──
