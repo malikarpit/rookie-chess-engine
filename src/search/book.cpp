@@ -84,6 +84,8 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "c7c5", "g1f3", "d7d6", "f1c4", "g8f6", "d2d3", "e7e6", "e1g1", "f8e7", "c4b3", "e8g8", "c2c3", "b8c6"},
     // ── Sicilian: O'Kelly Variation 2... a6 (Tier 3 refutation of Game 1) ──
     {"e2e4", "c7c5", "g1f3", "a7a6", "c2c3", "d7d5", "e4d5", "d8d5", "d2d4", "e7e6", "f1e2", "g8f6", "e1g1", "b8c6"},
+    // ── Sicilian: Anti-Sicilian 4.Bc4 (Tier 3 refutation of Game 26) ──
+    {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f1c4", "g8f6", "e1g1", "e7e6", "d1e2", "f8e7", "f1d1", "e8g8", "c2c3", "b8c6"},
     // ── Sicilian: Open Classical / Dragon (enforces sound 4.Nxd4) ──
     {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3", "g7g6", "c1e3", "f8g7", "f2f3", "e8g8", "d1d2", "b8c6", "f1c4", "c8d7"},
     // ── Sicilian: Najdorf ──
@@ -137,6 +139,8 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"d2d4", "d7d5", "c2c4", "c7c6", "g1f3", "g8f6", "b1c3", "d5c4", "a2a4", "c8g4", "e2e3", "e7e6", "f1c4", "f8b4", "e1g1", "e8g8", "h2h3", "g4h5", "c4e2", "b8d7"},
     // ── Slav Defense: Black vs Catalan / Fianchetto 6. g3 (Tier 3 refutation of Game 40) ──
     {"d2d4", "d7d5", "c2c4", "c7c6", "g1f3", "g8f6", "b1c3", "d5c4", "a2a4", "c8f5", "g2g3", "e7e6", "f1g2", "f8b4", "e1g1", "e8g8", "f3e5", "b8d7", "e5c4", "d8e7"},
+    // ── Slav Defense: Semi-Slav Meran setup (Tier 3 refutation of Games 23 & 24) ──
+    {"d2d4", "d7d5", "c2c4", "c7c6", "e2e3", "g8f6", "g1f3", "e7e6", "b1d2", "b8d7", "f1d3", "f8d6", "e1g1", "e8g8", "b2b3", "b7b6", "c1b2", "c8b7"},
     // ── Slav Defense: Exchange Variation ──
     {"d2d4", "d7d5", "c2c4", "c7c6", "c4d5", "c6d5", "b1c3", "g8f6", "c1f4", "b8c6", "e2e3", "a7a6", "f1d3", "c8g4", "g1e2", "e7e6", "e1g1", "f8d6"},
     // ── London System (Black against 1. d4 Bf4) ──

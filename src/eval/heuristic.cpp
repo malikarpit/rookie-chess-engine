@@ -510,6 +510,18 @@ static Score eval_king_safety_side(const Position& pos, Color c, float phase) {
                 danger += 30;
             }
             score -= interp({danger, 0}, phase);
+
+            // Game 49 refutation: When enemy Queen is attacking king zone, penalize friendly Queen
+            // being stranded on the far flank (a/b-file vs kingside king or g/h-file vs queenside king)
+            Bitboard my_queen = pos.pieces(c, QUEEN);
+            if (my_queen && (enemy_attackers & pos.pieces(~c, QUEEN))) {
+                Square q_sq = lsb(my_queen);
+                int q_file = file_of(q_sq);
+                int k_file = file_of(ksq);
+                if ((k_file >= 5 && q_file <= 1) || (k_file <= 2 && q_file >= 6)) {
+                    score -= interp({40, 0}, phase);
+                }
+            }
         }
 
     }
