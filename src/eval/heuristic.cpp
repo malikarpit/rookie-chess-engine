@@ -254,10 +254,13 @@ static constexpr Weight W_KING_OPEN_FILE    = {-40, -10};   // open file near ki
 static constexpr Weight W_KING_SEMI_OPEN_FILE = {-20, -5};   // semi-open file for enemy near king (Run 34)
 static constexpr Weight W_KING_RAY_BATTERY   = {-60, -10};   // enemy heavy piece on open/semi-open file directly facing king (Run 34)
 static constexpr Weight W_KING_FLANK_BATTERY = {-30,  -5};   // enemy heavy piece on open/semi-open file facing adjacent shield (Run 34)
+static constexpr Weight W_KING_LETHAL_FLANK_BATTERY = {-220, -10}; // lethal flank battery with enemy advanced wedge pawn (fishing pole trap)
 static constexpr Weight W_KING_CENTER_RAY   = {-70, -10};   // enemy Rook/Queen on open center file facing uncastled king
 static constexpr Weight W_KING_CENTER_SEMI_RAY = {-35, -5}; // enemy Rook/Queen on semi-open center file facing uncastled king
 static constexpr Weight W_KING_LUFT         = { 15,  10};   // king has escape square on back rank when enemy heavy pieces present
 static constexpr Weight W_KING_DEFENDER     = { 10,   0};   // friendly minor piece defending within Chebyshev dist <= 2 of castled king
+static constexpr Weight W_QUEEN_ABANDONMENT = {-50,   0};   // friendly queen Chebyshev dist >= 4 from castled king under multi-piece attack
+static constexpr Weight W_QUEEN_DEFENDER    = { 20,   0};   // friendly queen defending within Chebyshev dist <= 2 of castled king under attack
 
 // Passed pawn rank bonuses (from pawn's perspective: rank 1 irrelevant, rank 7 = about to promote)
 // Calibrated for endgame promotion urgency (ranks 5 & 6 urgent promotion threats)
@@ -268,6 +271,8 @@ static constexpr Weight W_PASSED_PAWN          = {  5,  15};   // multiplier on 
 static constexpr Weight W_PASSED_PROTECTED     = { 10,  20};   // additional if protected
 static constexpr Weight W_PASSED_KING_DIST     = {  0,   8};   // per distance unit enemy king is far from pawn
 static constexpr Weight W_PASSED_OWN_KING_DIST = {  0,   6};   // per proximity unit friendly king escort
+static constexpr Weight W_ROOK_BEHIND_PASSED   = { 15,  30};   // friendly rook behind passed pawn (Tarrasch rule)
+static constexpr Weight W_ROOK_BLOCKS_PASSED   = {-10, -20};   // enemy rook behind passed pawn restraining its advance
 
 // ── 3.4 Endgame Mop-Up & King Cornering (Official Step 2) ───────────────────
 // Why: Converts material advantage into rapid checkmate by driving the enemy king
@@ -433,6 +438,24 @@ static Score eval_king_safety_side(const Position& pos, Color c, float phase) {
                         score += interp(W_KING_RAY_BATTERY, phase);
                     } else {
                         score += interp(W_KING_FLANK_BATTERY, phase);
+
+                        // Lethal fishing-pole flank battery check:
+                        // Heavy piece on open/semi flank file facing adjacent king shield,
+                        // PLUS enemy advanced wedge pawn on rank 4 or 5 (rel_rank >= 3)
+                        // clamping the king or kicking the knight defender (e.g. g4/b4)
+                        Bitboard enemy_wedge = pos.pieces(~c, PAWN) & (FILE_BB[f] | FILE_BB[kfile]);
+                        bool has_wedge = false;
+                        Bitboard ew = enemy_wedge;
+                        while (ew) {
+                            Square psq = pop_lsb(ew);
+                            if (relative_rank(~c, psq) >= 3) {
+                                has_wedge = true;
+                                break;
+                            }
+                        }
+                        if (has_wedge) {
+                            score += interp(W_KING_LETHAL_FLANK_BATTERY, phase);
+                        }
                     }
                 }
             }
@@ -489,6 +512,22 @@ static Score eval_king_safety_side(const Position& pos, Color c, float phase) {
                 danger += 30;
             }
             score -= interp({danger, 0}, phase);
+        }
+
+        // Queen defense vs abandonment when king is castled and under threat
+        if (castled_pos) {
+            Bitboard my_queen = pos.pieces(c, QUEEN);
+            if (my_queen) {
+                Square qsq = lsb(my_queen);
+                int q_dist = chebyshev_distance(qsq, ksq);
+                if (num_attackers >= 2) {
+                    if (q_dist >= 4) {
+                        score += interp(W_QUEEN_ABANDONMENT, phase);
+                    } else if (q_dist <= 2) {
+                        score += interp(W_QUEEN_DEFENDER, phase);
+                    }
+                }
+            }
         }
     }
 
@@ -931,6 +970,23 @@ static Score eval_passed_pawns(const Position& pos, float phase) {
                     Square own_king = pos.king_square(col);
                     int own_dist = chebyshev_distance(sq, own_king);
                     base += interp(W_PASSED_OWN_KING_DIST, phase) * (7 - own_dist);
+
+                    // Tarrasch Rule (Tier 3 IM endgame technique):
+                    // Rook behind advanced passed pawn supports its advance; enemy rook behind passed pawn restrains it
+                    Bitboard own_rooks = pos.pieces(col, ROOK) & FILE_BB[f];
+                    while (own_rooks) {
+                        Square rsq = pop_lsb(own_rooks);
+                        if (relative_rank(col, rsq) < rel_r) {
+                            base += interp(W_ROOK_BEHIND_PASSED, phase);
+                        }
+                    }
+                    Bitboard enemy_rooks = pos.pieces(them, ROOK) & FILE_BB[f];
+                    while (enemy_rooks) {
+                        Square rsq = pop_lsb(enemy_rooks);
+                        if (relative_rank(col, rsq) < rel_r) {
+                            base += interp(W_ROOK_BLOCKS_PASSED, phase);
+                        }
+                    }
                 }
 
                 score += sign * base;

@@ -41,6 +41,12 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5a4", "g8f6", "d2d4", "e5d4", "e4e5", "f6e4", "e1g1", "f8e7", "f3d4", "e8g8"},
     // ── Open Game: Ruy Lopez Berlin ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "g8f6", "d2d3", "d7d6", "c2c3", "f8e7", "e1g1", "e8g8"},
+    // ── Open Game: Ruy Lopez Cozio Defense (Tier 3 refutation of Game 21) ──
+    {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "g8e7", "e1g1", "g7g6", "c2c3", "a7a6", "b5a4", "f8g7", "d2d4", "e5d4", "c3d4", "b7b5", "a4b3", "e8g8", "b1c3", "d7d6", "h2h3"},
+    // ── Open Game: Ruy Lopez Modern Steinitz Deferred (Tier 3 refutation of Game 49) ──
+    {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5a4", "d7d6", "c2c3", "c8d7", "d2d4", "g8f6", "e1g1", "f8e7", "f1e1", "e8g8", "b1d2", "f8e8", "d2f1"},
+    // ── Open Game: Philidor Defense (Tier 3 refutation of Game 31 fishing pole) ──
+    {"e2e4", "e7e5", "g1f3", "d7d6", "d2d4", "e5d4", "f3d4", "g8f6", "b1c3", "f8e7", "f1e2", "e8g8", "e1g1", "f8e8", "f1e1"},
     // ── Open Game: Italian Giuoco Piano ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6", "d2d3", "d7d6", "e1g1", "e8g8", "f1e1", "a7a6", "c4b3", "c5a7"},
     // ── Open Game: Italian Wing Expansion 4.a3 / 5.b4 ──
@@ -51,6 +57,8 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "e1g1", "g8f6", "d2d3", "d7d6", "c2c3", "e8g8", "f1e1", "a7a6", "c4b3", "c5a7"},
     // ── Open Game: Italian Semi-Italian / Paris Defense ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "d7d6", "c2c3", "g8f6", "d2d3", "f8e7", "e1g1", "e8g8", "f1e1", "c8e6", "b1d2"},
+    // ── Open Game: Italian Paris Counter 4.c3 f5 (Tier 3 refutation of Game 47) ──
+    {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "d7d6", "c2c3", "f7f5", "d2d4", "f5e4", "f3g5", "d6d5", "c4b5", "e5d4", "d1d4", "g8f6", "e1g1"},
     // ── Open Game: Italian Two Knights ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6", "d2d3", "f8c5", "c2c3", "e8g8", "e1g1", "d7d6", "f1e1", "a7a6", "c4b3"},
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6", "d2d4", "e5d4", "e4e5", "d7d5", "f1b5", "f6e4", "f3d4", "c8d7", "b5c6", "b7c6", "e1g1", "f8c5"},
@@ -89,6 +97,8 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "c7c6", "d2d4", "d7d5", "b1c3", "d5e4", "c3e4", "c8f5", "e4g3", "f5g6", "g1f3", "b8d7", "f1d3", "e7e6", "e1g1", "g8f6"},
     // ── Caro-Kann: Fantasy 3.f3 ──
     {"e2e4", "c7c6", "d2d4", "d7d5", "f2f3", "e7e6", "b1c3", "f8b4", "c1d2", "g8e7", "a2a3", "b4c3", "d2c3", "e8g8"},
+    // ── Caro-Kann: White against 2... d6 Modern / Pirc setup (Tier 3 refutation of Games 9 & 37) ──
+    {"e2e4", "c7c6", "d2d4", "d7d6", "b1c3", "g8f6", "g1f3", "c8g4", "f1e2", "e7e6", "e1g1", "f8e7", "c1e3", "e8g8", "f3d2", "g4e2", "d1e2"},
 
     // ── Scandinavian: Mainline ──
     {"e2e4", "d7d5", "e4d5", "d8d5", "b1c3", "d5a5", "d2d4", "g8f6", "g1f3", "c7c6", "f1c4", "c8f5", "c1d2", "e7e6", "c3d5", "d5d8"},
@@ -106,6 +116,10 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"d2d4", "d7d5", "g1f3", "g8f6", "c2c4", "e7e6", "b1c3", "f8e7", "c1f4", "e8g8", "e2e3", "c7c5"},
     // ── Slav Defense: Classical Mainline ──
     {"d2d4", "d7d5", "c2c4", "c7c6", "g1f3", "g8f6", "b1c3", "d5c4", "a2a4", "c8f5", "e2e3", "e7e6", "f1c4", "f8b4", "e1g1", "e8g8"},
+    // ── Slav Defense: Czech / Bronstein Sideline 5... Bg4 (Tier 3 refutation of Game 39) ──
+    {"d2d4", "d7d5", "c2c4", "c7c6", "g1f3", "g8f6", "b1c3", "d5c4", "a2a4", "c8g4", "e2e3", "e7e6", "f1c4", "f8b4", "e1g1", "e8g8", "h2h3", "g4h5", "c4e2", "b8d7"},
+    // ── Slav Defense: Black vs Catalan / Fianchetto 6. g3 (Tier 3 refutation of Game 40) ──
+    {"d2d4", "d7d5", "c2c4", "c7c6", "g1f3", "g8f6", "b1c3", "d5c4", "a2a4", "c8f5", "g2g3", "e7e6", "f1g2", "f8b4", "e1g1", "e8g8", "f3e5", "b8d7", "e5c4", "d8e7"},
     // ── Slav Defense: Exchange Variation ──
     {"d2d4", "d7d5", "c2c4", "c7c6", "c4d5", "c6d5", "b1c3", "g8f6", "c1f4", "b8c6", "e2e3", "a7a6", "f1d3", "c8g4", "g1e2", "e7e6", "e1g1", "f8d6"},
     // ── London System (Black against 1. d4 Bf4) ──

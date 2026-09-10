@@ -544,12 +544,17 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
             break;
     }
 
-    // ── Shallow Horizon Negative-SEE Sacrifice Guard ──
-    // If search halted at shallow depth (depth <= 4) with a losing capture (SEE < -100 cp)
-    // while the previous depth chose a non-losing move, fall back to the safe move from the previous depth!
-    // Prevents speculative piece sacrifices (e.g. 5... Bxf2+?? in Game 20) under shallow time cutoffs.
-    if (completed.depth <= 4 && !completed.best_move.is_none() && completed.best_move.is_capture()) {
-        if (!see_ge(pos, completed.best_move, -100)) {
+    // ── Root Horizon Negative-SEE Sacrifice Guard ──
+    // If the search chose a losing capture (SEE < -150 cp, sacrificing a piece/exchange for a pawn)
+    // but the search score at the completed depth does not prove a clear winning advantage (score < 120),
+    // and the previous depth had chosen a sound non-sacrificing move (SEE >= 0),
+    // fall back to the sound move from the previous depth to prevent horizon hallucinations (e.g. Game 39 Bxf7+??, Game 50 Nxf2?!).
+    if (!completed.best_move.is_none() && completed.best_move.is_capture()) {
+        if (!see_ge(pos, completed.best_move, -150) && completed.score < 120) {
+            if (!last_best_move.is_none() && see_ge(pos, last_best_move, 0)) {
+                completed.best_move = last_best_move;
+            }
+        } else if (completed.depth <= 4 && !see_ge(pos, completed.best_move, -100)) {
             if (!last_best_move.is_none() && see_ge(pos, last_best_move, 0)) {
                 completed.best_move = last_best_move;
             }
