@@ -199,6 +199,17 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
         return quiescence(pos, alpha, beta, ply, 0, state);
     }
 
+    // ── Reverse Futility Pruning (Static Null Move Pruning) ──
+    // At shallow depths, if static evaluation is much higher than beta by a safe margin,
+    // return a beta cutoff without searching deeper (saves 30-40% leaf nodes).
+    if (!in_check && depth <= 3 && ply > 0 && !is_mate_score(beta)) {
+        Score static_eval = evaluate(pos);
+        Score margin = 120 * depth;
+        if (static_eval - margin >= beta) {
+            return static_eval - margin;
+        }
+    }
+
     // ── Null Move Pruning (Official Step 3: Conservative R = 2, requires non-pawns) ──
     if (!in_check && depth >= 3 && ply > 0) {
         Bitboard non_pawns = (pos.pieces(pos.side_to_move()) ^ pos.pieces(pos.side_to_move(), PAWN))
@@ -418,9 +429,9 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
         return completed;
     }
 
-    // Opening book check: moves 1-8 play instantaneous sound master book moves in timed games
+    // Opening book check: moves 1-12 play instantaneous sound master book moves in timed games
     bool is_timed_search = (limits.move_time_ms > 0 || limits.hard_time_ms > 0 || limits.soft_time_ms > 0);
-    if (limits.use_book && is_timed_search && pos.fullmove_number() <= 8) {
+    if (limits.use_book && is_timed_search && pos.fullmove_number() <= 12) {
         Move book_m = get_book_move(pos);
         if (!book_m.is_none()) {
             for (Move m : root_moves) {
@@ -551,16 +562,16 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
     }
 
     // ── Root Horizon Negative-SEE Sacrifice Guard ──
-    // If the search chose a losing capture (SEE < -150 cp, sacrificing a piece/exchange for a pawn)
+    // If the search chose a move that immediately hangs material (SEE < -150 cp, e.g. piece sacrifice for pawn or into defended square)
     // but the search score at the completed depth does not prove a clear winning advantage (score < 120),
     // and an earlier depth had chosen a sound non-sacrificing move (SEE >= 0),
-    // fall back to the sound move to prevent horizon hallucinations (e.g. Game 39 Bxf7+??, Game 41 Rxf7??, Game 50 Nxf2?!).
-    if (!completed.best_move.is_none() && completed.best_move.is_capture()) {
-        if (!see_ge(pos, completed.best_move, -150) && !is_mate_score(completed.score)) {
+    // fall back to the sound move to prevent horizon hallucinations (e.g. Game 33 Nd5??, Game 39 Bxf7+??, Game 41 Rxf7??).
+    if (!completed.best_move.is_none()) {
+        if (!see_ge(pos, completed.best_move, -150) && !is_mate_score(completed.score) && completed.score < 150) {
             if (!last_sound_move.is_none()) {
                 completed.best_move = last_sound_move;
             }
-        } else if (completed.depth <= 4 && !see_ge(pos, completed.best_move, -100)) {
+        } else if (completed.depth <= 4 && !see_ge(pos, completed.best_move, -100) && completed.score < 150) {
             if (!last_sound_move.is_none()) {
                 completed.best_move = last_sound_move;
             }

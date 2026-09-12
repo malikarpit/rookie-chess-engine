@@ -109,3 +109,18 @@ TEST_F(SEETest, DefendedPromotionIsLosing) {
     EXPECT_FALSE(see_ge(pos, m, 0));
 }
 
+TEST_F(SEETest, PinnedPawnCannotRecaptureAwayFromRay) {
+    // White King on g1, White pawn on g2, White pawn on h3.
+    // Black Queen on g5 pins g2 pawn to g1.
+    // Black Rook on a8 captures on h3 (a8-h3).
+    // In un-pinned evaluation, White would think g2xh3 wins a Rook for a Pawn (+400).
+    // But g2 is absolutely pinned along the g-file, so g2xh3 is illegal!
+    // Black should win the h3 pawn cleanly with SEE = +100 (PAWN_VALUE).
+    Position pos;
+    pos.set_fen("r6k/8/8/6q1/8/7P/6P1/6K1 b - - 0 1");
+    Move m(SQ_A8, SQ_H3, MF_CAPTURE);
+    EXPECT_EQ(see(pos, m), PAWN_VALUE);
+    EXPECT_TRUE(see_ge(pos, m, 0));
+}
+
+

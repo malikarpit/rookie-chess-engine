@@ -10,6 +10,38 @@ namespace chess {
 
 namespace {
 
+/// Check if moving `from` to `to` leaves `side`'s King in check by an enemy slider.
+/// If `from` is pinned to the King along a line that does not contain `to`, the move is illegal.
+inline bool is_pinned_away(const Position& pos, Square from, Square to, Color side, Bitboard occupied) {
+    Square ksq = pos.king_square(side);
+    int df = std::abs(file_of(from) - file_of(ksq));
+    int dr = std::abs(rank_of(from) - rank_of(ksq));
+    // A piece can only be pinned to the king if it lies on the same rank, file, or diagonal
+    if (df != 0 && dr != 0 && df != dr) {
+        return false;
+    }
+
+    Bitboard occupied_after = (occupied ^ square_bb(from)) | square_bb(to);
+
+    // Check diagonal pinners (Bishop, Queen)
+    if (df == dr) {
+        Bitboard diag_sliders = (pos.pieces(~side, BISHOP) | pos.pieces(~side, QUEEN)) & occupied_after;
+        if (diag_sliders && (bishop_attacks(ksq, occupied_after) & diag_sliders)) {
+            return true;
+        }
+    }
+
+    // Check orthogonal pinners (Rook, Queen)
+    if (df == 0 || dr == 0) {
+        Bitboard ortho_sliders = (pos.pieces(~side, ROOK) | pos.pieces(~side, QUEEN)) & occupied_after;
+        if (ortho_sliders && (rook_attacks(ksq, occupied_after) & ortho_sliders)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 /// Find the least valuable piece of `side` that attacks `to` through `occupied`.
 /// If found, returns true and sets `from_sq` and `pt`.
 /// For King attackers, ensures the square `to` is not attacked by the opponent.
@@ -18,43 +50,58 @@ bool get_least_valuable_attacker(const Position& pos, Square to, Color side,
     // 1. Pawn
     // A pawn of 'side' on 'sq' attacks 'to' iff 'sq' is in attacks::pawn_attacks(~side, to)
     Bitboard pawns = attacks::pawn_attacks(~side, to) & pos.pieces(side, PAWN) & occupied;
-    if (pawns) {
-        from_sq = pop_lsb(pawns);
-        pt = PAWN;
-        return true;
+    while (pawns) {
+        Square sq = pop_lsb(pawns);
+        if (!is_pinned_away(pos, sq, to, side, occupied)) {
+            from_sq = sq;
+            pt = PAWN;
+            return true;
+        }
     }
 
     // 2. Knight
     Bitboard knights = attacks::knight_attacks(to) & pos.pieces(side, KNIGHT) & occupied;
-    if (knights) {
-        from_sq = pop_lsb(knights);
-        pt = KNIGHT;
-        return true;
+    while (knights) {
+        Square sq = pop_lsb(knights);
+        if (!is_pinned_away(pos, sq, to, side, occupied)) {
+            from_sq = sq;
+            pt = KNIGHT;
+            return true;
+        }
     }
 
     // 3. Bishop
     Bitboard bishops = bishop_attacks(to, occupied) & pos.pieces(side, BISHOP) & occupied;
-    if (bishops) {
-        from_sq = pop_lsb(bishops);
-        pt = BISHOP;
-        return true;
+    while (bishops) {
+        Square sq = pop_lsb(bishops);
+        if (!is_pinned_away(pos, sq, to, side, occupied)) {
+            from_sq = sq;
+            pt = BISHOP;
+            return true;
+        }
     }
 
     // 4. Rook
     Bitboard rooks = rook_attacks(to, occupied) & pos.pieces(side, ROOK) & occupied;
-    if (rooks) {
-        from_sq = pop_lsb(rooks);
-        pt = ROOK;
-        return true;
+    while (rooks) {
+        Square sq = pop_lsb(rooks);
+        if (!is_pinned_away(pos, sq, to, side, occupied)) {
+            from_sq = sq;
+            pt = ROOK;
+            return true;
+        }
     }
 
     // 5. Queen
     Bitboard queens = (bishop_attacks(to, occupied) | rook_attacks(to, occupied))
                       & pos.pieces(side, QUEEN) & occupied;
-    if (queens) {
-        from_sq = pop_lsb(queens);
-        pt = QUEEN;
-        return true;
+    while (queens) {
+        Square sq = pop_lsb(queens);
+        if (!is_pinned_away(pos, sq, to, side, occupied)) {
+            from_sq = sq;
+            pt = QUEEN;
+            return true;
+        }
     }
 
     // 6. King

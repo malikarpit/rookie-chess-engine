@@ -216,7 +216,7 @@ static constexpr Weight W_CASTLED_BONUS     = { 30,   0};   // for having castle
 static constexpr Weight W_EARLY_QUEEN_PENALTY= { 35,   0};  // queen out while 2+ minors still home (scaled by undeveloped minors)
 static constexpr Weight W_UNCASTLED_PENALTY = { 15,   0};  // lost castling rights without castling
 static constexpr Weight W_TRAPPED_BISHOP    = { 160, 160}; // bishop trapped on flank by enemy pawn (e.g. Bxa2 vs b3, Bxa7 vs b6)
-static constexpr Weight W_TRAPPED_QUEEN     = { 120,  40}; // queen on enemy flank pawn (b2/b7/a2/a7/g2/g7/h2/h7) while uncastled
+static constexpr Weight W_TRAPPED_QUEEN     = { 450, 100}; // queen on enemy flank pawn (b2/b7/a2/a7/g2/g7/h2/h7) while enemy rooks active (poisoned pawn trap)
 static constexpr Weight W_TRAPPED_ROOK      = { 150, 150}; // rook on 7th rank undefended and attacked by enemy king
 // ── 3.1 Piece Activity & Infiltration (Official Change 3: derived from Set 5 Champion) ──
 // Why: Rooks on open files and 7th rank ("pig on 7th") attack enemy pawn chains from behind
@@ -257,8 +257,12 @@ static constexpr Weight W_KING_FLANK_BATTERY = {-30,  -5};   // enemy heavy piec
 static constexpr Weight W_KING_LETHAL_FLANK_BATTERY = {-220, -10}; // lethal flank battery with enemy advanced wedge pawn (fishing pole trap)
 static constexpr Weight W_KING_CENTER_RAY   = {-70, -10};   // enemy Rook/Queen on open center file facing uncastled king
 static constexpr Weight W_KING_CENTER_SEMI_RAY = {-35, -5}; // enemy Rook/Queen on semi-open center file facing uncastled king
+static constexpr Weight W_KING_SHIELD_PINNED = {-75, -20};  // friendly king shield pawn pinned to king by enemy slider (Games 5, 27)
 static constexpr Weight W_KING_LUFT         = { 15,  10};   // king has escape square on back rank when enemy heavy pieces present
 static constexpr Weight W_KING_DEFENDER     = { 10,   0};   // friendly minor piece defending within Chebyshev dist <= 2 of castled king
+static constexpr Weight W_KING_CORNER_MATING_NET = {-160, -80}; // cornered king facing 1st/8th rank enemy rook + adjacent knight (Game 5)
+static constexpr Weight W_KING_WEDGE_PAWN_DANGER = {-180, -60}; // enemy wedge pawn on 6th rank near castled king with queen on board (Game 7)
+static constexpr Weight W_KING_WEDGE_SHIELD_HOLE = {-260, -90}; // friendly shield opened/pushed in presence of enemy wedge pawn (Game 7 g3?? refutation)
 
 // Passed pawn rank bonuses (from pawn's perspective: rank 1 irrelevant, rank 7 = about to promote)
 // Calibrated for endgame promotion urgency (ranks 5 & 6 urgent promotion threats)
@@ -268,7 +272,7 @@ static constexpr Score PASSED_PAWN_RANK_BONUS[8] = {
 static constexpr Weight W_PASSED_PAWN          = {  5,  15};   // multiplier on rank bonus
 static constexpr Weight W_PASSED_PROTECTED     = { 10,  20};   // additional if protected
 static constexpr Weight W_PASSED_KING_DIST     = {  0,   8};   // per distance unit enemy king is far from pawn
-static constexpr Weight W_PASSED_OWN_KING_DIST = {  0,   6};   // per proximity unit friendly king escort
+static constexpr Weight W_PASSED_OWN_KING_DIST = {  0,   8};   // per proximity unit friendly king escort (Run 29 milestone push)
 static constexpr Weight W_ROOK_BEHIND_PASSED   = { 15,  30};   // friendly rook behind passed pawn (Tarrasch rule)
 static constexpr Weight W_ROOK_BLOCKS_PASSED   = {-10, -20};   // enemy rook behind passed pawn restraining its advance
 
@@ -463,6 +467,64 @@ static Score eval_king_safety_side(const Position& pos, Color c, float phase) {
         }
     }
 
+    // Shield pin danger (Games 5, 27 refutation):
+    // When a friendly pawn shielding the king is pinned to the king by an enemy slider
+    // (e.g. g2 pawn pinned to g1 along g-file by Black Queen on g5)
+    if (phase < 0.85f) {
+        Bitboard enemy_sliders = pos.pieces(~c, QUEEN) | pos.pieces(~c, ROOK) | pos.pieces(~c, BISHOP);
+        if (enemy_sliders) {
+            for (int f = std::max(0, kfile - 1); f <= std::min(7, kfile + 1); ++f) {
+                Bitboard file_pawns = pos.pieces(c, PAWN) & FILE_BB[f];
+                while (file_pawns) {
+                    Square psq = pop_lsb(file_pawns);
+                    int df = std::abs(file_of(psq) - kfile);
+                    int dr = std::abs(rank_of(psq) - kr);
+                    if (df == 0 || dr == 0 || df == dr) {
+                        Bitboard occ_without = pos.all_pieces() ^ square_bb(psq);
+                        if ((df == 0 || dr == 0) && (rook_attacks(ksq, occ_without) & (pos.pieces(~c, QUEEN) | pos.pieces(~c, ROOK)))) {
+                            score += interp(W_KING_SHIELD_PINNED, phase);
+                        } else if (df == dr && (bishop_attacks(ksq, occ_without) & (pos.pieces(~c, QUEEN) | pos.pieces(~c, BISHOP)))) {
+                            score += interp(W_KING_SHIELD_PINNED, phase);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Wedge Harry-Pawn Mating Defense (Run 26 Game 7 refutation):
+    // When an enemy pawn has advanced to the 6th rank near the castled king (e.g. h3/f3 vs White on g1,
+    // or h6/f6 vs Black on g8) while the enemy Queen is on the board, penalize heavily.
+    // In particular, severely punish opening or pushing the friendly g-pawn (e.g. 29. g2g3?? in Game 7),
+    // which fatally creates an unprotectable mating square on f3/g2.
+    if (castled_pos && phase < 0.85f && pos.pieces(~c, QUEEN)) {
+        if (c == WHITE && kfile >= 5) {
+            // Kingside castled White king (g1/h1)
+            Bitboard enemy_pawns = pos.pieces(BLACK, PAWN);
+            bool wedge_h3 = (enemy_pawns & square_bb(SQ_H3));
+            bool wedge_f3 = (enemy_pawns & square_bb(SQ_F3));
+            if (wedge_h3 || wedge_f3) {
+                score += interp(W_KING_WEDGE_PAWN_DANGER, phase);
+                // Hole created by pushed or missing g2 pawn:
+                if (pos.piece_on(SQ_G2) != make_piece(WHITE, PAWN)) {
+                    score += interp(W_KING_WEDGE_SHIELD_HOLE, phase);
+                }
+            }
+        } else if (c == BLACK && kfile >= 5) {
+            // Kingside castled Black king (g8/h8)
+            Bitboard enemy_pawns = pos.pieces(WHITE, PAWN);
+            bool wedge_h6 = (enemy_pawns & square_bb(SQ_H6));
+            bool wedge_f6 = (enemy_pawns & square_bb(SQ_F6));
+            if (wedge_h6 || wedge_f6) {
+                score += interp(W_KING_WEDGE_PAWN_DANGER, phase);
+                // Hole created by pushed or missing g7 pawn:
+                if (pos.piece_on(SQ_G7) != make_piece(BLACK, PAWN)) {
+                    score += interp(W_KING_WEDGE_SHIELD_HOLE, phase);
+                }
+            }
+        }
+    }
+
     // Uncastled center ray (Games 20, 22 refutation):
     // When uncastled king on d/e file faces enemy Rook/Queen along that file
     if (!castled_pos && phase < 0.80f && (kfile == 3 || kfile == 4)) {
@@ -570,6 +632,27 @@ static Score eval_king_safety_side(const Position& pos, Color c, float phase) {
             }
         }
         score += interp(W_KING_DEFENDER, phase) * std::min(defenders, 2);
+    }
+
+    // Corner mating net penalty:
+    // If king is in the corner / rank 1-2 flank, and opponent has a rook/queen cutting off the back rank
+    // plus an enemy knight close by (distance <= 2) creating mating nets (e.g. Run 16 Game 5 ...Rh1#),
+    // heavily penalize the position so the king flees to safety or neutralizes the net.
+    if (enemy_heavy) {
+        int r_rel = relative_rank(c, ksq);
+        if (r_rel <= 1 && (kfile <= 1 || kfile >= 6)) {
+            Bitboard back_rank_bb = (c == WHITE) ? RANK_1_BB : RANK_8_BB;
+            if (pos.pieces(~c, ROOK) & back_rank_bb) {
+                Bitboard enemy_knights = pos.pieces(~c, KNIGHT);
+                while (enemy_knights) {
+                    Square nsq = pop_lsb(enemy_knights);
+                    if (chebyshev_distance(nsq, ksq) <= 2) {
+                        score += interp(W_KING_CORNER_MATING_NET, phase);
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     return score;
@@ -860,6 +943,10 @@ static Score eval_piece_activity(const Position& pos, float phase) {
             if ((bishops & square_bb(make_square(6, 7))) && (enemy_pawns & square_bb(make_square(5, 6)))) {
                 score -= sign * interp(W_TRAPPED_BISHOP, phase);
             }
+            // White Bishop on h4 trapped by Black pawn on g5 (Noah's Ark on kingside)
+            if ((bishops & square_bb(make_square(7, 3))) && (enemy_pawns & square_bb(make_square(6, 4)))) {
+                score -= sign * interp(W_TRAPPED_BISHOP, phase);
+            }
         } else {
             // Black Bishop on a2 trapped by White pawn on b3 (Run 29 Game 26 refutation)
             if ((bishops & square_bb(make_square(0, 1))) && (enemy_pawns & square_bb(make_square(1, 2)))) {
@@ -877,6 +964,10 @@ static Score eval_piece_activity(const Position& pos, float phase) {
             if ((bishops & square_bb(make_square(6, 0))) && (enemy_pawns & square_bb(make_square(5, 1)))) {
                 score -= sign * interp(W_TRAPPED_BISHOP, phase);
             }
+            // Black Bishop on h5 trapped by White pawn on g4 (Run 26 Game 6 refutation)
+            if ((bishops & square_bb(make_square(7, 4))) && (enemy_pawns & square_bb(make_square(6, 3)))) {
+                score -= sign * interp(W_TRAPPED_BISHOP, phase);
+            }
         }
 
         // ── Trapped / Poisoned Flank Queen Evaluation ──
@@ -891,9 +982,10 @@ static Score eval_piece_activity(const Position& pos, float phase) {
             int my_kf = file_of(my_ksq);
 
             if (col == WHITE) {
-                // Queenside flank & corner (b7, a7, b8, a8)
+                // Queenside flank & corner (b7, a7, b8, a8, b6, a6)
                 bool queen_qs = (queens & (square_bb(make_square(1, 6)) | square_bb(make_square(0, 6)) |
-                                           square_bb(make_square(1, 7)) | square_bb(make_square(0, 7))));
+                                           square_bb(make_square(1, 7)) | square_bb(make_square(0, 7)) |
+                                           square_bb(make_square(1, 5)) | square_bb(make_square(0, 5))));
                 bool enemy_rook_qs = (enemy_rooks & (FILE_BB[0] | FILE_BB[1] | FILE_BB[2] | FILE_BB[3]));
                 // Kingside flank & corner (g7, h7, g8, h8)
                 bool queen_ks = (queens & (square_bb(make_square(6, 6)) | square_bb(make_square(7, 6)) |
@@ -910,12 +1002,13 @@ static Score eval_piece_activity(const Position& pos, float phase) {
                 // Game 23 & Game 47 refutation: White queen infiltrating into enemy corner (a8/b8 or g8/h8)
                 // where minor pieces trap it, even if enemy rooks have moved
                 if (queens & (square_bb(SQ_A8) | square_bb(SQ_B8) | square_bb(SQ_G8) | square_bb(SQ_H8))) {
-                    score -= sign * interp({150, 20}, phase);
+                    score -= sign * interp({350, 50}, phase);
                 }
             } else {
-                // Queenside flank & corner (b2, a2, b1, a1) — Game 44 Qxa1 and Game 30 Qxb2 refutation
+                // Queenside flank & corner (b2, a2, b1, a1, b3, a3) — Game 44 Qxa1 and Game 30 Qxb2 refutation
                 bool queen_qs = (queens & (square_bb(make_square(1, 1)) | square_bb(make_square(0, 1)) |
-                                           square_bb(make_square(1, 0)) | square_bb(make_square(0, 0))));
+                                           square_bb(make_square(1, 0)) | square_bb(make_square(0, 0)) |
+                                           square_bb(make_square(1, 2)) | square_bb(make_square(0, 2))));
                 bool enemy_rook_qs = (enemy_rooks & (FILE_BB[0] | FILE_BB[1] | FILE_BB[2] | FILE_BB[3]));
                 // Kingside flank & corner (g2, h2, g1, h1)
                 bool queen_ks = (queens & (square_bb(make_square(6, 1)) | square_bb(make_square(7, 1)) |
@@ -929,9 +1022,9 @@ static Score eval_piece_activity(const Position& pos, float phase) {
                     score -= sign * interp(W_TRAPPED_QUEEN, phase);
                     if (my_kf >= 5) score -= sign * interp({60, 20}, phase);
                 }
-                // Black queen infiltrating into White's home corner (a1/b1 or g1/h1)
+                // Black queen infiltrating into White's home corner (a1/b1 or g1/h1) — Game 34 & Game 44 refutation
                 if (queens & (square_bb(SQ_A1) | square_bb(SQ_B1) | square_bb(SQ_G1) | square_bb(SQ_H1))) {
-                    score -= sign * interp({150, 20}, phase);
+                    score -= sign * interp({350, 50}, phase);
                 }
             }
         }
@@ -1144,7 +1237,6 @@ static Score eval_passed_pawns(const Position& pos, float phase) {
 
         Bitboard pawns = pos.pieces(col, PAWN);
         Bitboard enemy_pawns = pos.pieces(them, PAWN);
-        Bitboard enemy_pawn_attacks = pawn_attacks_bb(them, enemy_pawns);
 
         Bitboard temp = pawns;
         while (temp) {
@@ -1228,8 +1320,8 @@ static inline int center_distance(Square sq) {
 }
 
 static Score eval_mop_up(const Position& pos, float phase, Score mat) {
-    // Only active in late endgame (phase >= 0.65f) when one side has clear advantage (>= 2 pawns)
-    if (phase < 0.65f || std::abs(mat) < piece_value(PAWN) * 2) {
+    // Only active in late endgame (phase >= 0.65f) when one side has material advantage (>= 1 pawn)
+    if (phase < 0.65f || std::abs(mat) < piece_value(PAWN)) {
         return SCORE_ZERO;
     }
     Color win_c = (mat > 0) ? WHITE : BLACK;

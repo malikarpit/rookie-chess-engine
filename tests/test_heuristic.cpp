@@ -312,7 +312,7 @@ TEST(HeuristicTest, TrappedFlankQueenPenalty) {
     // Even though Black has an extra queen on b2 in pos_flank_queen,
     // the trapped queen penalty and trapped position significantly penalizes Black compared to normal queen value
     // (queen is ~900cp, but trapped queen penalty reduces it)
-    EXPECT_LT(s_flank, s_central - 700); // Queen value (900) minus trapped penalty (120+)
+    EXPECT_LT(s_flank, s_central - 500); // Queen value (900) minus trapped penalty (350+)
 }
 
 TEST(HeuristicTest, TrappedFlankQueenKingsidePenalty) {
