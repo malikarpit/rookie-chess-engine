@@ -126,7 +126,12 @@ class AnalyticsEngine:
                     pv: list[str] = None,
                     iterations: list[dict] = None,
                     clock_remaining_ms: int = 0, clock_increment_ms: int = 0,
-                    opponent_last_move: Optional[str] = None):
+                    opponent_last_move: Optional[str] = None,
+                    moves: list[str] = None,
+                    opponent: str = "",
+                    rookie_color: str = "",
+                    opp_clock_ms: int = 0,
+                    initial_fen: str = "startpos"):
         """Enqueue a move event for async processing. Returns immediately."""
         if not self.enabled:
             return
@@ -162,6 +167,11 @@ class AnalyticsEngine:
             clock_remaining_ms=clock_remaining_ms,
             clock_increment_ms=clock_increment_ms,
             opponent_last_move=opponent_last_move,
+            moves=moves or [],
+            opponent=opponent,
+            rookie_color=rookie_color,
+            opp_clock_ms=opp_clock_ms,
+            initial_fen=initial_fen,
         )
 
         try:
@@ -222,6 +232,10 @@ class AnalyticsEngine:
                 pulse=MatchPulse(game_id=game_id, bar_width=self.bar_width),
             )
         gs = self._games[game_id]
+        if event.opponent:
+            gs.opponent = event.opponent
+        if event.rookie_color:
+            gs.rookie_color = event.rookie_color
 
         # Get previous score for delta calculation
         prev_score = gs.last_score_cp
@@ -264,7 +278,31 @@ class AnalyticsEngine:
         try:
             live_path = os.path.join(os.path.dirname(__file__), "data", "live_game.json")
             os.makedirs(os.path.dirname(live_path), exist_ok=True)
-            last_event = analysis.event
+            iter_dicts = [
+                {
+                    "depth": it.depth,
+                    "score_cp": it.score_cp,
+                    "score_display": it.score_display,
+                    "is_mate": it.is_mate,
+                    "mate_in": it.mate_in,
+                    "nodes": it.nodes,
+                    "time_ms": it.time_ms,
+                    "nps": it.nps,
+                    "pv": it.pv,
+                }
+                for it in last_event.iterations
+            ]
+            quality_counts = {
+                "best": sum(1 for a in gs.move_analyses if a.quality.name == "BEST"),
+                "excellent": sum(1 for a in gs.move_analyses if a.quality.name == "EXCELLENT"),
+                "good": sum(1 for a in gs.move_analyses if a.quality.name == "GOOD"),
+                "inaccuracy": sum(1 for a in gs.move_analyses if a.quality.name == "INACCURACY"),
+                "mistake": sum(1 for a in gs.move_analyses if a.quality.name == "MISTAKE"),
+                "blunder": sum(1 for a in gs.move_analyses if a.quality.name == "BLUNDER"),
+            }
+            cpl_vals = [a.centipawn_loss for a in gs.move_analyses if a.centipawn_loss is not None]
+            acpl = round(sum(cpl_vals) / len(cpl_vals), 1) if cpl_vals else 0.0
+
             payload = {
                 "game_id": gs.game_id,
                 "status": status,
@@ -297,6 +335,14 @@ class AnalyticsEngine:
                 "latest_blunder": pulse_data.get("blunder_alert"),
                 "critical_moments_count": len(gs.pulse.critical_moments),
                 "total_moves": len(gs.move_events),
+                "opponent": last_event.opponent or gs.opponent,
+                "rookie_color": last_event.rookie_color or gs.rookie_color,
+                "moves": last_event.moves,
+                "initial_fen": last_event.initial_fen,
+                "opp_clock_ms": last_event.opp_clock_ms,
+                "iterations": iter_dicts,
+                "quality_counts": quality_counts,
+                "current_acpl": acpl,
                 "updated_at": time.time(),
             }
             with open(live_path, "w", encoding="utf-8") as f:
@@ -380,3 +426,5 @@ class _GameState:
         self.move_events: list[MoveEvent] = []
         self.move_analyses: list[MoveAnalysis] = []
         self.last_score_cp: Optional[int] = None
+        self.opponent: str = ""
+        self.rookie_color: str = ""

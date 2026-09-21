@@ -50,6 +50,11 @@ class MoveEvent:
     clock_remaining_ms: int = 0
     clock_increment_ms: int = 0
     opponent_last_move: Optional[str] = None
+    moves: list[str] = field(default_factory=list)
+    opponent: str = ""
+    rookie_color: str = ""
+    opp_clock_ms: int = 0
+    initial_fen: str = "startpos"
 
     @property
     def score_display(self) -> str:

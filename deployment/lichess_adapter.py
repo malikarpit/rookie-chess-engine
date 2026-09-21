@@ -516,6 +516,8 @@ class LichessAdapter:
 
         moves_str = state.get("moves", "").strip()
         moves_list = moves_str.split() if moves_str else []
+        meta = self.game_metadata.get(game_id, {})
+        opp_name = meta.get("opponent", "Unknown")
 
         # Determine whose turn it is
         # White moves on even ply counts (0, 2, 4...), Black moves on odd ply counts (1, 3, 5...)
@@ -593,6 +595,11 @@ class LichessAdapter:
                     clock_remaining_ms=my_time,
                     clock_increment_ms=my_inc,
                     opponent_last_move=opp_move,
+                    moves=moves_list + [bestmove],
+                    opponent=opp_name,
+                    rookie_color=color,
+                    opp_clock_ms=btime if color == "white" else wtime,
+                    initial_fen=initial_fen,
                 )
 
             # Evaluate contextual tactical reaction

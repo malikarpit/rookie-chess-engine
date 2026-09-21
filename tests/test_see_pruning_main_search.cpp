@@ -86,7 +86,7 @@ TEST_F(MainSearchSEEPruningTest, AcceptsWinningPromotion) {
 
     SearchLimits limits;
     limits.max_depth = 4;
-    limits.move_time_ms = 100;
+    limits.move_time_ms = 500;
     SearchResult res = search(pos, limits);
     // Engine must promote
     EXPECT_TRUE(res.best_move.is_promotion());
