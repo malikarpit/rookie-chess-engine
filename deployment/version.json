@@ -1,6 +1,6 @@
 {
-  "name": "ChessBot",
-  "author": "DeepMind Pair",
+  "name": "Rookie",
+  "author": "Arpit",
   "version": "1.0.0-tournament",
   "protocol": "UCI",
   "target": "Lichess Tournament Candidate",

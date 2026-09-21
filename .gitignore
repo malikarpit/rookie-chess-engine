@@ -24,6 +24,37 @@ compile_commands.json
 # Python artifacts
 __pycache__/
 *.pyc
+.pytest_cache/
+*.log
+
+# Live telemetry and transient data
+analytics/data/live_game.json
 
 # Scratch directory
 scratch/
+
+# Secrets and environment files
+.env
+.env.*
+*.token
+secrets.json
+deployment/.env
+deployment/config.json
+
+# Local-only study and viva preparation notes (kept off GitHub)
+code_explanations/
+
+# Raw tournament game dumps (preserve summary markdown reports, ignore heavy run folders)
+tournament_logs/**/run_*/
+tournament_logs/**/run_*/**
+
+# Local archives
+archive/
+*.tar.gz
+
+# Local tools not needed in public repository
+tools/auto_tournament_runner.py
+tools/fetch_web_book.py
+
+
+

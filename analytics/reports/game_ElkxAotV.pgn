@@ -1,0 +1,56 @@
+[Event "Lichess Game"]
+[Site "lichess.org"]
+[Date "2026.09.22"]
+[Round "?"]
+[White "Unknown"]
+[Black "Rooky01"]
+[Result "0-1"]
+[PlyCount "136"]
+[Annotator "Rookie Analytics Engine"]
+[TimeControl "5000+1000"]
+
+1. d2d4 g8f6 {[%eval +0.00] [%clk 5:00]} 2. g1f3
+c7c6 {[%eval +0.00] [%clk 5:00]} 3. c1g5 f6e4 {[%eval -0.64] [%clk 5:00]}
+4. h2h4 d7d5 {[%eval -0.15] [%clk 4:58]} 5. c2c3
+f7f6 {[%eval +0.17] [%clk 4:57]} 6. g5f4 e7e5 {[%eval -0.03] [%clk 4:56]}
+7. d4e5 f6e5 {[%eval +0.72] [%clk 4:55]} 8. f3e5
+f8d6 {[%eval +1.03] [%clk 4:54]} 9. g2g3 e8g8 {[%eval +1.42] [%clk 4:53]}
+10. e5d3 d6f4 {[%eval +1.49] [%clk 4:51]} 11. g3f4
+c8g4 {[%eval +0.96] [%clk 4:50]} 12. h4h5 d8e7 {[%eval +0.90] [%clk 4:40]}
+13. h5h6 g7h6 {[%eval +0.88] [%clk 4:31]} 14. d1c2
+c6c5 {[%eval +0.82] [%clk 4:23]} 15. h1g1 h6h5 {[%eval -0.04] [%clk 4:14]}
+16. b1d2 g8h8 {[%eval +0.33] [%clk 4:10]} 17. e1c1
+c5c4 {[%eval +0.10] [%clk 4:03]} 18. d3b4 e4f2 {[%eval +0.40] [%clk 3:59]}
+19. b4d5 e7e6 {[%eval +0.52] [%clk 3:53]} 20. d2c4
+f2d1 {[%eval +0.78] [%clk 3:45]} 21. c2d1 b8c6 {[%eval +0.70] [%clk 3:39]}
+22. d1d3 g4f5 {[%eval +1.47] [%clk 3:34]} 23. d3d1
+a8d8 {[%eval +2.30] [%clk 3:31]} 24. f1g2 f5e4 {[%eval +2.19] [%clk 3:27]}
+25. g2e4 e6e4 {[%eval +2.42] [%clk 3:20]} 26. c4e3
+c6e7 {[%eval +2.21] [%clk 3:14]} 27. g1g5 f8f5 {[%eval +2.59] [%clk 3:07]}
+28. g5f5 e7f5 {[%eval +2.56] [%clk 3:03]} 29. e3f5
+d8d5 {[%eval +2.56] [%clk 2:58]} 30. f5d4 e4f4 {[%eval +2.69] [%clk 2:52]}
+31. c1b1 f4e4 {[%eval +2.69] [%clk 2:46]} 32. b1c1
+h7h6 {[%eval +2.69] [%clk 2:43]} 33. b2b4 h5h4 {[%eval +2.77] [%clk 2:40]}
+34. c1b2 h8g8 {[%eval +2.72] [%clk 2:35]} 35. d1c1
+a7a5 {[%eval +2.80] [%clk 2:30]} 36. b4b5 d5d4 {[%eval +4.09] [%clk 2:25]}
+37. c3d4 e4d4 {[%eval +4.09] [%clk 2:20]} 38. b2b1
+d4e4 {[%eval +4.09] [%clk 2:15]} 39. b1a1 e4e5 {[%eval +4.45] [%clk 2:10]}
+40. a1b1 e5b5 {[%eval +4.45] [%clk 2:05]} 41. b1a1
+b5e5 {[%eval +4.70] [%clk 2:00]} 42. a1b1 e5f5 {[%eval +4.70] [%clk 1:58]}
+43. e2e4 f5e4 {[%eval +6.58] [%clk 1:56]} 44. b1b2
+e4e5 {[%eval +6.58] [%clk 1:51]} 45. b2a3 e5e7 {[%eval +6.58] [%clk 1:46]}
+46. a3b2 e7f6 {[%eval +6.58] [%clk 1:42]} 47. b2a3
+f6f3 {[%eval +6.58] [%clk 1:39]} 48. a3b2 f3e2 {[%eval +6.58] [%clk 1:35]}
+49. b2a3 e2g4 {[%eval +7.80] [%clk 1:31]} 50. a3b2
+h4h3 {[%eval +7.80] [%clk 1:27]} 51. c1c2 g4b4 {[%eval +7.80] [%clk 1:24]}
+52. b2a1 b4d4 {[%eval +9.26] [%clk 1:21]} 53. a1b1
+d4g1 {[%eval +9.93] [%clk 1:18]} 54. b1b2 h3h2 {[%eval +11.96] [%clk 1:15]}
+55. c2b3 g8h8 {[%eval +13.57] [%clk 1:13]} 56. b3b7
+g1g7 {[%eval +17.52] [%clk 1:10]} 57. b7g7 h8g7 {[%eval +0.00] [%clk 1:07]}
+58. b2a3 h2h1q {[%eval +22.99] [%clk 1:07]} 59. a3a4
+h1f3 {[%eval +23.99] [%clk 1:04]} 60. a4a5 f3d5 {[%eval +24.51] [%clk 1:02]}
+61. a5a6 d5a2 {[%eval +23.95] [%clk 0:59]} 62. a6b5
+h6h5 {[%eval #8] [%clk 0:57]} 63. b5c6 h5h4 {[%eval #8] [%clk 0:56]} 64. c6b6
+h4h3 {[%eval #7] [%clk 0:56]} 65. b6b5 h3h2 {[%eval #5] [%clk 0:56]} 66. b5b4
+h2h1q {[%eval #4] [%clk 0:56]} 67. b4c3 h1f3 {[%eval #3] [%clk 0:56]} 68. c3d4
+a2d5# {[%eval #1] [%clk 0:56]} 0-1

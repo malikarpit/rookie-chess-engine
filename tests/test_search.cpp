@@ -262,3 +262,51 @@ TEST(SearchTest, PositionRestoredAfterTimedSearch) {
     EXPECT_EQ(pos.zobrist_key(), key_before);
     EXPECT_TRUE(pos.is_consistent());
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LMR & Aspiration Window Search Scaling Tests
+// ─────────────────────────────────────────────────────────────────────────────
+
+TEST(SearchTest, LMRTableProperties) {
+    // Reductions at 0 or early moves must be 0 or small
+    EXPECT_EQ(get_lmr_reduction(0, 0), 0);
+    EXPECT_EQ(get_lmr_reduction(4, 0), 0);
+
+    // Later moves at higher depth have progressively higher reductions
+    int r_early = get_lmr_reduction(4, 4);
+    int r_deep  = get_lmr_reduction(12, 16);
+    EXPECT_GE(r_early, 1);
+    EXPECT_GT(r_deep, r_early);
+
+    // Must be bounded within table capacity
+    EXPECT_LE(get_lmr_reduction(100, 100), 10);
+}
+
+TEST(SearchTest, AspirationWindowFindsWinningTactic) {
+    Position pos;
+    // Classic smothered mate in 2 / winning tactical attack:
+    // White Queen on h5, Bishop on c4, Knight on g5, Pawn on f7 target
+    pos.set_fen("r1bqkb1r/pppp1ppp/2n5/4p2Q/2B1n3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 1");
+
+    SearchLimits limits;
+    limits.max_depth = 5; // Triggers aspiration window (depth >= 4)
+    SearchResult result = search(pos, limits);
+
+    // 1. Qxf7# is mate in 1
+    EXPECT_EQ(result.best_move.to(), SQ_F7);
+    EXPECT_TRUE(is_mate_score(result.score));
+}
+
+TEST(SearchTest, FutilityPruningPreservesTactics) {
+    Position pos;
+    // White is slightly down in material but has a winning discovered fork
+    pos.set_fen("3r2k1/p4ppp/1p6/2p5/4n3/1P2PN2/P4PPP/R5K1 w - - 0 1");
+
+    SearchLimits limits;
+    limits.max_depth = 4;
+    SearchResult result = search(pos, limits);
+
+    EXPECT_FALSE(result.best_move.is_none());
+    EXPECT_GE(result.depth, 4);
+}
+

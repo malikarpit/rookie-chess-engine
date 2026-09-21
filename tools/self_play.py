@@ -39,12 +39,14 @@ STANDARD_OPENINGS = [
 
 
 class EngineProcess:
-    def __init__(self, path: str, name: str = "Engine", elo_limit: int = 0, hash_mb: int = 64):
+    def __init__(self, path: str, name: str = "Engine", elo_limit: int = 0, hash_mb: int = 64, book_path: str = ""):
         self.path = path
         self.name = name
         self.elo_limit = elo_limit
         self.hash_mb = hash_mb
+        self.book_path = book_path
         self.proc = None
+        self.last_depth = 0
         self._start()
 
     def _start(self):
@@ -67,6 +69,10 @@ class EngineProcess:
         # Set hash table size if supported
         if self.hash_mb > 0:
             self.send(f"setoption name Hash value {self.hash_mb}")
+
+        # Set Polyglot opening book if supported and file exists
+        if self.book_path and os.path.isfile(self.book_path):
+            self.send(f"setoption name BookPath value {os.path.abspath(self.book_path)}")
 
         # Configure Stockfish Elo limiting if requested
         if self.elo_limit > 0 and "stockfish" in self.path.lower():
@@ -121,12 +127,32 @@ class EngineProcess:
             self.send("go movetime 250")
 
         bestmove = ""
+        self.last_depth = 0
+        self.last_score_cp = None
         while True:
             raw = self.proc.stdout.readline()
             if not raw:
                 break
             line = raw.strip()
-            if line.startswith("bestmove "):
+            if line.startswith("info "):
+                tokens = line.split()
+                if "depth" in tokens:
+                    try:
+                        d_idx = tokens.index("depth")
+                        self.last_depth = int(tokens[d_idx + 1])
+                    except (ValueError, IndexError):
+                        pass
+                if "score" in tokens:
+                    try:
+                        s_idx = tokens.index("score")
+                        if tokens[s_idx + 1] == "cp":
+                            self.last_score_cp = int(tokens[s_idx + 2])
+                        elif tokens[s_idx + 1] == "mate":
+                            m = int(tokens[s_idx + 2])
+                            self.last_score_cp = 10000 if m > 0 else -10000
+                    except (ValueError, IndexError):
+                        pass
+            elif line.startswith("bestmove "):
                 tokens = line.split()
                 if len(tokens) >= 2:
                     bestmove = tokens[1]
@@ -162,7 +188,7 @@ def calculate_elo_diff(score_pct: float) -> str:
 
 def play_game(engine_w: EngineProcess, engine_b: EngineProcess, time_ms: int = 0,
               depth: int = 0, initial_moves_str: str = "", max_plies: int = 150,
-              base_ms: int = 0, inc_ms: int = 0):
+              base_ms: int = 0, inc_ms: int = 0, verbose: bool = True):
     moves = initial_moves_str.split() if initial_moves_str else []
     if not engine_w.is_alive():
         engine_w.restart()
@@ -204,6 +230,11 @@ def play_game(engine_w: EngineProcess, engine_b: EngineProcess, time_ms: int = 0
 
         moves.append(move)
 
+        depth_str = f", depth {current_engine.last_depth}" if current_engine.last_depth > 0 else ""
+        clk_str = f" | Clocks: W={max(0, wtime)/1000:.1f}s B={max(0, btime)/1000:.1f}s" if base_ms > 0 else ""
+        if verbose or (ply + 1) % 10 == 0 or (base_ms > 0 and (wtime < 10000 or btime < 10000)):
+            print(f"    Ply {ply+1:3d}: {move} ({elapsed_ms}ms{depth_str}){clk_str}", flush=True)
+
         # 3-fold repetition / cycle detection heuristic
         if len(moves) >= 8:
             if moves[-4:] == moves[-8:-4]:
@@ -237,8 +268,11 @@ def main():
     parser.add_argument("--time", type=int, default=350, help="Move time in milliseconds (default: 350ms)")
     parser.add_argument("--depth", type=int, default=0, help="Fixed search depth limit (0 = use time instead)")
     parser.add_argument("--hash", type=int, default=64, help="Transposition Table size in MB (default: 64MB)")
+    parser.add_argument("--book", default="", help="Path to Polyglot opening book (.bin)")
+    parser.add_argument("--max-plies", type=int, default=150, help="Maximum plies per game before draw (default: 150)")
     parser.add_argument("--pgn-out", default="", help="Path to write PGN file of all games")
     parser.add_argument("--log-file", default="", help="Path to write detailed markdown match log")
+    parser.add_argument("--quiet", action="store_true", default=False, help="Only print every 10 plies instead of every move")
     args = parser.parse_args()
 
     base_ms = 0
@@ -266,6 +300,8 @@ def main():
     else:
         strength_info = f"Thinking Time: {args.time} ms/move"
     print(f"Games: {args.games} | {strength_info} | Hash: {args.hash} MB")
+    if args.book:
+        print(f"Opening Book: {args.book}")
     print("-" * 65, flush=True)
 
     if not os.path.isfile(e1_path):
@@ -278,7 +314,7 @@ def main():
         print("Tip: Install Stockfish via 'brew install stockfish'")
         sys.exit(1)
 
-    e1 = EngineProcess(e1_path, args.name1, hash_mb=args.hash)
+    e1 = EngineProcess(e1_path, args.name1, hash_mb=args.hash, book_path=args.book)
     e2 = EngineProcess(e2_path, args.name2, elo_limit=args.stockfish_elo, hash_mb=args.hash)
 
     e1_wins = 0
@@ -299,10 +335,15 @@ def main():
             w_name = args.name1 if e1_is_white else args.name2
             b_name = args.name2 if e1_is_white else args.name1
 
+            op_label = f"[{opening_str[:22]}...]" if opening_str else "[startpos]"
+            print(f"\n--- Game {g:2d}/{args.games}: {w_name} (White) vs {b_name} (Black) {op_label} ---", flush=True)
+
             start_t = time.time()
             result, moves, reason = play_game(white_eng, black_eng, time_ms=args.time,
                                               depth=args.depth, initial_moves_str=opening_str,
-                                              base_ms=base_ms, inc_ms=inc_ms)
+                                              max_plies=args.max_plies,
+                                              base_ms=base_ms, inc_ms=inc_ms,
+                                              verbose=not args.quiet)
             dur = time.time() - start_t
 
             if result == "White":

@@ -88,3 +88,53 @@ TEST_F(TacticalBlunderReproTest, PrefersWinningCaptureOverLosingCapture) {
 
     EXPECT_NE(res.best_move, bad_cap);
 }
+
+TEST_F(TacticalBlunderReproTest, RejectsLosingPromotionA7A8Q) {
+    // Game kHCbQW9G Move 42 critical position:
+    // White pawn on a7, Black Bishop on d5 defending a8, Black King on c7.
+    // White King on g1, pawns on b4, d4, f5, g4.
+    // 42. a7a8=Q?? hangs queen to Bxa8 for free (-100 cp SEE, loses passed pawn).
+    Position pos;
+    pos.set_fen("8/P1k5/8/3b1Pp1/1P1P2P1/8/8/6K1 w - - 0 42");
+
+    Move promo_q(SQ_A7, SQ_A8, MF_QUEEN_PROMO);
+    Move promo_r(SQ_A7, SQ_A8, MF_ROOK_PROMO);
+    EXPECT_FALSE(see_ge(pos, promo_q, 0));
+    EXPECT_FALSE(see_ge(pos, promo_r, 0));
+
+    SearchLimits limits;
+    limits.max_depth = 5;
+    limits.move_time_ms = 100;
+    SearchResult res = search(pos, limits);
+
+    // The engine must NEVER choose a suicidal unescorted promotion
+    EXPECT_NE(res.best_move, promo_q);
+    EXPECT_NE(res.best_move, promo_r);
+
+    // Engine should choose winning passed pawn push f6 or King activation
+    Move f6(SQ_F5, SQ_F6, MF_QUIET);
+    Move kf2(SQ_G1, SQ_F2, MF_QUIET);
+    EXPECT_TRUE(res.best_move == f6 || res.best_move == kf2);
+}
+
+TEST_F(TacticalBlunderReproTest, NoPhantomMateScoreAtMove42) {
+    // Game kHCbQW9G Move 42 regression:
+    // Ensure that no iteration up to depth 6 ever generates a phantom mate score (e.g. mate -499).
+    Position pos;
+    pos.set_fen("8/P1k5/8/3b1Pp1/1P1P2P1/8/8/6K1 w - - 0 42");
+
+    bool found_phantom_mate = false;
+    SearchLimits limits;
+    limits.max_depth = 6;
+    limits.info_callback = [&](int depth, Score score, uint64_t nodes, int64_t time_ms, const std::vector<Move>& pv) {
+        (void)depth; (void)nodes; (void)time_ms; (void)pv;
+        if (is_mate_score(score)) {
+            found_phantom_mate = true;
+        }
+    };
+
+    SearchResult res = search(pos, limits);
+    EXPECT_FALSE(found_phantom_mate);
+    EXPECT_FALSE(is_mate_score(res.score));
+    EXPECT_GE(res.depth, 6);
+}

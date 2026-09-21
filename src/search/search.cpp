@@ -18,6 +18,7 @@
 #include "board/bitboard.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace chess {
 
@@ -85,9 +86,8 @@ static Score quiescence(Position& pos, Score alpha, Score beta,
     });
 
     for (Move m : captures) {
-        // SEE Pruning: Prune losing captures in quiescence search (e.g. QxP defended by pawn).
-        // Pawn promotions are exempted as they involve pawn transformation.
-        if (!m.is_promotion() && !see_ge(pos, m, 0)) {
+        // SEE Pruning: Prune losing captures and losing promotions in quiescence search.
+        if (!see_ge(pos, m, 0)) {
             continue;
         }
 
@@ -149,18 +149,59 @@ void clear_tt() {
 // If side_to_move() != root_color, a draw is +CONTEMPT (opponent takes draws against root).
 static constexpr Score CONTEMPT_DRAW_SCORE = 10;
 
+// ── Late Move Reductions (LMR) Table ───────────────────────────────────────
+// Precomputed reduction matrix R[depth][move_count]
+// Based on standard logarithmic formula: R = 0.75 + ln(depth) * ln(move_count) / 2.25
+static constexpr int MAX_LMR_DEPTH = 64;
+static constexpr int MAX_LMR_MOVES = 64;
+static int s_lmr_table[MAX_LMR_DEPTH][MAX_LMR_MOVES];
+
+static void init_lmr_table() {
+    for (int d = 0; d < MAX_LMR_DEPTH; ++d) {
+        for (int m = 0; m < MAX_LMR_MOVES; ++m) {
+            if (d == 0 || m == 0) {
+                s_lmr_table[d][m] = 0;
+            } else {
+                double r = 0.75 + std::log(static_cast<double>(d)) * std::log(static_cast<double>(m)) / 2.25;
+                s_lmr_table[d][m] = std::max(1, static_cast<int>(std::round(r)));
+            }
+        }
+    }
+}
+
+static struct LMRInitializer {
+    LMRInitializer() {
+        init_lmr_table();
+    }
+} s_lmr_initializer;
+
+int get_lmr_reduction(int depth, int move_count) {
+    if (depth <= 0 || move_count <= 0) return 0;
+    int d = std::min(depth, MAX_LMR_DEPTH - 1);
+    int m = std::min(move_count, MAX_LMR_MOVES - 1);
+    return s_lmr_table[d][m];
+}
+
 // ── Negamax alpha-beta ──────────────────────────────────────────────────────
 
 static Score negamax(Position& pos, int depth, Score alpha, Score beta,
-                     int ply, SearchState& state) {
+                     int ply, SearchState& state, Move prev_move = Move::none()) {
     ++state.nodes;
     state.check_time();
     if (state.stop) return SCORE_ZERO;
 
-    // ── Repetition & 50-Move Draw Detection with Win-Nudging Contempt ──
+    // ── Repetition & 50-Move Draw Detection with Dynamic Contempt ──
     if (ply > 0) {
         if (pos.is_repetition(1) || pos.halfmove_clock() >= 100) {
-            return (pos.side_to_move() == state.root_color) ? -CONTEMPT_DRAW_SCORE : CONTEMPT_DRAW_SCORE;
+            Score contempt = CONTEMPT_DRAW_SCORE;
+            if (state.root_static_eval > 50) {
+                // When ahead, root heavily disdains draws (scaled up to 120 cp)
+                contempt = std::min(static_cast<Score>(120), static_cast<Score>(state.root_static_eval * 2 / 3));
+            } else if (state.root_static_eval < -50) {
+                // When losing, drawing is positive reward for root
+                contempt = -std::min(static_cast<Score>(80), static_cast<Score>(-state.root_static_eval / 2));
+            }
+            return (pos.side_to_move() == state.root_color) ? -contempt : contempt;
         }
     }
 
@@ -200,23 +241,28 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
     }
 
     // ── Reverse Futility Pruning (Static Null Move Pruning) ──
-    // At shallow depths, if static evaluation is much higher than beta by a safe margin,
+    // At shallow/medium depths, if static evaluation is much higher than beta by a safe margin,
     // return a beta cutoff without searching deeper (saves 30-40% leaf nodes).
-    if (!in_check && depth <= 3 && ply > 0 && !is_mate_score(beta)) {
-        Score static_eval = evaluate(pos);
-        Score margin = 120 * depth;
-        if (static_eval - margin >= beta) {
-            return static_eval - margin;
+    Score static_eval = SCORE_NONE;
+    if (!in_check && depth <= 6 && ply > 0) {
+        static_eval = evaluate(pos);
+        if (!is_mate_score(beta)) {
+            Score margin = (depth <= 3) ? (100 * depth) : (75 * depth);
+            if (static_eval - margin >= beta) {
+                return static_eval - margin;
+            }
         }
     }
 
-    // ── Null Move Pruning (Official Step 3: Conservative R = 2, requires non-pawns) ──
+    // ── Null Move Pruning (Adaptive R = 2 + depth / 4, requires non-pawns) ──
     if (!in_check && depth >= 3 && ply > 0) {
         Bitboard non_pawns = (pos.pieces(pos.side_to_move()) ^ pos.pieces(pos.side_to_move(), PAWN))
                            & ~(1ULL << static_cast<int>(pos.king_square(pos.side_to_move())));
         if (non_pawns) {
+            int r_nmp = 2 + depth / 4;
+            int null_depth = std::max(0, depth - 1 - r_nmp);
             pos.make_null_move();
-            Score null_score = -negamax(pos, depth - 1 - 2, -beta, -beta + 1, ply + 1, state);
+            Score null_score = -negamax(pos, null_depth, -beta, -beta + 1, ply + 1, state);
             pos.unmake_null_move();
 
             if (state.stop) return SCORE_ZERO;
@@ -243,36 +289,83 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
     }
 
     // Move Ordering (docs/11 §3–§11, §20):
-    // TT move -> Promotions -> Captures (MVV-LVA) -> Killers -> History -> Quiet
-    state.orderer.order_moves(pos, moves, tt_move, ply);
+    // TT move -> Promotions -> Captures (MVV-LVA) -> Killers -> Countermove -> History -> Quiet
+    state.orderer.order_moves(pos, moves, tt_move, ply, prev_move);
 
     Score best = -SCORE_INFINITE;
     Move best_move_found = Move::none();
 
+    Move searched_quiets[64];
+    int num_searched_quiets = 0;
+
     for (size_t i = 0; i < moves.size(); ++i) {
         Move m = moves[i];
+        bool is_quiet = !m.is_capture() && !m.is_promotion();
+        if (is_quiet && num_searched_quiets < 64) {
+            searched_quiets[num_searched_quiets++] = m;
+        }
+
         pos.make_move(m);
+        bool gives_check = pos.in_check();
+
+        // ── Frontier Futility Pruning ──
+        // At depths 1-2, if static evaluation is far below alpha, quiet non-checking
+        // moves have virtually zero probability of raising alpha.
+        // Never prune the first move (i == 0) — at least one move must be searched.
+        if (i > 0 && depth <= 2 && ply > 0 && is_quiet && !in_check && !gives_check && !is_mate_score(alpha)) {
+            if (static_eval == SCORE_NONE) {
+                pos.unmake_move(m);
+                static_eval = evaluate(pos);
+                pos.make_move(m);
+            }
+            Score futility_margin = 130 * depth;
+            if (static_eval + futility_margin <= alpha) {
+                pos.unmake_move(m);
+                continue;
+            }
+        }
 
         Score score;
-        bool is_quiet = !m.is_capture() && !m.is_promotion();
-        bool gives_check = pos.in_check();
+
+        // ── Tactical Extensions (Stockfish / Ethereal / Berserk) ──
+        // Passed Pawn Push Extension: When a pawn advances to the 7th rank (1 square from queen),
+        // extend depth by +1 so the engine decisively calculates the promotion.
+        int ext = 0;
+        Piece moved_p = pos.piece_on(m.to());
+        if (piece_type(moved_p) == PAWN) {
+            Color mover = (pos.side_to_move() == WHITE) ? BLACK : WHITE;
+            if (relative_rank(mover, m.to()) == 6) {
+                ext = 1;
+            }
+        }
+        int next_depth = depth - 1 + ext;
 
         if (i == 0) {
             // PV move: search with full alpha-beta window
-            score = -negamax(pos, depth - 1, -beta, -alpha, ply + 1, state);
+            score = -negamax(pos, next_depth, -beta, -alpha, ply + 1, state, m);
         } else {
-            // Non-PV moves: Principal Variation Search (PVS) with null-window
-            if (i >= 6 && depth >= 4 && is_quiet && !in_check && !gives_check) {
-                // Reduced null-window search (LMR)
-                score = -negamax(pos, depth - 2, -alpha - 1, -alpha, ply + 1, state);
-            } else {
-                // Full depth null-window search
-                score = -negamax(pos, depth - 1, -alpha - 1, -alpha, ply + 1, state);
+            // Non-PV moves: Principal Variation Search (PVS) with adaptive LMR
+            bool is_killer = (ply < MAX_SEARCH_PLY && (m == state.orderer.killer(ply, 0) || m == state.orderer.killer(ply, 1)));
+            int r = 0;
+            if (i >= 3 && depth >= 3 && is_quiet && !in_check && !gives_check && !is_killer) {
+                r = get_lmr_reduction(depth, static_cast<int>(i));
+                r = std::clamp(r, 1, depth - 2);
             }
 
-            // If null-window search unexpectedly beats alpha, re-search with full window!
-            if (score > alpha && score < beta) {
-                score = -negamax(pos, depth - 1, -beta, -alpha, ply + 1, state);
+            if (r > 0) {
+                // Reduced null-window search (LMR)
+                score = -negamax(pos, std::max(0, next_depth - r), -alpha - 1, -alpha, ply + 1, state, m);
+            } else {
+                score = alpha + 1; // Force null-window full-depth search
+            }
+
+            // Re-search at full depth if reduced search exceeded alpha, or if not reduced
+            if (score > alpha) {
+                score = -negamax(pos, next_depth, -alpha - 1, -alpha, ply + 1, state, m);
+                // If null-window search unexpectedly beats alpha and hasn't hit beta, re-search with full window!
+                if (score > alpha && score < beta) {
+                    score = -negamax(pos, next_depth, -beta, -alpha, ply + 1, state, m);
+                }
             }
         }
 
@@ -295,9 +388,14 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
             if (i == 0) {
                 state.orderer.record_first_move_cutoff();
             }
-            state.orderer.record_cutoff(pos.side_to_move(), m, depth, ply);
+            state.orderer.record_cutoff(pos.side_to_move(), m, depth, ply, prev_move);
             break;
         }
+    }
+
+    // Safety fallback: if all moves failed low or were pruned, do not return checkmate
+    if (best == -SCORE_INFINITE) {
+        best = alpha;
     }
 
     // ── Transposition Table Store (docs/10 §22) ─────────────────────────────
@@ -319,7 +417,7 @@ static Score negamax(Position& pos, int depth, Score alpha, Score beta,
 
 // ── Root search at a fixed depth ────────────────────────────────────────────
 
-static SearchResult root_search(Position& pos, int depth, SearchState& state) {
+static SearchResult root_search(Position& pos, int depth, Score alpha, Score beta, SearchState& state) {
     SearchResult result;
     result.depth = depth;
 
@@ -332,6 +430,9 @@ static SearchResult root_search(Position& pos, int depth, SearchState& state) {
         return result;
     }
 
+    result.best_move = moves[0];
+    result.score = -SCORE_INFINITE;
+
     // Order moves at root (docs/11 §12)
     TTEntry root_entry;
     Move root_tt_move = Move::none();
@@ -340,8 +441,6 @@ static SearchResult root_search(Position& pos, int depth, SearchState& state) {
     }
     state.orderer.order_moves(pos, moves, root_tt_move, 0);
 
-    Score alpha = -SCORE_INFINITE;
-    Score beta  =  SCORE_INFINITE;
     Score best  = -SCORE_INFINITE;
     Score orig_alpha = alpha;
 
@@ -353,13 +452,13 @@ static SearchResult root_search(Position& pos, int depth, SearchState& state) {
 
         if (i == 0) {
             // PV move: full window
-            score = -negamax(pos, depth - 1, -beta, -alpha, 1, state);
+            score = -negamax(pos, depth - 1, -beta, -alpha, 1, state, m);
         } else {
             // Non-PV moves: null-window search (PVS)
-            score = -negamax(pos, depth - 1, -alpha - 1, -alpha, 1, state);
-            if (score > alpha && score < beta) {
+            score = -negamax(pos, depth - 1, -alpha - 1, -alpha, 1, state, m);
+            if (score > alpha) {
                 // Re-search at full window if null-window unexpectedly beats alpha
-                score = -negamax(pos, depth - 1, -beta, -alpha, 1, state);
+                score = -negamax(pos, depth - 1, -beta, -alpha, 1, state, m);
             }
         }
 
@@ -375,6 +474,10 @@ static SearchResult root_search(Position& pos, int depth, SearchState& state) {
 
         if (best > alpha) {
             alpha = best;
+        }
+
+        if (alpha >= beta) {
+            break; // Beta cutoff at root
         }
     }
 
@@ -450,6 +553,7 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
     }
 
     // Iterative deepening loop
+    state.root_static_eval = evaluate(pos);
     Move last_best_move = Move::none();
     Move last_sound_move = Move::none();
     int stable_depths = 0;
@@ -460,7 +564,7 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
     bool had_root_tt = state.tt && state.tt->probe(pos.zobrist_key(), root_tt_entry);
 
     for (int depth = 1; depth <= limits.max_depth; ++depth) {
-        SearchResult iteration = root_search(pos, depth, state);
+        SearchResult iteration = root_search(pos, depth, -SCORE_INFINITE, SCORE_INFINITE, state);
 
         // If search was stopped mid-iteration, don't use partial results
         // (docs/09 §15: incomplete iteration must not overwrite last completed)
@@ -522,9 +626,21 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
             last_sound_move = completed.best_move;
         }
 
+        // ── Emergency Scramble Panic Exit (< 5 sec remaining, no increment) ──
+        // When remaining clock time is critical (hard_limit <= 120ms or move_time_ms <= 80ms):
+        // Once depth >= 4 is completed and the chosen move is sound (SEE >= 0) with no score collapse,
+        // stop immediately to ensure the move is played before the flag falls.
+        bool is_clock_game = !limits.is_fixed_time && (limits.hard_time_ms > 0);
+        bool is_scramble = is_clock_game && (limits.hard_time_ms <= 120 || limits.move_time_ms <= 80);
+        if (is_scramble && depth >= 4) {
+            if (!completed.best_move.is_none() && see_ge(pos, completed.best_move, 0) && completed.score > -200) {
+                break;
+            }
+        }
+
         // ── Fast Decision Early Exit (Anti-Haywire / Anti-Rushing Guard) ──
         // Only bank clock time when:
-        //  1. Reached deep search (depth >= 7 - strictly prohibited before depth 7 to prevent shallow traps!)
+        //  1. Reached deep search (depth >= 8 - strictly prohibited before depth 8 to prevent shallow traps!)
         //  2. 4+ consecutive depths agree on the exact same best move
         //  3. Score is non-volatile (delta <= 25 cp across iterations)
         //  4. Not in check and best move is quiet
@@ -532,10 +648,10 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
         // In sharp/unpredictable/sacrificial positions, this is FALSE and
         // the engine parses all levels using full time!
         bool is_safe_quiet = !completed.best_move.is_capture() && !completed.best_move.is_promotion();
-        if (depth >= 7 && stable_depths >= 4 && !score_volatile && !pos.in_check() &&
+        if (is_clock_game && !is_scramble && depth >= 8 && stable_depths >= 4 && !score_volatile && !pos.in_check() &&
             is_safe_quiet && had_root_tt && soft_limit > 0 &&
-            completed.time_ms >= (soft_limit * 7 / 20)) {
-            break; // Bank remaining 65% clock time safely
+            completed.time_ms >= (soft_limit * 11 / 20)) {
+            break; // Bank remaining 45% clock time safely for future moves in clock games
         }
 
         // Dynamic Elastic Time Allocation:
@@ -549,8 +665,10 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
                     break;
                 }
             } else {
-                // Calm position: stop if elapsed time >= soft_limit
-                if (completed.time_ms >= soft_limit) {
+                // In fixed movetime games (e.g. 100ms/move), use full 85% allocation
+                // to reach deeper depths instead of abandoning early
+                int64_t target_cutoff = is_clock_game ? soft_limit : (hard_limit * 17 / 20);
+                if (completed.time_ms >= target_cutoff) {
                     break;
                 }
             }
@@ -567,7 +685,23 @@ SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTabl
     // and an earlier depth had chosen a sound non-sacrificing move (SEE >= 0),
     // fall back to the sound move to prevent horizon hallucinations (e.g. Game 33 Nd5??, Game 39 Bxf7+??, Game 41 Rxf7??).
     if (!completed.best_move.is_none()) {
-        if (!see_ge(pos, completed.best_move, -150) && !is_mate_score(completed.score) && completed.score < 150) {
+        bool is_losing_promo = completed.best_move.is_promotion() && !see_ge(pos, completed.best_move, 0);
+        if (is_losing_promo) {
+            // A promotion onto an enemy-defended square without sufficient support hangs the promoted piece.
+            // Never play a losing promotion unless proving a forced checkmate.
+            if (!is_mate_score(completed.score) || completed.score < 0) {
+                if (!last_sound_move.is_none()) {
+                    completed.best_move = last_sound_move;
+                } else {
+                    for (Move m : root_moves) {
+                        if (see_ge(pos, m, 0)) {
+                            completed.best_move = m;
+                            break;
+                        }
+                    }
+                }
+            }
+        } else if (!see_ge(pos, completed.best_move, -150) && !is_mate_score(completed.score) && completed.score < 150) {
             if (!last_sound_move.is_none()) {
                 completed.best_move = last_sound_move;
             }

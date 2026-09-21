@@ -1449,7 +1449,7 @@ TEST(BookTest, EnglishBlack3Nc6_NotE4) {
     EXPECT_EQ(move_to_uci(response), "b8c6");
 }
 
-TEST(BookTest, RetiBenoniWhite3b4) {
+TEST(BookTest, RetiBenoniWhite3e3) {
     Position pos;
     pos.set_startpos();
     // 1.Nf3 d5 2.c4 d4
@@ -1461,7 +1461,7 @@ TEST(BookTest, RetiBenoniWhite3b4) {
     }
     Move response = get_book_move(pos);
     EXPECT_FALSE(response.is_none());
-    EXPECT_EQ(move_to_uci(response), "b2b4");
+    EXPECT_EQ(move_to_uci(response), "e2e3");
 }
 
 TEST(BookTest, ItalianBlack6OO_NotNd4) {
@@ -1493,6 +1493,910 @@ TEST(BookTest, SicilianAccDragonWhite4dxc5) {
     EXPECT_FALSE(response.is_none());
     EXPECT_EQ(move_to_uci(response), "d4c5");
 }
+
+TEST(BookTest, ScotchGoringGambitTransposition3Nc6) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 e5 2.d4 exd4 3.Nf3
+    std::vector<std::string> moves = {"e2e4", "e7e5", "d2d4", "e5d4", "g1f3"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "b8c6");
+}
+
+TEST(BookTest, SicilianClassicalScheveningen5e6) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 c5 2.Nf3 d6 3.Nc3 Nf6 4.a4 Nc6 5.h3
+    std::vector<std::string> moves = {"e2e4", "c7c5", "g1f3", "d7d6", "b1c3", "g8f6", "a2a4", "b8c6", "h2h3"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "e7e6");
+}
+
+TEST(BookTest, ItalianTwoKnights4d3Be7White5c3) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.d3 Be7
+    std::vector<std::string> moves = {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6", "d2d3", "f8e7"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "c2c3");
+}
+
+TEST(BookTest, ItalianGiuocoPianoClassical7Bd2Bxd2) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Bd2
+    std::vector<std::string> moves = {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6", "d2d4", "e5d4", "c3d4", "c5b4", "c1d2"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "b4d2");
+}
+
+TEST(BookTest, QueensPawn3g3Bf54Bg2e6) {
+    Position pos;
+    pos.set_startpos();
+    // 1.d4 d5 2.Nf3 Nf6 3.g3 Bf5 4.Bg2
+    std::vector<std::string> moves = {"d2d4", "d7d5", "g1f3", "g8f6", "g2g3", "c8f5", "f1g2"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "e7e6");
+}
+
+TEST(BookTest, SicilianMoscowAlapin7Re1Black7e6) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 c5 2.Nf3 d6 3.c3 Nf6 4.Bb5+ Bd7 5.Bxd7+ Qxd7 6.O-O Nc6 7.Re1
+    std::vector<std::string> moves = {"e2e4", "c7c5", "g1f3", "d7d6", "c2c3", "g8f6", "f1b5", "c8d7", "b5d7", "d8d7", "e1g1", "b8c6", "f1e1"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "e7e6");
+}
+
+TEST(BookTest, SicilianAntiSicilian3Bc4Scheveningen6e6) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 c5 2.Nf3 d6 3.Bc4 Nf6 4.Nc3 Nc6 5.d4 cxd4 6.Nxd4
+    std::vector<std::string> moves = {"e2e4", "c7c5", "g1f3", "d7d6", "f1c4", "g8f6", "b1c3", "b8c6", "d2d4", "c5d4", "f3d4"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "e7e6");
+}
+
+TEST(BookTest, SicilianMoscowCanal4Bb5Bd75Bxd7Qxd7) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Bb5+ Bd7 5.Bxd7+
+    std::vector<std::string> moves = {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f1b5", "c8d7", "b5d7"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "d8d7");
+}
+
+TEST(BookTest, ItalianGiuocoPiano6e5Black6d5) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.e5
+    std::vector<std::string> moves = {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6", "d2d4", "e5d4", "e4e5"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "d7d5");
+}
+
+TEST(BookTest, ViennaCenterGame6Be3BlackBxe3) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 e5 2.Nc3 Nf6 3.d4 exd4 4.Qxd4 Nc6 5.Qd3 Bc5 6.Be3
+    std::vector<std::string> moves = {"e2e4", "e7e5", "b1c3", "g8f6", "d2d4", "e5d4", "d1d4", "b8c6", "d4d3", "f8c5", "c1e3"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "c5e3");
+}
+
+
+TEST(BookTest, RetiQueensPawn3d4BlackBf5) {
+    Position pos;
+    pos.set_startpos();
+    // 1.Nf3 d5 2.e3 Nf6 3.d4
+    std::vector<std::string> moves = {"g1f3", "d7d5", "e2e3", "g8f6", "d2d4"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "c8f5");
+}
+
+TEST(BookTest, RetiQGAWhite7Qe2) {
+    Position pos;
+    pos.set_startpos();
+    // 1.Nf3 d5 2.c4 dxc4 3.e3 e6 4.Bxc4 Be7 5.O-O a6 6.d4 Nf6
+    std::vector<std::string> moves = {"g1f3", "d7d5", "c2c4", "d5c4", "e2e3", "e7e6", "f1c4", "f8e7", "e1g1", "a7a6", "d2d4", "g8f6"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "d1e2");
+}
+
+TEST(BookTest, English2Nf3Black2Nc6) {
+    Position pos;
+    pos.set_startpos();
+    // 1.c4 e5 2.Nf3
+    std::vector<std::string> moves = {"c2c4", "e7e5", "g1f3"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "b8c6");
+}
+
+TEST(BookTest, SicilianClassical4h3Black4e6) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 c5 2.Nf3 d6 3.Nc3 Nf6 4.h3
+    std::vector<std::string> moves = {"e2e4", "c7c5", "g1f3", "d7d6", "b1c3", "g8f6", "h2h3"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "e7e6");
+}
+
+TEST(BookTest, ItalianGiuocoPiano6b4Black6Bb6) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.b4
+    std::vector<std::string> moves = {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6", "d2d4", "e5d4", "b2b4"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "c5b6");
+}
+
+TEST(BookTest, Grunfeld6h4Black6c5) {
+    Position pos;
+    pos.set_startpos();
+    // 1.d4 Nf6 2.c4 g6 3.Nc3 d5 4.Nf3 Bg7 5.cxd5 Nxd5 6.h4
+    std::vector<std::string> moves = {"d2d4", "g8f6", "c2c4", "g7g6", "b1c3", "d7d5", "g1f3", "f8g7", "c4d5", "f6d5", "h2h4"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "c7c5");
+}
+
+TEST(BookTest, English3Qc24e3Black4d5) {
+    Position pos;
+    pos.set_startpos();
+    // 1.c4 e5 2.Nf3 Nc6 3.Qc2 Nf6 4.e3
+    std::vector<std::string> moves = {"c2c4", "e7e5", "g1f3", "b8c6", "d1c2", "g8f6", "e2e3"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "d7d5");
+}
+
+TEST(BookTest, CaroKannAdvance5Nd2Black5c5) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 c6 2.d4 d5 3.e5 Bf5 4.c3 e6 5.Nd2
+    std::vector<std::string> moves = {"e2e4", "c7c6", "d2d4", "d7d5", "e4e5", "c8f5", "c2c3", "e7e6", "b1d2"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "c6c5");
+}
+
+TEST(BookTest, ViennaCenterGame6Qg3Black6Castles) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 e5 2.Nc3 Nf6 3.d4 exd4 4.Qxd4 Nc6 5.Qd3 Bc5 6.Qg3
+    std::vector<std::string> moves = {"e2e4", "e7e5", "b1c3", "g8f6", "d2d4", "e5d4", "d1d4", "b8c6", "d4d3", "f8c5", "d3g3"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "e8g8");
+}
+
+TEST(BookTest, CaroKann3a5White6Bf4) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 c6 2.d4 d5 3.Nc3 a5 4.exd5 cxd5 5.Nf3 Nf6
+    std::vector<std::string> moves = {"e2e4", "c7c6", "d2d4", "d7d5", "b1c3", "a7a5", "e4d5", "c6d5", "g1f3", "g8f6"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "c1f4");
+}
+
+TEST(BookTest, FrenchDefense4Bd3Black4c5) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 e6 2.d4 d5 3.Nc3 Nf6 4.Bd3
+    std::vector<std::string> moves = {"e2e4", "e7e6", "d2d4", "d7d5", "b1c3", "g8f6", "f1d3"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "c7c5");
+}
+
+TEST(BookTest, SlavExchange4Nc6White5e3) {
+    Position pos;
+    pos.set_startpos();
+    // 1.d4 d5 2.c4 c6 3.cxd5 cxd5 4.Bf4 Nc6
+    std::vector<std::string> moves = {"d2d4", "d7d5", "c2c4", "c7c6", "c4d5", "c6d5", "c1f4", "b8c6"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "e2e3");
+}
+
+TEST(BookTest, RetiQP4Be2Black4e6) {
+    Position pos;
+    pos.set_startpos();
+    // 1.Nf3 d5 2.d4 Nf6 3.e3 Bf5 4.Be2
+    std::vector<std::string> moves = {"g1f3", "d7d5", "d2d4", "g8f6", "e2e3", "c8f5", "f1e2"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "e7e6");
+}
+
+TEST(BookTest, EnglishFourKnights4Bc5White5Bg2) {
+    Position pos;
+    pos.set_startpos();
+    // 1.c4 e5 2.Nc3 Nc6 3.g3 Nf6 4.Nf3 Bc5
+    std::vector<std::string> moves = {"c2c4", "e7e5", "b1c3", "b8c6", "g2g3", "g8f6", "g1f3", "f8c5"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "f1g2");
+}
+
+TEST(BookTest, RetiQGA4a6White5Castles) {
+    Position pos;
+    pos.set_startpos();
+    // 1.Nf3 d5 2.c4 dxc4 3.e3 c5 4.Bxc4 a6
+    std::vector<std::string> moves = {"g1f3", "d7d5", "c2c4", "d5c4", "e2e3", "c7c5", "f1c4", "a7a6"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "e1g1");
+}
+
+TEST(BookTest, Sicilian4Qxd45Qd1Nf6Black6e6) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Qxd4 Nc6 5.Qd1 Nf6 6.Bc4
+    std::vector<std::string> moves = {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "d1d4", "b8c6", "d4d1", "g8f6", "f1c4"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "e7e6");
+}
+
+TEST(BookTest, London5Bb5Black6e6) {
+    Position pos;
+    pos.set_startpos();
+    // 1.d4 d5 2.Bf4 Nf6 3.e3 c5 4.Nf3 Bf5 5.Bb5+ Nc6 6.O-O
+    std::vector<std::string> moves = {"d2d4", "d7d5", "c1f4", "g8f6", "e2e3", "c7c5", "g1f3", "c8f5", "f1b5", "b8c6", "e1g1"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "e7e6");
+}
+
+TEST(BookTest, London5Nc3Black5a6) {
+    Position pos;
+    pos.set_startpos();
+    // 1.d4 Nf6 2.Bf4 d5 3.e3 c5 4.Nf3 Bf5 5.Nc3
+    std::vector<std::string> moves = {"d2d4", "g8f6", "c1f4", "d7d5", "e2e3", "c7c5", "g1f3", "c8f5", "b1c3"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "a7a6");
+}
+
+TEST(BookTest, Italian6Bd5Black6Castles) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.Bd5
+    std::vector<std::string> moves = {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6", "d2d4", "e5d4", "c4d5"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "e8g8");
+}
+
+TEST(BookTest, BalticWhite10Castles) {
+    Position pos;
+    pos.set_startpos();
+    // 1.d4 d5 2.c4 Bf5 3.cxd5 Bxb1 4.Qa4+ c6 5.Rxb1 Qxd5 6.Nf3 g6 7.e3 Bg7 8.Bc4 Qf5 9.Qb3 Nd7
+    std::vector<std::string> moves = {
+        "d2d4", "d7d5", "c2c4", "c8f5", "c4d5", "f5b1", "d1a4", "c7c6",
+        "a1b1", "d8d5", "g1f3", "g7g6", "e2e3", "f8g7", "f1c4", "d5f5",
+        "a4b3", "b8d7"
+    };
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "e1g1");
+}
+
+TEST(BookTest, SlavWhite4Nc3) {
+    Position pos;
+    pos.set_startpos();
+    // 1.d4 d5 2.c4 c6 3.cxd5 Nf6
+    std::vector<std::string> moves = {"d2d4", "d7d5", "c2c4", "c7c6", "c4d5", "g8f6"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "b1c3");
+}
+
+TEST(BookTest, OldBenoniWhite2d5) {
+    Position pos;
+    pos.set_startpos();
+    // 1.d4 c5
+    std::vector<std::string> moves = {"d2d4", "c7c5"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "d4d5");
+}
+
+TEST(BookTest, SlavBlack5Bg6) {
+    Position pos;
+    pos.set_startpos();
+    // 1.d4 d5 2.c4 c6 3.Nf3 Nf6 4.Nbd2 Bf5 5.Nh4
+    std::vector<std::string> moves = {"d2d4", "d7d5", "c2c4", "c7c6", "g1f3", "g8f6", "b1d2", "c8f5", "f3h4"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "f5g6");
+}
+
+TEST(BookTest, RetiBlack4Bf5) {
+    Position pos;
+    pos.set_startpos();
+    // 1.Nf3 d5 2.e3 Nf6 3.c4 c6 4.a3
+    std::vector<std::string> moves = {"g1f3", "d7d5", "e2e3", "g8f6", "c2c4", "c7c6", "a2a3"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "c8f5");
+}
+
+TEST(BookTest, RuyLopezWhite6Re1) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7
+    std::vector<std::string> moves = {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5a4", "g8f6", "e1g1", "f8e7"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "f1e1");
+}
+
+TEST(BookTest, RuyLopezWhite8c3) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 d6
+    std::vector<std::string> moves = {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5a4", "g8f6", "e1g1", "f8e7", "f1e1", "b7b5", "a4b3", "d7d6"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "c2c3");
+}
+
+TEST(BookTest, LondonBlack4Nc6) {
+    Position pos;
+    pos.set_startpos();
+    // 1.d4 d5 2.Bf4 Nf6 3.e3 c5 4.Be2
+    std::vector<std::string> moves = {"d2d4", "d7d5", "c1f4", "g8f6", "e2e3", "c7c5", "f1e2"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "b8c6");
+}
+
+TEST(BookTest, CaroKannBlack8Bh5) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 c6 2.c3 d5 3.exd5 cxd5 4.d4 Nc6 5.Bd3 Nf6 6.Nf3 Bg4 7.Bf4 e6 8.h3
+    std::vector<std::string> moves = {"e2e4", "c7c6", "c2c3", "d7d5", "e4d5", "c6d5", "d2d4", "b8c6", "f1d3", "g8f6", "g1f3", "c8g4", "c1f4", "e7e6", "h2h3"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "g4h5");
+}
+
+TEST(BookTest, CaroKannWhite10c4) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nf6 5.Nxf6+ gxf6 6.Bc4 Qd6 7.Nf3 a6 8.O-O Be6 9.Bxe6 fxe6
+    std::vector<std::string> moves = {
+        "e2e4", "c7c6", "d2d4", "d7d5", "b1c3", "d5e4",
+        "c3e4", "g8f6", "e4f6", "g7f6", "f1c4", "d8d6",
+        "g1f3", "a7a6", "e1g1", "c8e6", "c4e6", "f7e6"
+    };
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "c2c4");
+}
+
+TEST(BookTest, SicilianWhite12Re1) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 c5 2.Nf3 Nc6 3.d4 Qa5+ 4.Bd2 Qc7 5.d5 Nd8 6.Nc3 f6 7.Bc4 e5 8.dxe6 dxe6 9.Nb5 Qc6 10.O-O a6 11.Na3 Ne7
+    std::vector<std::string> moves = {
+        "e2e4", "c7c5", "g1f3", "b8c6", "d2d4", "d8a5",
+        "c1d2", "a5c7", "d4d5", "c6d8", "b1c3", "f7f6",
+        "f1c4", "e7e5", "d5e6", "d7e6", "c3b5", "c7c6",
+        "e1g1", "a7a6", "b5a3", "g8e7"
+    };
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "f1e1");
+}
+
+TEST(BookTest, EnglishWhite4d4) {
+    Position pos;
+    pos.set_startpos();
+    // 1.c4 c5 2.Nf3 Nf6 3.Nc3 e6
+    std::vector<std::string> moves = {"c2c4", "c7c5", "g1f3", "g8f6", "b1c3", "e7e6"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "d2d4");
+}
+
+TEST(BookTest, NajdorfWhite9Be2) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 a6 6.Be3 e5 7.Nf3 Nc6 8.Bc4 Na5
+    std::vector<std::string> moves = {
+        "e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4",
+        "f3d4", "g8f6", "b1c3", "a7a6", "c1e3", "e7e5",
+        "d4f3", "b8c6", "f1c4", "c6a5"
+    };
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "c4e2");
+}
+
+TEST(BookTest, PetroffWhite7c3) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 e5 2.Nf3 Nf6 3.Nxe5 d6 4.Nf3 Nxe4 5.d4 d5 6.Bd3 Bb4+
+    std::vector<std::string> moves = {
+        "e2e4", "e7e5", "g1f3", "g8f6", "f3e5", "d7d6",
+        "e5f3", "f6e4", "d2d4", "d6d5", "f1d3", "f8b4"
+    };
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "c2c3");
+}
+
+TEST(BookTest, OldIndianBlack6g6) {
+    Position pos;
+    pos.set_startpos();
+    // 1.d4 Nf6 2.c4 d6 3.Nc3 e5 4.e4 exd4 5.Qxd4 Nc6 6.Qd2
+    std::vector<std::string> moves = {
+        "d2d4", "g8f6", "c2c4", "d7d6", "b1c3", "e7e5",
+        "e2e4", "e5d4", "d1d4", "b8c6", "d4d2"
+    };
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "g7g6");
+}
+
+TEST(BookTest, LondonBlack6Nbd7) {
+    Position pos;
+    pos.set_startpos();
+    // 1.d4 d5 2.Nf3 Nf6 3.Bf4 c5 4.e3 Bf5 5.Nbd2 e6 6.Ne5
+    std::vector<std::string> moves = {
+        "d2d4", "d7d5", "g1f3", "g8f6", "c1f4", "c7c5",
+        "e2e3", "c8f5", "b1d2", "e7e6", "f3e5"
+    };
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "b8d7");
+}
+
+TEST(BookTest, GrunfeldBlack7Bd7) {
+    Position pos;
+    pos.set_startpos();
+    // 1.d4 Nf6 2.c4 g6 3.Nf3 d5 4.cxd5 Nxd5 5.Qb3 Nc6 6.e4 Nf6 7.Bb5
+    std::vector<std::string> moves = {
+        "d2d4", "g8f6", "c2c4", "g7g6", "g1f3", "d7d5",
+        "c4d5", "f6d5", "d1b3", "b8c6", "e2e4", "d5f6", "f1b5"
+    };
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "c8d7");
+}
+
+TEST(BookTest, SlavBlack7Qb6) {
+    Position pos;
+    pos.set_startpos();
+    // 1.Nf3 d5 2.d4 Nf6 3.c4 c6 4.cxd5 cxd5 5.Bf4 Nc6 6.e3 Bf5 7.Qb3
+    std::vector<std::string> moves = {
+        "g1f3", "d7d5", "d2d4", "g8f6", "c2c4", "c7c6",
+        "c4d5", "c6d5", "c1f4", "b8c6", "e2e3", "c8f5", "d1b3"
+    };
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "d8b6");
+}
+
+TEST(BookTest, QGAWhite6Oo) {
+    Position pos;
+    pos.set_startpos();
+    // 1.d4 d5 2.c4 dxc4 3.e3 a6 4.Bxc4 Nf6 5.Nf3 Nbd7
+    std::vector<std::string> moves = {
+        "d2d4", "d7d5", "c2c4", "d5c4", "e2e3", "a7a6",
+        "f1c4", "g8f6", "g1f3", "b8d7"
+    };
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "e1g1");
+}
+
+TEST(BookTest, GiuocoPianoBlack6a6) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.O-O Nf6 5.d3 d6 6.Nc3
+    std::vector<std::string> moves = {
+        "e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5",
+        "e1g1", "g8f6", "d2d3", "d7d6", "b1c3"
+    };
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "a7a6");
+}
+
+TEST(BookTest, CaroKannBlack4h5) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 c6 2.d4 d5 3.e5 Bf5 4.h4
+    std::vector<std::string> moves = {
+        "e2e4", "c7c6", "d2d4", "d7d5", "e4e5", "c8f5", "h2h4"
+    };
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "h7h5");
+}
+
+TEST(BookTest, WebExtendedFrenchWinawer) {
+    Position pos;
+    pos.set_startpos();
+    // French Defense Winawer: 1. e4 e6 2. d4 d5 3. Nc3 Bb4
+    std::vector<std::string> moves = {"e2e4", "e7e6", "d2d4", "d7d5", "b1c3", "f8b4"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+}
+
+TEST(BookTest, WebExtendedSicilianNajdorf) {
+    Position pos;
+    pos.set_startpos();
+    // Sicilian Najdorf: 1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6
+    std::vector<std::string> moves = {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3", "a7a6"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+}
+
+TEST(BookTest, WebExtendedKingsIndian) {
+    Position pos;
+    pos.set_startpos();
+    // King's Indian: 1. d4 Nf6 2. c4 g6 3. Nc3 Bg7
+    std::vector<std::string> moves = {"d2d4", "g8f6", "c2c4", "g7g6", "b1c3", "f8g7"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+}
+
+TEST(BookTest, BookEnableDisableControl) {
+    Position pos;
+    pos.set_startpos();
+
+    set_book_enabled(true);
+    EXPECT_TRUE(is_book_enabled());
+    Move m_enabled = get_book_move(pos);
+    EXPECT_FALSE(m_enabled.is_none());
+
+    set_book_enabled(false);
+    EXPECT_FALSE(is_book_enabled());
+    Move m_disabled = get_book_move(pos);
+    EXPECT_TRUE(m_disabled.is_none());
+
+    // Re-enable
+    set_book_enabled(true);
+    EXPECT_TRUE(is_book_enabled());
+}
+
+TEST(BookTest, PolyglotIntegrationInBookMove) {
+    Position pos;
+    pos.set_startpos();
+
+    // Verify loading Polyglot book via API
+    bool loaded = set_polyglot_book_path("books/web_book.bin") ||
+                  set_polyglot_book_path("../books/web_book.bin") ||
+                  set_polyglot_book_path("reference/books/web_book.bin") ||
+                  set_polyglot_book_path("../reference/books/web_book.bin");
+    ASSERT_TRUE(loaded);
+    EXPECT_TRUE(has_polyglot_book());
+
+    Move m = get_book_move(pos);
+    EXPECT_FALSE(m.is_none());
+
+    // Clean up
+    set_polyglot_book_path("");
+    EXPECT_FALSE(has_polyglot_book());
+}
+
+TEST(BookTest, DanishCenterGambitBlack3d5) {
+    Position pos;
+    pos.set_startpos();
+    // 1.e4 e5 2.d4 exd4 3.c3
+    std::vector<std::string> moves = {"e2e4", "e7e5", "d2d4", "e5d4", "c2c3"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "d7d5");
+}
+
+TEST(BookTest, FrenchSteinitzWhite5f4) {
+    Position pos;
+    pos.set_startpos();
+    // 1. e4 e6 2. d4 d5 3. Nc3 Nf6 4. e5 Nfd7
+    std::vector<std::string> moves = {"e2e4", "e7e6", "d2d4", "d7d5", "b1c3", "g8f6", "e4e5", "f6d7"};
+    for (const auto& uci : moves) {
+        Move m = parse_uci_move(pos, uci);
+        ASSERT_FALSE(m.is_none());
+        pos.make_move(m);
+    }
+    Move response = get_book_move(pos);
+    EXPECT_FALSE(response.is_none());
+    EXPECT_EQ(move_to_uci(response), "f2f4");
+}
+
+
 
 
 

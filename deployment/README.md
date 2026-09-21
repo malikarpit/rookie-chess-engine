@@ -1,6 +1,6 @@
 # Lichess Deployment & Tournament Integration
 
-This directory contains the deployment package and tournament adapter for connecting **ChessBot** to [Lichess](https://lichess.org) via the official Lichess Bot API.
+This directory contains the deployment package and tournament adapter for connecting **Rookie** to [Lichess](https://lichess.org) via the official Lichess Bot API.
 
 ## Architecture
 

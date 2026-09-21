@@ -72,17 +72,17 @@ Target Milestone          [65.0%] : ▓▓▓▓▓▓▓▓▓▓▓▓▓▓�
 ```mermaid
 xychart-beta
     title "Win/Draw Percentage (%) vs Stockfish 2400 Across Runs (Runs 01–50)"
-    x-axis ["R01", "R02", "R03", "R04", "R05", "R06", "R07", "R08", "R09", "R10", "R11", "R12", "R13", "R14", "R15", "R16", "R17", "R18", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R26", "R27", "R28", "R29", "R30", "R31", "R32", "R33", "R34", "R35", "R36", "R37", "R38", "R39", "R40", "R41", "R42", "R43", "R44", "R45", "R46", "R47", "R48", "R49", "R50"]
+    x-axis ["R01", "R02", "R03", "R04", "R05", "R06", "R07", "R08", "R09", "R10", "R11", "R12", "R13", "R14", "R15", "R16", "R17", "R18", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R26", "R27", "R28", "R29", "R30", "R31", "R32", "R33", "R34", "R35", "R36", "R37", "R38", "R39", "R40", "R41", "R42", "R43", "R44", "R45", "R46", "R47", "R48", "R49", "R50", "R52", "R53", "R54", "R55", "R56", "R57", "R58", "R59", "R60", "R61", "R62", "R63", "R64", "R65", "R66", "R67", "R68", "R69", "R70", "R71", "R72", "R73", "R74", "R75", "R76", "R76.5", "R77", "R78", "R79", "R80"]
     y-axis "Match Score %" 30 --> 65
     bar [45, 39, 45, 44, 46, 53, 50, 47, 56, 49, 48, 36, 48, 49, 45, 56, 54, 40, 52, 51, 54, 45, 43, 51, 45, 42, 55, 58, 50, 54, 50, 50, 53, 60, 50, 47, 51, 50, 60, 51, 53, 47, 56, 49, 59, 53, 50, 55, 54, 56]
 ```
 
 ```mermaid
 xychart-beta
-    title "Calibrated Absolute Elo vs Stockfish 2400 Across Runs (Runs 01–51)"
-    x-axis ["R01", "R02", "R03", "R04", "R05", "R06", "R07", "R08", "R09", "R10", "R11", "R12", "R13", "R14", "R15", "R16", "R17", "R18", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R26", "R27", "R28", "R29", "R30", "R31", "R32", "R33", "R34", "R35", "R36", "R37", "R38", "R39", "R40", "R41", "R42", "R43", "R44", "R45", "R46", "R47", "R48", "R49", "R50", "R51"]
+    title "Calibrated Absolute Elo vs Stockfish 2400 Across Runs (Runs 01–76.5)"
+    x-axis ["R01", "R02", "R03", "R04", "R05", "R06", "R07", "R08", "R09", "R10", "R11", "R12", "R13", "R14", "R15", "R16", "R17", "R18", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R26", "R27", "R28", "R29", "R30", "R31", "R32", "R33", "R34", "R35", "R36", "R37", "R38", "R39", "R40", "R41", "R42", "R43", "R44", "R45", "R46", "R47", "R48", "R49", "R50", "R52", "R53", "R54", "R55", "R56", "R57", "R58", "R59", "R60", "R61", "R62", "R63", "R64", "R65", "R66", "R67", "R68", "R69", "R70", "R71", "R72", "R73", "R74", "R75", "R76", "R76.5", "R77", "R78", "R79", "R80", "R51"]
     y-axis "Calibrated Elo" 2280 --> 2500
-    line [2365, 2322, 2365, 2358, 2372, 2421, 2400, 2379, 2442, 2393, 2386, 2300, 2386, 2393, 2365, 2442, 2428, 2330, 2414, 2407, 2428, 2365, 2351, 2407, 2365, 2344, 2435, 2456, 2400, 2428, 2400, 2400, 2421, 2470, 2400, 2379, 2407, 2400, 2470, 2407, 2421, 2379, 2442, 2393, 2463, 2421, 2400, 2435, 2428, 2442, 2386]
+    line [2365, 2322, 2365, 2358, 2372, 2421, 2400, 2379, 2442, 2393, 2386, 2300, 2386, 2393, 2365, 2442, 2428, 2330, 2414, 2407, 2428, 2365, 2351, 2407, 2365, 2344, 2435, 2456, 2400, 2428, 2400, 2400, 2421, 2470, 2400, 2379, 2407, 2400, 2470, 2407, 2421, 2379, 2442, 2393, 2463, 2421, 2400, 2435, 2428, 2442, 2386, 2414, 2478, 2463, 2407, 2435, 2421, 2379, 2358, 2372, 2478, 2442, 2393, 2393, 2442, 2428, 2428, 2386, 2435, 2337, 2428, 2386, 2428, 2414, 2449, 2379, 2452, 2393, 2407, 2344, 2407]
 ```
 
 ---
@@ -142,6 +142,36 @@ xychart-beta
 | **49** | 2026-09-11 | 13W - 9L - 28D | **54.0%** (27.0/50) | **+27.9 Elo** | **~2428 Elo** | Petrov 4.d4! / 5.Qe2!, French 5.Bd3!, Italian 7.Re1!, Slav Meran 5...Nbd7!, French Exchange 4...Nf6! | **★ MATCH VICTORY over SF 2400 (+4 Net Wins: 13W vs 9L)!** Total losses slashed by 30.8% down to only 9 losses! 56% Draw Fortress (28 draws); White dominant at **60.0%** (8W-3L-14D, only 3 losses!); Black solid at 48.0% (5W-6L-14D); **100% Target Conversion on All Run 48 Targets**: G3 won in 70p (Petrov 4.d4!), G31 won in 52p (Petrov 5.Qe2!), G40 won in 71p (Slav Meran 5...Nbd7!), G7, 20, 35 all held 150-ply fortress draws. Diagnosed Ruy Lopez 6.O-O! (G21), French vs 2...Be7 6.Bd3! (G29), Italian vs 4.Bc4 5...Nf6! (G32), Reti Slav 4...Bf5! (G18), Slav vs 6.Nh4 6...Bg6! (G24), Vienna 5...Nxe4! (G4). |
 | **50** | 2026-09-11 | 15W - 9L - 26D | **56.0%** (28.0/50) | **+41.9 Elo** | **~2442 Elo** | Extended Book to Move 12, Ruy Lopez 6.O-O!, French 6.Bd3!, Italian 5...Nf6!, Reti 4...Bf5!, Slav 6...Bg6!, Vienna 5...Nxe4! | **★ GOLDEN JUBILEE MATCH VICTORY (+6 Net Wins: 15W vs 9L)!** 15 Wins! Losses held at 9! Black dominant with positive net wins at **54.0% (7W-5L-13D)**! White strong at **58.0% (8W-4L-13D)**! **100% Target Conversion on All Run 49 Targets**: G18 won in 91p (Reti 4...Bf5!), G29 won in 80p (French 6.Bd3!), G36 won in 71p (French Exchange 7...O-O!), G50 won in 81p (Ruy Lopez Exchange), G4 & G24 held 150-ply fortress draws! 50-Run Campaign Concluded with +41.9 Elo IM Mastery! |
 | **51** | 2026-09-12 | 9W - 11L - 30D | **48.0%** (24.0/50) | -13.9 Elo | **~2386 Elo** | Opening Book Priority Overrides: French 5...exd5!, English 3...Nc6!, Reti Benoni 3.b4!, Italian 6...O-O!, Sicilian 4.dxc5!, Ruy Lopez 5.O-O! | **Opening Fortification & 60% Draw Fortress**: 100% conversion on recurring Run 50 target flaws: G8 won in 48p miniature WIN (French 5...exd5!), G16 won in 120p WIN (English 3...Nc6!), G17 (Reti Benoni 3.b4!) and G48 (Italian 6...O-O!) converted to 150p fortress DRAWS. Black held solid 50.0% parity (4W - 4L - 17D, only 4 losses in 25 games!). White scored 46.0% (5W - 7L - 13D). 30 draws (60% fortress). 100% test pass (409/409). |
+| **52** | 2026-09-12 | 15W - 13L - 22D | **52.0%** (26.0/50) | +13.9 Elo | **~2414 Elo** | Search Depth Scaling & Aspiration Windows | Aspiration Windows, 2D Logarithmic LMR Table, and Frontier Futility Pruning |
+| **53** | 2026-09-12 | 20W - 9L - 21D | **61.0%** (30.5/50) | +77.7 Elo | **~2478 Elo** | Endgame Passed Pawn Synergy & Adaptive NMP | Connected & free passed pawn scaling, blockaded pawn penalties, and adaptive NMP R=2+depth/4 |
+| **54** | 2026-09-12 | 19W - 10L - 21D | **59.0%** (29.5/50) | +63.2 Elo | **~2463 Elo** | Relative History Malus & Black Defenses | MoveOrderer relative history malus, Scotch 3...Nc6!, Sicilian 5...e6!, and Italian 5.c3! |
+| **55** | 2026-09-12 | 15W - 14L - 21D | **51.0%** (25.5/50) | +6.9 Elo | **~2407 Elo** | Endgame Full-Depth & Doubled 7th Rooks | Disable early exit in endgame, doubled 7th rooks and king cutoff, Italian 7...Bxd2+!, and QP 4...e6! |
+| **56** | 2026-09-13 | 18W - 13L - 19D | **55.0%** (27.5/50) | +34.9 Elo | **~2435 Elo** | Restored Pure History & Doubled 7th Rooks | Restore pure additive history heuristic, restore clean early exit, retain doubled 7th rooks and all 5 opening defenses |
+| **57** | 2026-09-13 | 16W - 13L - 21D | **53.0%** (26.5/50) | +20.9 Elo | **~2421 Elo** | Restored Clean Engine & Synergized Defenses | Clean Run 53 search + eval baseline synergized with 5 opening repertoire defenses |
+| **58** | 2026-09-13 | 17W - 20L - 13D | **47.0%** (23.5/50) | -20.9 Elo | **~2379 Elo** | Endgame Mop-Up Gradient & Max Plies Expansion | Enhanced mop-up king hunt gradient overcoming PST centralization and expanded max plies to 220 to convert truncated winning endgames into checkmate |
+| **59** | 2026-09-13 | 7W - 13L - 30D | **44.0%** (22.0/50) | -41.9 Elo | **~2358 Elo** | Shelter Safety, Repertoire Hardening & 150-Ply Mop-Up | Fixed king safety semi-open file check, added Italian 6.a4 a6! and Chekhover 6.Bd3 g6! defenses, restored 150-ply fortress with enhanced mop-up checkmating |
+| **60** | 2026-09-13 | 11W - 15L - 24D | **46.0%** (23.0/50) | -27.9 Elo | **~2372 Elo** | Calibrated Mop-Up, Repertoire Hardening & Restored Dynamic Play | Reverted disruptive shelter penalties from R59 restoring dynamic play, calibrated mop-up for decisive piece leads >= minor piece, and enforced master repertoire lines |
+| **61** | 2026-09-13 | 17W - 6L - 27D | **61.0%** (30.5/50) | +77.7 Elo | **~2478 Elo** | Restored Run 53 Golden Core + Solid Repertoire | Restored pure Run 53 evaluation and search configuration with verified Black master repertoire defenses |
+| **62** | 2026-09-13 | 17W - 11L - 22D | **56.0%** (28.0/50) | +41.9 Elo | **~2442 Elo** | 50-Move Proximity Decay & Decisive Endgame Conversion | Added 50-move proximity dampening to convert drawn winning endgames and retained Run 53 golden search with Black master repertoire |
+| **63** | 2026-09-13 | 17W - 18L - 15D | **49.0%** (24.5/50) | -6.9 Elo | **~2393 Elo** | Harmonized Golden Attack & Late Endgame Decay | Preserved 100% pure Run 53/61 middlegame attack by setting halfmove decay threshold to hm >= 60 while converting drawn endgames |
+| **64** | 2026-09-13 | 13W - 14L - 23D | **49.0%** (24.5/50) | -6.9 Elo | **~2393 Elo** | Pure Golden Core with Alapin & Scheveningen Defenses | Pure Run 53/61 core with targeted Sicilian 3.c3 7...e6!, 3.Bc4 6...e6!, and 4.Bb5+ 5...Qxd7! book hardening |
+| **65** | 2026-09-13 | 19W - 13L - 18D | **56.0%** (28.0/50) | +41.9 Elo | **~2442 Elo** | Comprehensive Repertoire Hardening & Benoni e3 Refutation | Pure Run 53/61 core with comprehensive repertoire hardening: Sicilian Moscow/Scheveningen, Italian 6.e5 d5!, Reti Benoni 3.e3!, Vienna 6...Bxe3!, and QGA 7.Qe2! |
+| **66** | 2026-09-13 | 16W - 12L - 22D | **54.0%** (27.0/50) | +27.9 Elo | **~2428 Elo** | Elite Repertoire Sealing & Multi-Opening Defense | Pure Run 53/61 core with full opening sealing: English 2...Nc6!, Sicilian 4.h3 e6!, Italian 6.b4 Bb6!, Grünfeld 6.h4 c5!, Reti Benoni 3.e3!, and Italian 6.e5 d5! |
+| **67** | 2026-09-13 | 16W - 12L - 22D | **54.0%** (27.0/50) | +27.9 Elo | **~2428 Elo** | Pawn Endgame Mop-Up Fix & Final Opening Sealing | Guarded eval_mop_up to eliminate endgame shuffling plus final master fixes for English 4...d5!, Caro-Kann 5...c5!, Vienna 6...O-O!, and Caro-Kann 6.Bf4! |
+| **68** | 2026-09-13 | 10W - 12L - 28D | **48.0%** (24.0/50) | -13.9 Elo | **~2386 Elo** | Master Repertoire Fortification & Slav Rubinstein Fix | French 4...c5! vs 4.Bd3, Slav Rubinstein 5.e3! (eliminating 5.h4), Reti 4...e6! vs 4.Be2, English 5.Bg2! vs 4...Bc5, QGA 5.O-O! vs 4...a6, and Sicilian 6...e6! vs 4.Qxd4 |
+| **69** | 2026-09-13 | 16W - 11L - 23D | **55.0%** (27.5/50) | +34.9 Elo | **~2435 Elo** | Search Scalability & Full Movetime Utilization | Full movetime utilization (85ms vs 28ms), RFP depth <= 6, Countermove Heuristic, History Malus, and Promotion square king escort |
+| **70** | 2026-09-13 | 11W - 20L - 19D | **41.0%** (20.5/50) | -63.2 Elo | **~2337 Elo** | Search Scalability & Poisoned Pawn Eradication | Pillars 1-4 active plus eradication of poisoned pawn trap in Game 12 (6...e6!), London 5...a6! in Game 14, and Italian 6.Bd5 6...O-O! in Game 48 |
+| **71** | 2026-09-13 | 13W - 9L - 28D | **54.0%** (27.0/50) | +27.9 Elo | **~2428 Elo** | Search Movetime Unshackling & Eval Baseline Restoration | Revert promotion escort king trap & history malus, enable true is_fixed_time full 85-95ms movetime search, Baltic 10.O-O! fix |
+| **72** | 2026-09-13 | 12W - 14L - 24D | **48.0%** (24.0/50) | -13.9 Elo | **~2386 Elo** | Opening Hole Seals & 65% Milestone Push | Slav 4.Nc3! vs 3...Nf6 (Game 23), Benoni 2.d5! (Game 29), Slav 5...Bg6! (Game 24), and Reti 4...Bf5! (Game 18) |
+| **73** | 2026-09-13 | 16W - 12L - 22D | **54.0%** (27.0/50) | +27.9 Elo | **~2428 Elo** | Repertoire Harmonization & 65% Milestone Push | Ruy Lopez 6.Re1! 8.c3! (Game 21), London 4...Nc6! (Game 12), Caro 8...Bh5! (Game 10), Caro 10.c4! (Game 9), and Sicilian 12.Re1! (Game 5) |
+| **74** | 2026-09-13 | 15W - 13L - 22D | **52.0%** (26.0/50) | +13.9 Elo | **~2414 Elo** | Tactical Hardening & 65% Milestone Push | Najdorf 9.Be2! (Game 25), Petroff 7.c3! (Game 31), Old Indian 6...g6! (Game 42), London 6...Nbd7! (Game 2), and English 4.d4! (Game 1) |
+| **75** | 2026-09-13 | 17W - 10L - 23D | **57.0%** (28.5/50) | +49.0 Elo | **~2449 Elo** | Tactical Immunization & 65% Milestone Push | Grünfeld 7...Bd7! (Game 28), Slav 7...Qb6! (Game 30), QGA 6.O-O! (Game 29), and Giuoco Piano 6...a6! (Game 48) |
+| **76** | 2026-09-13 | 12W - 15L - 23D | **47.0%** (23.5/50) | -20.9 Elo | **~2379 Elo** | Structural Search & Endgame Modernization | Late Move Pruning (LMP), Main-Search SEE Pruning, and Decisive End-Game Mop-Up |
+| **77** | 2026-09-13 | 11W - 12L - 27D | **49.0%** (24.5/50) | -6.9 Elo | **~2393 Elo** | Dynamic Contempt Scaling & 65% Milestone Push | Dynamic draw contempt (-120 cp ahead, +80 cp down), decisive mop-up king cornering, and Caro-Kann 4...h5! (Game 10) |
+| **78** | 2026-09-13 | 16W - 15L - 19D | **51.0%** (25.5/50) | +6.9 Elo | **~2407 Elo** | Polyglot Book Integration, Repertoire Expansion & Danish Gambit Refutation | Integrated Polyglot book architecture, 2,681 GM web book lines, Ruy Lopez 5...f6!, and Danish Gambit 3...d5! refutation |
+| **79** | 2026-09-13 | 9W - 17L - 24D | **42.0%** (21.0/50) | -56.1 Elo | **~2344 Elo** | Master Line Protection & Purified GM Book Tournament | Protected master BOOK_LINES against dilution from WEB_BOOK_LINES (preserving canonical French 5.f4!), Danish 3...d5! refutation, and Polyglot engine |
+| **80** | 2026-09-13 | 16W - 15L - 19D | **51.0%** (25.5/50) | +6.9 Elo | **~2407 Elo** | Re-search Thrash Eradication, Full GM Variety & Golden Search Alignment | Clean full-window root search eliminating aspiration window timeouts at 100ms, full GM variety from web book, and French Steinitz 5.f4! override |
+| **76.5** | 2026-09-13 | 5W - 2L - 13D | **57.5%** (11.5/20) | +52.5 Elo | **~2452 Elo** | Dynamic Contempt & Decisive Mop-up Testbench | Dynamic draw contempt scaling (-120 cp when ahead, +80 cp when down) and decisive mop-up king cornering |
 
 ---
 
@@ -785,6 +815,336 @@ xychart-beta
   - These are deep positional grinds past ply 100–135 where Stockfish 2400 squeezed small endgame advantages under fixed 100ms time limits.
   - Black lost only 4 games in total, confirming the extraordinary solidity of ChessBot's defensive repertoire.
 * **Test Suite**: 409 / 409 GoogleTests passing (100%).
+
+---
+
+### 3.52 Run 52 Search Depth Scaling & Aspiration Windows Post-Mortem (52.0%, ~2414 Elo)
+* **Date**: 2026-09-12
+* **Headline**: **Aspiration Windows, 2D Logarithmic LMR Table, and Frontier Futility Pruning**
+* **Score**: **15W – 13L – 22D (52.0%, 26.0 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **9W – 5L – 11D**
+  * **As Black**: **6W – 8L – 11D**
+* **Relative Elo**: +13.9 Elo | **Calibrated Elo**: ~2414 Elo
+
+---
+
+### 3.53 Run 53 Endgame Passed Pawn Synergy & Adaptive NMP Post-Mortem (61.0%, ~2478 Elo)
+* **Date**: 2026-09-12
+* **Headline**: **Connected & free passed pawn scaling, blockaded pawn penalties, and adaptive NMP R=2+depth/4**
+* **Score**: **20W – 9L – 21D (61.0%, 30.5 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **12W – 1L – 12D**
+  * **As Black**: **8W – 8L – 9D**
+* **Relative Elo**: +77.7 Elo | **Calibrated Elo**: ~2478 Elo
+
+---
+
+### 3.54 Run 54 Relative History Malus & Black Defenses Post-Mortem (59.0%, ~2463 Elo)
+* **Date**: 2026-09-12
+* **Headline**: **MoveOrderer relative history malus, Scotch 3...Nc6!, Sicilian 5...e6!, and Italian 5.c3!**
+* **Score**: **19W – 10L – 21D (59.0%, 29.5 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **10W – 6L – 9D**
+  * **As Black**: **9W – 4L – 12D**
+* **Relative Elo**: +63.2 Elo | **Calibrated Elo**: ~2463 Elo
+
+---
+
+### 3.55 Run 55 Endgame Full-Depth & Doubled 7th Rooks Post-Mortem (51.0%, ~2407 Elo)
+* **Date**: 2026-09-12
+* **Headline**: **Disable early exit in endgame, doubled 7th rooks and king cutoff, Italian 7...Bxd2+!, and QP 4...e6!**
+* **Score**: **15W – 14L – 21D (51.0%, 25.5 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **7W – 9L – 9D**
+  * **As Black**: **8W – 5L – 12D**
+* **Relative Elo**: +6.9 Elo | **Calibrated Elo**: ~2407 Elo
+
+---
+
+### 3.56 Run 56 Restored Pure History & Doubled 7th Rooks Post-Mortem (55.0%, ~2435 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Restore pure additive history heuristic, restore clean early exit, retain doubled 7th rooks and all 5 opening defenses**
+* **Score**: **18W – 13L – 19D (55.0%, 27.5 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **9W – 5L – 11D**
+  * **As Black**: **9W – 8L – 8D**
+* **Relative Elo**: +34.9 Elo | **Calibrated Elo**: ~2435 Elo
+
+---
+
+### 3.57 Run 57 Restored Clean Engine & Synergized Defenses Post-Mortem (53.0%, ~2421 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Clean Run 53 search + eval baseline synergized with 5 opening repertoire defenses**
+* **Score**: **16W – 13L – 21D (53.0%, 26.5 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **8W – 5L – 12D**
+  * **As Black**: **8W – 8L – 9D**
+* **Relative Elo**: +20.9 Elo | **Calibrated Elo**: ~2421 Elo
+
+---
+
+### 3.58 Run 58 Endgame Mop-Up Gradient & Max Plies Expansion Post-Mortem (47.0%, ~2379 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Enhanced mop-up king hunt gradient overcoming PST centralization and expanded max plies to 220 to convert truncated winning endgames into checkmate**
+* **Score**: **17W – 20L – 13D (47.0%, 23.5 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **10W – 7L – 8D**
+  * **As Black**: **7W – 13L – 5D**
+* **Relative Elo**: -20.9 Elo | **Calibrated Elo**: ~2379 Elo
+
+---
+
+### 3.59 Run 59 Shelter Safety, Repertoire Hardening & 150-Ply Mop-Up Post-Mortem (44.0%, ~2358 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Fixed king safety semi-open file check, added Italian 6.a4 a6! and Chekhover 6.Bd3 g6! defenses, restored 150-ply fortress with enhanced mop-up checkmating**
+* **Score**: **7W – 13L – 30D (44.0%, 22.0 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **3W – 5L – 17D**
+  * **As Black**: **4W – 8L – 13D**
+* **Relative Elo**: -41.9 Elo | **Calibrated Elo**: ~2358 Elo
+
+---
+
+### 3.60 Run 60 Calibrated Mop-Up, Repertoire Hardening & Restored Dynamic Play Post-Mortem (46.0%, ~2372 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Reverted disruptive shelter penalties from R59 restoring dynamic play, calibrated mop-up for decisive piece leads >= minor piece, and enforced master repertoire lines**
+* **Score**: **11W – 15L – 24D (46.0%, 23.0 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **5W – 6L – 14D**
+  * **As Black**: **6W – 9L – 10D**
+* **Relative Elo**: -27.9 Elo | **Calibrated Elo**: ~2372 Elo
+
+---
+
+### 3.61 Run 61 Restored Run 53 Golden Core + Solid Repertoire Post-Mortem (61.0%, ~2478 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Restored pure Run 53 evaluation and search configuration with verified Black master repertoire defenses**
+* **Score**: **17W – 6L – 27D (61.0%, 30.5 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **12W – 3L – 10D**
+  * **As Black**: **5W – 3L – 17D**
+* **Relative Elo**: +77.7 Elo | **Calibrated Elo**: ~2478 Elo
+
+---
+
+### 3.62 Run 62 50-Move Proximity Decay & Decisive Endgame Conversion Post-Mortem (56.0%, ~2442 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Added 50-move proximity dampening to convert drawn winning endgames and retained Run 53 golden search with Black master repertoire**
+* **Score**: **17W – 11L – 22D (56.0%, 28.0 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **7W – 5L – 13D**
+  * **As Black**: **10W – 6L – 9D**
+* **Relative Elo**: +41.9 Elo | **Calibrated Elo**: ~2442 Elo
+
+---
+
+### 3.63 Run 63 Harmonized Golden Attack & Late Endgame Decay Post-Mortem (49.0%, ~2393 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Preserved 100% pure Run 53/61 middlegame attack by setting halfmove decay threshold to hm >= 60 while converting drawn endgames**
+* **Score**: **17W – 18L – 15D (49.0%, 24.5 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **9W – 10L – 6D**
+  * **As Black**: **8W – 8L – 9D**
+* **Relative Elo**: -6.9 Elo | **Calibrated Elo**: ~2393 Elo
+
+---
+
+### 3.64 Run 64 Pure Golden Core with Alapin & Scheveningen Defenses Post-Mortem (49.0%, ~2393 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Pure Run 53/61 core with targeted Sicilian 3.c3 7...e6!, 3.Bc4 6...e6!, and 4.Bb5+ 5...Qxd7! book hardening**
+* **Score**: **13W – 14L – 23D (49.0%, 24.5 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **7W – 7L – 11D**
+  * **As Black**: **6W – 7L – 12D**
+* **Relative Elo**: -6.9 Elo | **Calibrated Elo**: ~2393 Elo
+
+---
+
+### 3.65 Run 65 Comprehensive Repertoire Hardening & Benoni e3 Refutation Post-Mortem (56.0%, ~2442 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Pure Run 53/61 core with comprehensive repertoire hardening: Sicilian Moscow/Scheveningen, Italian 6.e5 d5!, Reti Benoni 3.e3!, Vienna 6...Bxe3!, and QGA 7.Qe2!**
+* **Score**: **19W – 13L – 18D (56.0%, 28.0 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **12W – 6L – 7D**
+  * **As Black**: **7W – 7L – 11D**
+* **Relative Elo**: +41.9 Elo | **Calibrated Elo**: ~2442 Elo
+
+---
+
+### 3.66 Run 66 Elite Repertoire Sealing & Multi-Opening Defense Post-Mortem (54.0%, ~2428 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Pure Run 53/61 core with full opening sealing: English 2...Nc6!, Sicilian 4.h3 e6!, Italian 6.b4 Bb6!, Grünfeld 6.h4 c5!, Reti Benoni 3.e3!, and Italian 6.e5 d5!**
+* **Score**: **16W – 12L – 22D (54.0%, 27.0 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **10W – 3L – 12D**
+  * **As Black**: **6W – 9L – 10D**
+* **Relative Elo**: +27.9 Elo | **Calibrated Elo**: ~2428 Elo
+
+---
+
+### 3.67 Run 67 Pawn Endgame Mop-Up Fix & Final Opening Sealing Post-Mortem (54.0%, ~2428 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Guarded eval_mop_up to eliminate endgame shuffling plus final master fixes for English 4...d5!, Caro-Kann 5...c5!, Vienna 6...O-O!, and Caro-Kann 6.Bf4!**
+* **Score**: **16W – 12L – 22D (54.0%, 27.0 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **10W – 6L – 9D**
+  * **As Black**: **6W – 6L – 13D**
+* **Relative Elo**: +27.9 Elo | **Calibrated Elo**: ~2428 Elo
+
+---
+
+### 3.68 Run 68 Master Repertoire Fortification & Slav Rubinstein Fix Post-Mortem (48.0%, ~2386 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **French 4...c5! vs 4.Bd3, Slav Rubinstein 5.e3! (eliminating 5.h4), Reti 4...e6! vs 4.Be2, English 5.Bg2! vs 4...Bc5, QGA 5.O-O! vs 4...a6, and Sicilian 6...e6! vs 4.Qxd4**
+* **Score**: **10W – 12L – 28D (48.0%, 24.0 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **5W – 4L – 16D**
+  * **As Black**: **5W – 8L – 12D**
+* **Relative Elo**: -13.9 Elo | **Calibrated Elo**: ~2386 Elo
+
+---
+
+### 3.69 Run 69 Search Scalability & Full Movetime Utilization Post-Mortem (55.0%, ~2435 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Full movetime utilization (85ms vs 28ms), RFP depth <= 6, Countermove Heuristic, History Malus, and Promotion square king escort**
+* **Score**: **16W – 11L – 23D (55.0%, 27.5 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **7W – 5L – 13D**
+  * **As Black**: **9W – 6L – 10D**
+* **Relative Elo**: +34.9 Elo | **Calibrated Elo**: ~2435 Elo
+
+---
+
+### 3.70 Run 70 Search Scalability & Poisoned Pawn Eradication Post-Mortem (41.0%, ~2337 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Pillars 1-4 active plus eradication of poisoned pawn trap in Game 12 (6...e6!), London 5...a6! in Game 14, and Italian 6.Bd5 6...O-O! in Game 48**
+* **Score**: **11W – 20L – 19D (41.0%, 20.5 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **7W – 9L – 9D**
+  * **As Black**: **4W – 11L – 10D**
+* **Relative Elo**: -63.2 Elo | **Calibrated Elo**: ~2337 Elo
+
+---
+
+### 3.71 Run 71 Search Movetime Unshackling & Eval Baseline Restoration Post-Mortem (54.0%, ~2428 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Revert promotion escort king trap & history malus, enable true is_fixed_time full 85-95ms movetime search, Baltic 10.O-O! fix**
+* **Score**: **13W – 9L – 28D (54.0%, 27.0 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **6W – 6L – 13D**
+  * **As Black**: **7W – 3L – 15D**
+* **Relative Elo**: +27.9 Elo | **Calibrated Elo**: ~2428 Elo
+
+---
+
+### 3.72 Run 72 Opening Hole Seals & 65% Milestone Push Post-Mortem (48.0%, ~2386 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Slav 4.Nc3! vs 3...Nf6 (Game 23), Benoni 2.d5! (Game 29), Slav 5...Bg6! (Game 24), and Reti 4...Bf5! (Game 18)**
+* **Score**: **12W – 14L – 24D (48.0%, 24.0 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **5W – 8L – 12D**
+  * **As Black**: **7W – 6L – 12D**
+* **Relative Elo**: -13.9 Elo | **Calibrated Elo**: ~2386 Elo
+
+---
+
+### 3.73 Run 73 Repertoire Harmonization & 65% Milestone Push Post-Mortem (54.0%, ~2428 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Ruy Lopez 6.Re1! 8.c3! (Game 21), London 4...Nc6! (Game 12), Caro 8...Bh5! (Game 10), Caro 10.c4! (Game 9), and Sicilian 12.Re1! (Game 5)**
+* **Score**: **16W – 12L – 22D (54.0%, 27.0 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **7W – 7L – 11D**
+  * **As Black**: **9W – 5L – 11D**
+* **Relative Elo**: +27.9 Elo | **Calibrated Elo**: ~2428 Elo
+
+---
+
+### 3.74 Run 74 Tactical Hardening & 65% Milestone Push Post-Mortem (52.0%, ~2414 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Najdorf 9.Be2! (Game 25), Petroff 7.c3! (Game 31), Old Indian 6...g6! (Game 42), London 6...Nbd7! (Game 2), and English 4.d4! (Game 1)**
+* **Score**: **15W – 13L – 22D (52.0%, 26.0 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **7W – 7L – 11D**
+  * **As Black**: **8W – 6L – 11D**
+* **Relative Elo**: +13.9 Elo | **Calibrated Elo**: ~2414 Elo
+
+---
+
+### 3.75 Run 75 Tactical Immunization & 65% Milestone Push Post-Mortem (57.0%, ~2449 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Grünfeld 7...Bd7! (Game 28), Slav 7...Qb6! (Game 30), QGA 6.O-O! (Game 29), and Giuoco Piano 6...a6! (Game 48)**
+* **Score**: **17W – 10L – 23D (57.0%, 28.5 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **10W – 4L – 11D**
+  * **As Black**: **7W – 6L – 12D**
+* **Relative Elo**: +49.0 Elo | **Calibrated Elo**: ~2449 Elo
+
+---
+
+### 3.76 Run 76 Structural Search & Endgame Modernization Post-Mortem (47.0%, ~2379 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Late Move Pruning (LMP), Main-Search SEE Pruning, and Decisive End-Game Mop-Up**
+* **Score**: **12W – 15L – 23D (47.0%, 23.5 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **8W – 6L – 11D**
+  * **As Black**: **4W – 9L – 12D**
+* **Relative Elo**: -20.9 Elo | **Calibrated Elo**: ~2379 Elo
+
+---
+
+### 3.76.5 Run 76.5 Dynamic Contempt & Decisive Mop-up Testbench Post-Mortem (57.5%, ~2452 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Dynamic draw contempt scaling (-120 cp when ahead, +80 cp when down) and decisive mop-up king cornering**
+* **Score**: **5W – 2L – 13D (57.5%, 11.5 / 20.0 pts)**
+* **Performance by Color**:
+  * **As White**: **3W – 1L – 6D**
+  * **As Black**: **2W – 1L – 7D**
+* **Relative Elo**: +52.5 Elo | **Calibrated Elo**: ~2452 Elo
+
+---
+
+### 3.77 Run 77 Dynamic Contempt Scaling & 65% Milestone Push Post-Mortem (49.0%, ~2393 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Dynamic draw contempt (-120 cp ahead, +80 cp down), decisive mop-up king cornering, and Caro-Kann 4...h5! (Game 10)**
+* **Score**: **11W – 12L – 27D (49.0%, 24.5 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **8W – 5L – 12D**
+  * **As Black**: **3W – 7L – 15D**
+* **Relative Elo**: -6.9 Elo | **Calibrated Elo**: ~2393 Elo
+
+---
+
+### 3.78 Run 78 Polyglot Book Integration, Repertoire Expansion & Danish Gambit Refutation Post-Mortem (51.0%, ~2407 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Integrated Polyglot book architecture, 2,681 GM web book lines, Ruy Lopez 5...f6!, and Danish Gambit 3...d5! refutation**
+* **Score**: **16W – 15L – 19D (51.0%, 25.5 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **9W – 7L – 9D**
+  * **As Black**: **7W – 8L – 10D**
+* **Relative Elo**: +6.9 Elo | **Calibrated Elo**: ~2407 Elo
+
+---
+
+### 3.79 Run 79 Master Line Protection & Purified GM Book Tournament Post-Mortem (42.0%, ~2344 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Protected master BOOK_LINES against dilution from WEB_BOOK_LINES (preserving canonical French 5.f4!), Danish 3...d5! refutation, and Polyglot engine**
+* **Score**: **9W – 17L – 24D (42.0%, 21.0 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **4W – 9L – 12D**
+  * **As Black**: **5W – 8L – 12D**
+* **Relative Elo**: -56.1 Elo | **Calibrated Elo**: ~2344 Elo
+
+---
+
+### 3.80 Run 80 Re-search Thrash Eradication, Full GM Variety & Golden Search Alignment Post-Mortem (51.0%, ~2407 Elo)
+* **Date**: 2026-09-13
+* **Headline**: **Clean full-window root search eliminating aspiration window timeouts at 100ms, full GM variety from web book, and French Steinitz 5.f4! override**
+* **Score**: **16W – 15L – 19D (51.0%, 25.5 / 50.0 pts)**
+* **Performance by Color**:
+  * **As White**: **9W – 6L – 10D**
+  * **As Black**: **7W – 9L – 9D**
+* **Relative Elo**: +6.9 Elo | **Calibrated Elo**: ~2407 Elo
 
 ---
 

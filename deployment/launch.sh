@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Launch script for ChessBot Tournament Bot on Lichess
+# Launch script for Rookie Tournament Bot on Lichess
 # docs/16_UCI_LICHESS_TESTING_AND_DEPLOYMENT.md §22
 #
 
@@ -9,7 +9,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-echo "=== ChessBot Lichess Tournament Launcher ==="
+echo "=== Rookie Lichess Tournament Launcher ==="
 echo "Project root: ${ROOT_DIR}"
 
 # 1. Build release binary if not present or outdated
@@ -21,17 +21,24 @@ fi
 
 echo "Binary confirmed: ${ROOT_DIR}/build/chess_bot"
 
-# 2. Check for token
+# 2. Check for token and load .env if present
+if [ -f "${ROOT_DIR}/.env" ]; then
+    echo "Loading credentials from ${ROOT_DIR}/.env"
+    set -a
+    source "${ROOT_DIR}/.env"
+    set +a
+elif [ -f "${SCRIPT_DIR}/.env" ]; then
+    echo "Loading credentials from ${SCRIPT_DIR}/.env"
+    set -a
+    source "${SCRIPT_DIR}/.env"
+    set +a
+fi
+
 if [ -z "${LICHESS_TOKEN:-}" ]; then
-    if [ -f "${SCRIPT_DIR}/config.json" ]; then
-        echo "Using token from config.json (if present)"
-    else
-        echo "WARNING: LICHESS_TOKEN environment variable is not set."
-        echo "Please export your personal bot token:"
-        echo "  export LICHESS_TOKEN=\"your_lichess_token_here\""
-        echo "or configure deployment/config.json"
-        echo ""
-    fi
+    echo "WARNING: LICHESS_TOKEN is not set in environment or .env file."
+    echo "Please define LICHESS_TOKEN in .env or run:"
+    echo "  export LICHESS_TOKEN=\"your_lichess_token_here\""
+    echo ""
 fi
 
 # 3. Create default config.json if not present

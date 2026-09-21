@@ -206,6 +206,9 @@ TEST(ScoreTest, MateScore) {
     EXPECT_FALSE(is_mate_score(100));
     EXPECT_FALSE(is_mate_score(0));
     EXPECT_FALSE(is_mate_score(-500));
+    EXPECT_FALSE(is_mate_score(SCORE_INFINITE));
+    EXPECT_FALSE(is_mate_score(-SCORE_INFINITE));
+    EXPECT_FALSE(is_mate_score(SCORE_NONE));
 }
 
 TEST(ScoreTest, MateInOrdering) {

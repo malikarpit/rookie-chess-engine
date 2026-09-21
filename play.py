@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Interactive Terminal Chess Game against ChessBot.
+Interactive Terminal Chess Game against Rookie.
 Allows you to play as White or Black in your terminal against ./build/chess_bot.
 """
 
@@ -87,7 +87,7 @@ def main():
         sys.exit(1)
 
     print("=" * 60)
-    print("      Welcome to ChessBot Interactive Terminal Match!")
+    print("      Welcome to Rookie Interactive Terminal Match!")
     print("=" * 60)
 
     # Prompt user for side
@@ -181,7 +181,7 @@ def main():
 
             else:
                 side_str = "White" if white_to_move else "Black"
-                print(f"ChessBot ({side_str}) is thinking...")
+                print(f"Rookie ({side_str}) is thinking...")
 
                 pos_cmd = "position startpos moves " + " ".join(moves_history) if moves_history else "position startpos"
                 send_cmd(pos_cmd)
@@ -189,10 +189,28 @@ def main():
 
                 bestmove = ""
                 last_info = ""
+                depth = 0
+                score_cp = None
                 while True:
                     line = proc.stdout.readline().strip()
                     if line.startswith("info "):
                         last_info = line
+                        tokens = line.split()
+                        if "depth" in tokens:
+                            try:
+                                depth = int(tokens[tokens.index("depth") + 1])
+                            except (ValueError, IndexError):
+                                pass
+                        if "score" in tokens:
+                            try:
+                                s_idx = tokens.index("score")
+                                if tokens[s_idx + 1] == "cp":
+                                    score_cp = int(tokens[s_idx + 2])
+                                elif tokens[s_idx + 1] == "mate":
+                                    m = int(tokens[s_idx + 2])
+                                    score_cp = 10000 if m > 0 else -10000
+                            except (ValueError, IndexError):
+                                pass
                     elif line.startswith("bestmove "):
                         tokens = line.split()
                         if len(tokens) >= 2:
@@ -203,9 +221,9 @@ def main():
                     print(f"\nGame Over! No legal moves available for {side_str}.")
                     break
 
-                if last_info:
-                    print(f"  [{last_info}]")
-                print(f"ChessBot plays: {bestmove}\n")
+                depth_str = f" (depth {depth})" if depth > 0 else ""
+                eval_str = f" [eval {score_cp/100:+.2f}]" if score_cp is not None else ""
+                print(f"Rookie plays: {bestmove}{depth_str}{eval_str}\n")
 
                 apply_move(board, bestmove)
                 moves_history.append(bestmove)

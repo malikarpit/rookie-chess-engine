@@ -41,6 +41,7 @@ struct SearchLimits {
     int move_time_ms = 0;                   // Time per move in ms (0 = no limit)
     int soft_time_ms = 0;                   // Soft time limit in ms (0 = derive from move_time_ms)
     int hard_time_ms = 0;                   // Hard time limit in ms (0 = derive from move_time_ms)
+    bool is_fixed_time = false;             // True if fixed movetime game (disable clock banking)
     bool use_book = true;                   // Consult master opening book during timed search
     SearchInfoCallback info_callback{};     // Optional callback invoked per completed iteration
 };
@@ -63,6 +64,7 @@ struct SearchState {
     std::chrono::steady_clock::time_point start_time;
     int64_t time_limit_ms = 0;
     Color root_color = WHITE;
+    Score root_static_eval = 0;
     TranspositionTable* tt = nullptr;
     MoveOrderer orderer;
 
@@ -99,6 +101,9 @@ SearchResult search(Position& pos, const SearchLimits& limits,
 
 /// Extract Principal Variation line from Transposition Table.
 std::vector<Move> extract_pv(Position& pos, TranspositionTable& tt, int max_depth);
+
+/// Get precomputed Late Move Reduction amount for a given depth and move index.
+[[nodiscard]] int get_lmr_reduction(int depth, int move_count);
 
 // ── Evaluation ─────────────────────────────────────────────────────────────
 

@@ -5,6 +5,7 @@
 #include "uci/uci.hpp"
 #include "board/movegen.hpp"
 #include "search/tt.hpp"
+#include "search/book.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -112,12 +113,14 @@ bool UCIEngine::process_command(const std::string& line) {
 
 void UCIEngine::handle_uci() {
 #ifndef ENGINE_NAME
-#define ENGINE_NAME "ChessBot"
+#define ENGINE_NAME "Rookie"
 #endif
     out_ << "id name " << ENGINE_NAME << "\n";
-    out_ << "id author DeepMind Pair\n";
+    out_ << "id author Arpit\n";
     out_ << "option name Hash type spin default 16 min 1 max 1024\n";
     out_ << "option name Threads type spin default 1 min 1 max 2\n";
+    out_ << "option name OwnBook type check default true\n";
+    out_ << "option name BookPath type string default <empty>\n";
     out_ << "uciok\n";
     out_.flush();
 }
@@ -133,14 +136,42 @@ void UCIEngine::handle_ucinewgame() {
 }
 
 void UCIEngine::handle_setoption(std::istringstream& ss) {
-    std::string name_keyword, opt_name, val_keyword;
-    int val = 0;
-    if (ss >> name_keyword >> opt_name >> val_keyword >> val) {
-        if (opt_name == "Hash" && val >= 1 && val <= 1024) {
+    std::string name_keyword, opt_name;
+    if (!(ss >> name_keyword >> opt_name)) return;
+
+    if (opt_name == "Hash") {
+        std::string val_keyword;
+        int val = 0;
+        if (ss >> val_keyword >> val && val >= 1 && val <= 1024) {
             set_tt_size_mb(static_cast<size_t>(val));
-        } else if (opt_name == "Threads") {
+        }
+    } else if (opt_name == "Threads") {
+        std::string val_keyword;
+        int val = 0;
+        if (ss >> val_keyword >> val) {
             // Hardware thermal/CPU safety threshold: strictly clamp between 1 and 2
             threads_ = std::clamp(val, 1, 2);
+        }
+    } else if (opt_name == "OwnBook") {
+        std::string val_keyword, val;
+        if (ss >> val_keyword >> val) {
+            set_book_enabled(val == "true" || val == "1");
+        }
+    } else if (opt_name == "BookPath") {
+        std::string val_keyword, path;
+        if (ss >> val_keyword) {
+            std::getline(ss, path);
+            size_t first = path.find_first_not_of(" \t\r\n");
+            if (first == std::string::npos) {
+                path.clear();
+            } else {
+                size_t last = path.find_last_not_of(" \t\r\n");
+                path = path.substr(first, (last - first + 1));
+            }
+            if (path == "<empty>" || path == "\"\"") {
+                path.clear();
+            }
+            set_polyglot_book_path(path);
         }
     }
 }
@@ -229,35 +260,68 @@ void UCIEngine::handle_go(std::istringstream& ss) {
         limits.move_time_ms = movetime;
         limits.soft_time_ms = movetime * 4 / 5;
         limits.hard_time_ms = movetime;
+        limits.is_fixed_time = true;
     } else if (wtime > 0 || btime > 0) {
         int time_left = (pos_.side_to_move() == WHITE) ? wtime : btime;
         int inc = (pos_.side_to_move() == WHITE) ? winc : binc;
         int moves_left = (movestogo > 0) ? std::min(movestogo, 50) : 35;
 
+        // Adaptive moves-left curve based on initial and remaining clock:
+        // For short clocks (<= 90s), pace over 45-50 moves so the engine does not burn
+        // 70% of its clock in the first 15 moves.
+        if (movestogo == 0) {
+            if (time_left <= 5000) {
+                moves_left = 8;
+            } else if (time_left <= 30000) {
+                moves_left = std::max(10, std::min(30, time_left / 1500));
+            } else if (time_left <= 90000) {
+                moves_left = std::max(25, std::min(48, time_left / 1300));
+            } else {
+                moves_left = std::max(30, std::min(50, time_left / 2500));
+            }
+        }
+
         int target = 0;
-        // ── Phase-Aware Clock Management for Increment & Sudden Death ──
-        // In the opening phase (first 10 moves) in increment games:
-        // Do NOT burn large slices of base time on standard development.
-        // Bank time so the clock increases or stays full for the middlegame/endgame.
-        if (pos_.fullmove_number() <= 10 && inc > 0 && movestogo == 0) {
+        int max_allowed = 0;
+
+        // ── Extreme Scramble Mode (< 5 seconds remaining, no increment) ──
+        if (time_left <= 5000 && inc == 0) {
+            // Anti-flag emergency scramble: play sound moves within 20ms - 75ms
+            target = std::min(75, std::max(20, time_left / 12));
+            max_allowed = std::max(10, time_left - 120);
+            if (target > max_allowed) target = max_allowed;
+            limits.move_time_ms = target;
+            limits.soft_time_ms = target;
+            limits.hard_time_ms = std::min(max_allowed, target + 30);
+        } else if (pos_.fullmove_number() <= 10 && inc > 0 && movestogo == 0) {
+            // ── Phase-Aware Clock Management for Opening (Increment Games) ──
             // Target roughly 75% of increment + tiny fraction of clock
             target = (time_left / 60) + (inc * 3 / 4);
             int opening_cap = std::min(2500, std::max(600, inc));
             if (target > opening_cap) target = opening_cap;
+
+            max_allowed = std::max(10, time_left - 80);
+            if (target > max_allowed) target = max_allowed;
+            if (target < 5) target = 5;
+            limits.move_time_ms = target;
+            limits.soft_time_ms = target;
+            int hard_multiplier = (time_left <= 90000) ? 12 : 14;
+            limits.hard_time_ms = std::min(max_allowed, std::max(target + 40, target * hard_multiplier / 10));
         } else {
             // Middlegame / Endgame: allocate smoothly based on remaining moves
             target = (time_left / moves_left) + (inc * 4 / 5);
             int max_cap = std::max(2500, time_left / 8);
             if (target > max_cap) target = max_cap;
-        }
 
-        // Safety cushion against lag and timeout (reserve at least 80ms)
-        int max_allowed = std::max(10, time_left - 80);
-        if (target > max_allowed) target = max_allowed;
-        if (target < 5) target = 5;
-        limits.move_time_ms = target;
-        limits.soft_time_ms = target;
-        limits.hard_time_ms = std::min(max_allowed, std::max(target + 50, target * 14 / 10));
+            // Safety cushion against lag and timeout (reserve at least 80ms)
+            max_allowed = std::max(10, time_left - 80);
+            if (target > max_allowed) target = max_allowed;
+            if (target < 5) target = 5;
+            limits.move_time_ms = target;
+            limits.soft_time_ms = target;
+            int hard_multiplier = (time_left <= 90000) ? 12 : 14;
+            limits.hard_time_ms = std::min(max_allowed, std::max(target + 40, target * hard_multiplier / 10));
+        }
     } else if (depth == 0 && nodes == 0) {
         // Default search depth if no limits specified
         limits.max_depth = 6;
@@ -286,6 +350,9 @@ void UCIEngine::handle_go(std::istringstream& ss) {
     MoveList legals;
     generate_legal_moves(pos_, legals);
     if (legals.size() == 1) {
+        if (limits.info_callback) {
+            limits.info_callback(1, SCORE_ZERO, 1, 0, {legals[0]});
+        }
         out_ << "bestmove " << move_to_uci(legals[0]) << "\n";
         out_.flush();
         return;

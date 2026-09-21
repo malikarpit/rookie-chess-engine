@@ -105,6 +105,7 @@ TEST(QuiescenceTest, ManyPiecesPosition) {
     SearchLimits limits;
     limits.max_depth = 4;
     limits.move_time_ms = 3000;
+    limits.use_book = false;
     SearchResult result = search(pos, limits);
 
     EXPECT_GE(result.depth, 3);

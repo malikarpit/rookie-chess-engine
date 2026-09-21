@@ -209,7 +209,8 @@ constexpr Score SCORE_NONE     = -32000;
 
 /// Check if a score represents a forced mate.
 [[nodiscard]] constexpr bool is_mate_score(Score s) noexcept {
-    return s > SCORE_MATE - 200 || s < -SCORE_MATE + 200;
+    return (s > SCORE_MATE - 200 && s <= SCORE_MATE) ||
+           (s < -SCORE_MATE + 200 && s >= -SCORE_MATE);
 }
 
 // ── Material values (centipawn baseline, docs/13 §6) ────────────────────────

@@ -56,14 +56,14 @@ static_assert(sizeof(TTEntry) == 16, "TTEntry must be exactly 16 bytes for optim
 // distances when probed at a different ply or root.
 
 [[nodiscard]] inline Score score_to_tt(Score score, int ply) noexcept {
-    if (score > SCORE_MATE - 200) return score + ply;
-    if (score < -SCORE_MATE + 200) return score - ply;
+    if (score > SCORE_MATE - 200 && score <= SCORE_MATE) return score + ply;
+    if (score < -SCORE_MATE + 200 && score >= -SCORE_MATE) return score - ply;
     return score;
 }
 
 [[nodiscard]] inline Score score_from_tt(Score score, int ply) noexcept {
-    if (score > SCORE_MATE - 200) return score - ply;
-    if (score < -SCORE_MATE + 200) return score + ply;
+    if (score > SCORE_MATE - 200 && score <= SCORE_MATE) return score - ply;
+    if (score < -SCORE_MATE + 200 && score >= -SCORE_MATE) return score + ply;
     return score;
 }
 

@@ -69,20 +69,28 @@ public:
     void clear() noexcept;
 
     /// Score a single candidate move according to the ordering hierarchy.
-    [[nodiscard]] int score_move(const Position& pos, Move m, Move tt_move, int ply) const noexcept;
+    [[nodiscard]] int score_move(const Position& pos, Move m, Move tt_move, int ply, Move prev_move = Move::none()) const noexcept;
 
     /// Sort the given move list in descending order of priority in-place.
     /// Preserves exact move set and legality (docs/11 §2).
-    void order_moves(const Position& pos, MoveList& moves, Move tt_move, int ply) const noexcept;
+    void order_moves(const Position& pos, MoveList& moves, Move tt_move, int ply, Move prev_move = Move::none()) const noexcept;
 
-    /// Record a beta cutoff caused by a quiet move to update killer and history tables.
-    void record_cutoff(Color us, Move m, int depth, int ply) noexcept;
+    /// Record a beta cutoff caused by a quiet move to update killer, countermove, and history tables.
+    void record_cutoff(Color us, Move m, int depth, int ply, Move prev_move = Move::none()) noexcept;
+
+    /// Record a history malus for a quiet move that was searched but failed to cause a beta cutoff.
+    void record_history_malus(Color us, Move m, int depth) noexcept;
 
     /// Access killer moves for inspection/tests.
     [[nodiscard]] Move killer(int ply, int slot) const noexcept {
         if (ply >= 0 && ply < MAX_SEARCH_PLY && slot >= 0 && slot < 2)
             return killers_[ply][slot];
         return Move::none();
+    }
+
+    /// Access countermove for inspection/tests.
+    [[nodiscard]] Move counter_move(Square from, Square to) const noexcept {
+        return counter_moves_[static_cast<int>(from)][static_cast<int>(to)];
     }
 
     /// Access history score for inspection/tests.
@@ -99,6 +107,9 @@ public:
 private:
     // Killer table: 2 slots per search ply (docs/11 §18)
     Move killers_[MAX_SEARCH_PLY][2];
+
+    // Countermove table: [from_sq][to_sq] of previous move -> refuting countermove
+    Move counter_moves_[64][64];
 
     // History table: [Color][from_sq][to_sq] (docs/11 §19)
     int history_[2][64][64];

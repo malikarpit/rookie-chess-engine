@@ -198,3 +198,55 @@ TEST(OrderTest, SearchWithOrderingMeetsEfficiency) {
     EXPECT_GE(result.depth, 4);
     EXPECT_GT(result.nodes, 0u);
 }
+
+TEST(OrderTest, CountermoveHeuristicPrioritizesRefutation) {
+    Position pos;
+    pos.set_fen(START_FEN);
+
+    MoveOrderer orderer;
+    Move prev_m(SQ_E7, SQ_E5, MF_DOUBLE_PAWN_PUSH);
+    Move counter_m(SQ_G1, SQ_F3, MF_QUIET);
+
+    // Prior to cutoff, countermove table is empty
+    EXPECT_EQ(orderer.counter_move(SQ_E7, SQ_E5), Move::none());
+
+    // Record cutoff on counter_m answering prev_m
+    orderer.record_cutoff(WHITE, counter_m, 3, 1, prev_m);
+
+    EXPECT_EQ(orderer.counter_move(SQ_E7, SQ_E5), counter_m);
+
+    // At ply 1 (where counter_m was also saved as killer), killer priority is 90,000
+    int score_at_ply1 = orderer.score_move(pos, counter_m, Move::none(), 1, prev_m);
+    EXPECT_EQ(score_at_ply1, 90000);
+
+    // At ply 2 (where counter_m is NOT in killers_[2]), countermove priority (75,000) is returned
+    int score_at_ply2 = orderer.score_move(pos, counter_m, Move::none(), 2, prev_m);
+    EXPECT_EQ(score_at_ply2, 75000);
+
+    // At ply 2 with no prev_move or different prev_move, regular history score is returned (< 75,000)
+    int score_no_prev = orderer.score_move(pos, counter_m, Move::none(), 2, Move::none());
+    EXPECT_LT(score_no_prev, 75000);
+
+    Move other_m(SQ_B1, SQ_C3, MF_QUIET);
+    int score_other = orderer.score_move(pos, other_m, Move::none(), 2, prev_m);
+    EXPECT_LT(score_other, 75000);
+}
+
+TEST(OrderTest, HistoryMalusReducesQuietScore) {
+    MoveOrderer orderer;
+    Move m(SQ_G1, SQ_F3, MF_QUIET);
+
+    orderer.record_cutoff(WHITE, m, 4, 1);
+    int initial_score = orderer.history_score(WHITE, SQ_G1, SQ_F3);
+    EXPECT_EQ(initial_score, 16); // 4^2
+
+    // Apply malus of depth 2 (2^2 = 4)
+    orderer.record_history_malus(WHITE, m, 2);
+    int after_malus = orderer.history_score(WHITE, SQ_G1, SQ_F3);
+    EXPECT_EQ(after_malus, 12);
+
+    // Apply excessive malus to verify floor at 0
+    orderer.record_history_malus(WHITE, m, 10);
+    EXPECT_EQ(orderer.history_score(WHITE, SQ_G1, SQ_F3), 0);
+}
+

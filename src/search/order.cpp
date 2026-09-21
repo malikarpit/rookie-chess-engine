@@ -19,11 +19,16 @@ void MoveOrderer::clear() noexcept {
         killers_[p][0] = Move::none();
         killers_[p][1] = Move::none();
     }
+    for (int f = 0; f < 64; ++f) {
+        for (int t = 0; t < 64; ++t) {
+            counter_moves_[f][t] = Move::none();
+        }
+    }
     std::memset(history_, 0, sizeof(history_));
     stats_.reset();
 }
 
-int MoveOrderer::score_move(const Position& pos, Move m, Move tt_move, int ply) const noexcept {
+int MoveOrderer::score_move(const Position& pos, Move m, Move tt_move, int ply, Move prev_move) const noexcept {
     // 1. Transposition Table move (highest priority)
     if (!tt_move.is_none() && m == tt_move) {
         return 1'000'000;
@@ -65,19 +70,26 @@ int MoveOrderer::score_move(const Position& pos, Move m, Move tt_move, int ply) 
         if (m == killers_[ply][1]) return 80'000;
     }
 
+    // 4b. Countermove heuristic: quiet refutation to opponent's previous move
+    if (!prev_move.is_none()) {
+        if (m == counter_moves_[static_cast<int>(prev_move.from())][static_cast<int>(prev_move.to())]) {
+            return 75'000;
+        }
+    }
+
     // 5. History heuristic (quiet moves that caused cutoffs elsewhere in search)
     Color us = pos.side_to_move();
     return history_[static_cast<int>(us)][static_cast<int>(m.from())][static_cast<int>(m.to())];
 }
 
-void MoveOrderer::order_moves(const Position& pos, MoveList& moves, Move tt_move, int ply) const noexcept {
+void MoveOrderer::order_moves(const Position& pos, MoveList& moves, Move tt_move, int ply, Move prev_move) const noexcept {
     if (moves.size() <= 1) return;
 
     // Precompute scores on stack (zero heap allocations)
     int scores[256];
     const size_t n = moves.size();
     for (size_t i = 0; i < n; ++i) {
-        scores[i] = score_move(pos, moves[i], tt_move, ply);
+        scores[i] = score_move(pos, moves[i], tt_move, ply, prev_move);
     }
 
     // In-place insertion sort (cache-friendly, fast for N <= 40)
@@ -95,7 +107,7 @@ void MoveOrderer::order_moves(const Position& pos, MoveList& moves, Move tt_move
     }
 }
 
-void MoveOrderer::record_cutoff(Color us, Move m, int depth, int ply) noexcept {
+void MoveOrderer::record_cutoff(Color us, Move m, int depth, int ply, Move prev_move) noexcept {
     // Only quiet moves update killer and history tables (docs/11 §8)
     if (m.is_capture() || m.is_promotion()) return;
 
@@ -107,6 +119,11 @@ void MoveOrderer::record_cutoff(Color us, Move m, int depth, int ply) noexcept {
         }
     }
 
+    // Update countermove table
+    if (!prev_move.is_none()) {
+        counter_moves_[static_cast<int>(prev_move.from())][static_cast<int>(prev_move.to())] = m;
+    }
+
     // Update history table with depth^2 bonus
     int bonus = depth * depth;
     int& hist_val = history_[static_cast<int>(us)][static_cast<int>(m.from())][static_cast<int>(m.to())];
@@ -116,6 +133,13 @@ void MoveOrderer::record_cutoff(Color us, Move m, int depth, int ply) noexcept {
     if (hist_val > 50000) {
         age_history();
     }
+}
+
+void MoveOrderer::record_history_malus(Color us, Move m, int depth) noexcept {
+    if (m.is_capture() || m.is_promotion()) return;
+    int penalty = depth * depth;
+    int& hist_val = history_[static_cast<int>(us)][static_cast<int>(m.from())][static_cast<int>(m.to())];
+    hist_val = std::max(0, hist_val - penalty);
 }
 
 void MoveOrderer::record_move_cutoff_type(Move m, Move tt_move, int ply) noexcept {

@@ -3,6 +3,7 @@
 // ============================================================================
 
 #include "search/book.hpp"
+#include "search/polyglot.hpp"
 #include "board/position.hpp"
 #include "board/movegen.hpp"
 #include "eval/heuristic.hpp"
@@ -23,6 +24,7 @@ namespace {
 static std::unordered_map<uint64_t, std::vector<Move>> s_book;
 static std::once_flag s_init_flag;
 static bool s_initialized = false;
+static bool s_book_enabled = true;
 static uint64_t s_startpos_key = 0;
 
 // Classical Grandmaster opening lines (White and Black repertoires)
@@ -83,6 +85,8 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "e7e5", "g1f3", "d7d6", "d2d4", "e5d4", "f3d4", "g8f6", "b1c3", "f8e7", "f1e2", "e8g8", "e1g1", "f8e8", "f1e1"},
     // ── Open Game: Italian Giuoco Piano ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6", "d2d3", "d7d6", "e1g1", "e8g8", "f1e1", "a7a6", "c4b3", "c5a7"},
+    // ── Open Game: Italian 6.a4 a6! Flank Bishop Preservation (Run 58 Game 48 refutation) ──
+    {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6", "d2d3", "d7d6", "a2a4", "a7a6", "b2b4", "c5a7", "e1g1", "e8g8", "c1g5", "h7h6"},
     // ── Open Game: Italian 4.d3 Move Order (Tier 3 refutation of Game 48) ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "d2d3", "g8f6", "e1g1", "d7d6", "c2c3", "a7a6", "c4b3", "c5a7", "f1e1", "e8g8"},
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "d2d3", "g8f6", "c2c3", "d7d6", "e1g1", "a7a6", "c4b3", "c5a7", "f1e1", "e8g8"},
@@ -94,6 +98,12 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6", "b2b4", "c5b6", "d1c2", "e8g8", "e1g1", "d7d6", "a2a4", "a7a6", "d2d3", "c8e6"},
     // ── Open Game: Italian 4.O-O Move Order ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "e1g1", "g8f6", "d2d3", "d7d6", "c2c3", "e8g8", "f1e1", "a7a6", "c4b3", "c5a7"},
+    // ── Open Game: Italian Giuoco Piano Classical 7.Bd2 Bxd2+! (Run 55 Game 48 fix) ──
+    {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6", "d2d4", "e5d4", "c3d4", "c5b4", "c1d2", "b4d2", "b1d2", "d7d5", "e4d5", "f6d5", "d1b3", "c6e7", "e1g1", "e8g8"},
+    // ── Open Game: Italian Giuoco Piano 6.e5 Counter d7d5! (Run 65 Game 20 fix) ──
+    {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6", "d2d4", "e5d4", "e4e5", "d7d5", "f1b5", "f6e4", "c3d4", "c5b6", "b1c3", "e8g8", "c1e3", "c8g4"},
+    // ── Open Game: Italian Giuoco Piano 6.b4 Retreat 6...Bb6! (Run 66 Game 48 fix) ──
+    {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6", "d2d4", "e5d4", "b2b4", "c5b6", "e4e5", "d7d5", "e5f6", "d5c4", "d1e2", "c8e6", "f6g7", "h8g8"},
     // ── Open Game: Ruy Lopez 4.Ba4 Morphy Defense Mainline (curing Game 49 typo) ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5a4", "g8f6", "e1g1", "f8e7", "b1c3", "b7b5", "a4b3", "d7d6", "d2d3", "e8g8"},
     // ── Open Game: Ruy Lopez Delayed Exchange 5.Bxc6 (Tier 3 refutation of Game 50) ──
@@ -116,8 +126,13 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6", "d2d3", "d7d5", "e4d5", "f6d5", "e1g1", "c8e6", "f1e1", "f8d6", "d3d4", "e5d4", "f3d4", "c6d4", "d1d4", "c7c6"},
     // ── Open Game: Italian vs 3...Nge7 4.d4 Na5 Refutation (Run 28 Game 47 fix) ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8e7", "d2d4", "c6a5", "c4e2", "e5d4", "d1d4", "a5c6", "d4d1", "d7d5", "e4d5", "d8d5", "b1c3", "d5d1", "e2d1"},
+    // ── Open Game: Italian Two Knights 4.d3 Be7 5.c3! Mainline (Run 54 Game 47 fix) ──
+    {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6", "d2d3", "f8e7", "c2c3", "e8g8", "e1g1", "d7d6", "a2a4", "a7a6", "c4b3", "c8e6"},
+    {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6", "d2d3", "f8e7", "e1g1", "e8g8", "c2c3", "d7d6", "a2a4", "a7a6", "c4b3", "c8e6"},
     // ── Open Game: Scotch Game ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "d2d4", "e5d4", "f3d4", "g8f6", "b1c3", "f8b4", "d4c6", "b7c6", "f1d3", "d7d5", "e4d5", "c6d5", "e1g1", "e8g8"},
+    // ── Open Game: Scotch / Göring Move Order 2.d4 exd4 3.Nf3 Nc6 Transposition (Run 54 Game 4 fix) ──
+    {"e2e4", "e7e5", "d2d4", "e5d4", "g1f3", "b8c6", "f3d4", "g8f6", "b1c3", "f8b4", "d4c6", "b7c6", "f1d3", "d7d5", "e4d5", "c6d5", "e1g1", "e8g8"},
     // ── Open Game: Scotch vs 3...d5 4.exd5 Qxd5 5.Nc3 Bb4 6.Bd2! Pin-Breaker (Run 44 Game 31 fix) ──
     {"e2e4", "e7e5", "g1f3", "b8c6", "d2d4", "d7d5", "e4d5", "d8d5", "b1c3", "f8b4", "c1d2", "b4c3", "d2c3", "e5e4", "f3e5", "g8f6", "f1c4"},
     // ── Open Game: Four Knights Game ──
@@ -143,6 +158,8 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "e7e5", "b1c3", "g8f6", "f2f4", "d7d5", "f4e5", "f6e4", "d1f3", "b8c6", "f1b5", "e4c3", "b2c3", "f8e7"},
     // ── Open Game: Elephant Gambit Refutation (Tier 3 refutation of Game 3) ──
     {"e2e4", "e7e5", "g1f3", "d7d5", "e4d5", "e5e4", "d1e2", "g8f6", "d2d3", "d8d5", "b1d2", "c8e6", "d3e4", "d5d7"},
+    // ── Open Game: Vienna / Center Game 6.Be3 trade 6...Bxe3! (Run 65 Game 4 fix) ──
+    {"e2e4", "e7e5", "b1c3", "g8f6", "d2d4", "e5d4", "d1d4", "b8c6", "d4d3", "f8c5", "c1e3", "c5e3", "d3e3", "e8g8", "e1c1", "f8e8"},
     // ── Open Game: Elephant / Center Game 3...Qxd5 4.Nc3 Qa5 (Tier 3 refutation of Game 31) ──
     {"e2e4", "e7e5", "g1f3", "d7d5", "e4d5", "d8d5", "b1c3", "d5a5", "d2d4", "e5d4", "d1d4", "g8f6", "c1d2", "f8e7", "f1c4", "e8g8", "e1g1"},
     // ── Open Game: Elephant / Center Game 3...Qxd5 4.Nc3 Qc5 (Tier 3 refutation of Game 31) ──
@@ -160,8 +177,18 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
 
     // ── Sicilian: Anti-Sicilian 3.Bc4 ──
     {"e2e4", "c7c5", "g1f3", "d7d6", "f1c4", "g8f6", "d2d3", "e7e6", "e1g1", "f8e7", "c4b3", "e8g8", "c2c3", "b8c6"},
+    // ── Sicilian: Classical 4.h3 Scheveningen Solid 4...e6! (Run 66 Game 34 fix) ──
+    {"e2e4", "c7c5", "g1f3", "d7d6", "b1c3", "g8f6", "h2h3", "e7e6", "d2d4", "c5d4", "f3d4", "a7a6", "g2g4", "b7b5", "f1g2", "c8b7"},
+    // ── Sicilian: Anti-Sicilian 3.Bc4 Scheveningen Counter 6...e6! (Run 64 Game 34 fix) ──
+    {"e2e4", "c7c5", "g1f3", "d7d6", "f1c4", "g8f6", "b1c3", "b8c6", "d2d4", "c5d4", "f3d4", "e7e6", "e1g1", "f8e7", "c1e3", "e8g8"},
+    // ── Sicilian: Moscow/Alapin 3.c3 Nf6 4.Bb5+ Bd7 5.Bxd7+ Qxd7 6.O-O Nc6 7.Re1 e6! (Run 64 Game 6 fix) ──
+    {"e2e4", "c7c5", "g1f3", "d7d6", "c2c3", "g8f6", "f1b5", "c8d7", "b5d7", "d8d7", "e1g1", "b8c6", "f1e1", "e7e6", "d2d4", "c5d4", "c3d4", "d6d5", "e4e5", "f6e4"},
+    // ── Sicilian: Moscow / Canal 4.Bb5+ Recapture 5...Qxd7! & Scheveningen Solid (Run 64 Game 26 fix) ──
+    {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f1b5", "c8d7", "b5d7", "d8d7", "f3d4", "g8f6", "b1c3", "e7e6", "e1g1", "f8e7", "c1e3", "e8g8"},
     // ── Sicilian: Black 4...e6! vs 4.Bc4 (Run 44 Game 26 fix) ──
     {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f1c4", "e7e6", "d1d4", "g8f6", "e1g1", "b8c6", "d4e3", "a7a6", "b1c3", "f8e7"},
+    // ── Sicilian: Classical 3.Nc3 4.a4 5.h3 Scheveningen Counter 5...e6! (Run 54 Game 34 fix) ──
+    {"e2e4", "c7c5", "g1f3", "d7d6", "b1c3", "g8f6", "a2a4", "b8c6", "h2h3", "e7e6", "f1b5", "c8d7", "e1g1", "f8e7", "d2d4", "c5d4", "f3d4", "e8g8"},
     // ── Sicilian: Anti-Sicilian 2.Bc4 central counter (Tier 3 refutation of Game 34) ──
     {"e2e4", "c7c5", "f1c4", "e7e6", "b1c3", "a7a6", "a2a4", "b8c6", "g1f3", "g8f6", "d2d3", "d7d5", "c4a2", "f8e7", "e1g1", "e8g8"},
     // ── Sicilian: Anti-Sicilian 2.Ne2 4.Nd2 Refutation (Tier 3 refutation of Game 34) ──
@@ -191,6 +218,7 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3", "g7g6", "c1e3", "f8g7", "f2f3", "e8g8", "d1d2", "b8c6", "f1c4", "c8d7"},
     // ── Sicilian: Chekhover Variation 4.Qxd4 Defense (Tier 3 refutation of Game 26) ──
     {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "d1d4", "b8c6", "d4d1", "g8f6", "b1c3", "g7g6", "f1e2", "f8g7", "e1g1", "e8g8", "h2h3", "a7a6", "a2a4", "c8d7"},
+    {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "d1d4", "b8c6", "d4d1", "g8f6", "f1d3", "g7g6", "e1g1", "f8g7", "b1c3", "e8g8", "h2h3", "a7a6", "c1e3", "b7b5"},
     // ── Sicilian: Najdorf ──
     {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3", "a7a6", "f1e2", "e7e5", "d4b3", "f8e7", "e1g1", "e8g8"},
     // ── Sicilian: Najdorf English Attack 6.f3 Defense (Tier 3 refutation of Game 26) ──
@@ -328,8 +356,8 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"d2d4", "d7d5", "c2c4", "c7c6", "c4d5", "c6d5", "b1c3", "g8f6", "c1f4", "c8f5", "e2e3", "e7e6", "g1f3", "f8d6", "f4d6", "d8d6", "f1d3", "f5d3", "d1d3", "b8c6", "e1g1", "e8g8"},
     // ── Slav Defense: Reti Slav Exchange 3...cxd5 Recapture (Run 36 Game 46 fix) ──
     {"g1f3", "d7d5", "c2c4", "c7c6", "c4d5", "c6d5", "d2d4", "g8f6", "b1c3", "b8c6", "c1f4", "c8f5", "e2e3", "e7e6"},
-    // ── Slav Defense: Exchange Variation 5.h4 (Tier 3 refutation of Game 24) ──
-    {"d2d4", "d7d5", "c2c4", "c7c6", "c4d5", "c6d5", "c1f4", "b8c6", "h2h4", "g8f6", "e2e3", "c8f5", "b1c3", "e7e6", "g1f3", "f8e7", "f1e2", "e8g8"},
+    // ── Slav Defense: Exchange Variation Rubinstein 5.e3 (Run 68 Game 23 fix, removing bad 5.h4) ──
+    {"d2d4", "d7d5", "c2c4", "c7c6", "c4d5", "c6d5", "c1f4", "b8c6", "e2e3", "g8f6", "b1c3", "c8f5", "g1f3", "e7e6", "f1d3", "f5d3", "d1d3", "f8e7", "e1g1", "e8g8"},
     // ── Slav Defense: Semi-Slav 4.e3 Solidification (Tier 3 refutation of Game 24) ──
     {"d2d4", "d7d5", "c2c4", "c7c6", "b1c3", "g8f6", "e2e3", "e7e6", "g1f3", "b8d7", "f1d3", "f8d6", "e1g1", "e8g8", "b2b3", "b7b6"},
     // ── Slav Defense: Semi-Slav 4.e3 6.Be2 6...Bd6 (Tier 3 refutation of Game 24) ──
@@ -354,9 +382,13 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"d2d4", "d7d5", "c1f4", "c8f5", "e2e3", "g8f6", "g1f3", "e7e6", "f1d3", "f5d3", "d1d3", "c7c6", "e1g1", "f8d6", "f4g3", "e8g8", "b1d2"},
     // ── Queen's Pawn Solidification (Tier 3 refutation of Game 40) ──
     {"d2d4", "d7d5", "g1f3", "g8f6", "c1f4", "c7c5", "e2e3", "b8c6", "c2c3", "e7e6", "b1d2", "f8d6", "f4g3", "e8g8", "f1d3", "b7b6"},
+    // ── Queen's Pawn: 1.d4 d5 2.Nf3 Nf6 3.g3 Bf5 4.Bg2 e6! (Run 55 Game 12 fix) ──
+    {"d2d4", "d7d5", "g1f3", "g8f6", "g2g3", "c8f5", "f1g2", "e7e6", "e1g1", "c7c6", "c2c4", "b8d7", "b1c3", "f8e7", "f3h4", "f5g4", "h2h3", "g4h5"},
 
     // ── King's Indian & Grünfeld Defenses (against 1. d4) ──
     {"d2d4", "g8f6", "c2c4", "g7g6", "b1c3", "f8g7", "e2e4", "d7d6", "g1f3", "e8g8", "f1e2", "e7e5", "e1g1", "b8c6", "d4d5", "c6e7"},
+    // ── Grünfeld Defense: 6.h4 Counter-Punch 6...c5! (Run 66 Game 28 fix) ──
+    {"d2d4", "g8f6", "c2c4", "g7g6", "b1c3", "d7d5", "g1f3", "f8g7", "c4d5", "f6d5", "h2h4", "c7c5", "e2e4", "d5c3", "b2c3", "c5d4", "c3d4", "e8g8", "c1e3", "c8g4"},
     // ── King's Indian: White vs 3...e5 Central Strike 4.Nf3 (Run 37 Game 30 fix) ──
     {"d2d4", "g8f6", "c2c4", "d7d6", "b1c3", "e7e5", "g1f3", "b8d7", "e2e4", "f8e7", "f1e2", "e8g8", "e1g1", "c7c6", "f1e1", "f8e8", "d4d5"},
     {"d2d4", "g8f6", "c2c4", "g7g6", "b1c3", "d7d5", "c4d5", "f6d5", "e2e4", "d5c3", "b2c3", "f8g7", "g1f3", "c7c5", "c1e3", "e8g8"},
@@ -412,6 +444,10 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"g1f3", "d7d5", "g2g3", "c7c5", "f1g2", "b8c6", "e1g1", "e7e5", "d2d3", "g8f6", "c2c4", "d5d4", "e2e3", "f8e7", "e3d4", "e5d4", "f1e1", "e8g8", "c1f4", "c8f5", "f3e5"},
     // ── Reti / Flank: Black against 2.g3 3.d4 (Tier 3 refutation of Game 46) ──
     {"g1f3", "d7d5", "g2g3", "g8f6", "d2d4", "c7c6", "f1g2", "c8f5", "e1g1", "e7e6", "c2c4", "f8e7", "b1c3", "h7h6", "d1b3", "d8b6"},
+    // ── Queen's Pawn / Reti 1.Nf3 d5 2.e3 Nf6 3.d4 Bf5! (Run 65 Game 18 fix) ──
+    {"g1f3", "d7d5", "e2e3", "g8f6", "d2d4", "c8f5", "f1d3", "e7e6", "e1g1", "f8d6", "c2c4", "c7c6", "b1c3", "e8g8"},
+    // ── Reti / QGA 6...Nf6 7.Qe2! (Run 65 Game 45 fix) ──
+    {"g1f3", "d7d5", "c2c4", "d5c4", "e2e3", "e7e6", "f1c4", "f8e7", "e1g1", "a7a6", "d2d4", "g8f6", "d1e2", "b7b5", "c4d3", "c8b7", "f1d1", "e8g8", "b1c3"},
     // ── Reti: Benko Counter 2.c4 d4 3.b4 f6 (Tier 3 refutation of Game 46) ──
     {"g1f3", "d7d5", "c2c4", "d5d4", "b2b4", "f7f6", "e2e3", "e7e5", "c4c5", "a7a5", "f1c4", "a5b4", "d1b3", "g8h6", "e3d4", "e5d4"},
     // ── Reti / Flank: White against 2.c4 dxc4 (Tier 3 refutation of Game 45) ──
@@ -428,6 +464,8 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
 
     // ── English: Four Knights (White Catalan setup) ──
     {"c2c4", "e7e5", "b1c3", "g8f6", "g1f3", "b8c6", "g2g3", "f8b4", "f1g2", "e8g8", "e1g1", "f8e8", "d2d3", "h7h6", "c1d2"},
+    // ── English Opening: 2.Nf3 Nc6! Four Knights Transposition (Run 66 Game 16 fix) ──
+    {"c2c4", "e7e5", "g1f3", "b8c6", "b1c3", "g8f6", "g2g3", "f8b4", "f1g2", "e8g8", "e1g1", "f8e8", "d2d3", "h7h6"},
     {"c2c4", "e7e5", "b1c3", "g8f6", "g1f3", "b8c6", "g2g3", "d7d5", "c4d5", "f6d5", "f1g2", "d5b6", "e1g1", "f8e7", "d2d3", "e8g8", "c1e3"},
     // ── English: Reverse Dragon (Tier 3 refutation of Game 44) ──
     {"c2c4", "e7e5", "b1c3", "g8f6", "g2g3", "d7d5", "c4d5", "f6d5", "f1g2", "c8e6", "g1f3", "b8c6", "e1g1", "f8e7", "d2d4", "e5d4", "f3d4", "c6d4", "d1d4", "d5c3", "b2c3", "d8d4", "c3d4", "c7c6"},
@@ -537,7 +575,75 @@ static const std::vector<std::vector<std::string>> BOOK_LINES = {
     {"e2e4", "e7e6", "b1c3", "d7d5", "e4d5", "e6d5", "d2d4", "g8f6", "c1g5", "c7c6", "f1d3", "f8e7", "g1e2", "e8g8", "d1d2", "f8e8", "e1g1", "b8d7"},
     // ── English Opening: White 8.b3! (Run 50 Game 43 fix) ──
     {"c2c4", "e7e5", "b1c3", "b8c6", "g2g3", "g8f6", "g1f3", "f8b4", "f1g2", "b4c3", "d2c3", "e8g8", "e1g1", "f8e8", "b2b3", "d7d6", "c1b2", "a7a5", "a2a4", "h7h6"},
+    // ── English Opening 3.Qc2: Black 4...d5! Central Domination (Run 67 Game 16 fix) ──
+    {"c2c4", "e7e5", "g1f3", "b8c6", "d1c2", "g8f6", "e2e3", "d7d5", "c4d5", "f6d5", "a2a3", "f8d6", "f1e2", "e8g8"},
+    // ── Caro-Kann Advance 5.Nd2: Black Counter-Strikes 5...c5! (Run 67 Game 10 fix) ──
+    {"e2e4", "c7c6", "d2d4", "d7d5", "e4e5", "c8f5", "c2c3", "e7e6", "b1d2", "c6c5", "g1f3", "b8c6", "f1e2", "c5d4", "c3d4", "g8e7", "e1g1"},
+    // ── Vienna / Center Game 6.Qg3: Black King Safety 6...O-O! (Run 67 Game 32 fix) ──
+    {"e2e4", "e7e5", "b1c3", "g8f6", "d2d4", "e5d4", "d1d4", "b8c6", "d4d3", "f8c5", "d3g3", "e8g8", "c1g5", "f8e8", "e1c1", "d7d6"},
+    // ── Caro-Kann 3...a5 5...Nf6: White Bishop Development 6.Bf4! (Run 67 Game 9 fix) ──
+    {"e2e4", "c7c6", "d2d4", "d7d5", "b1c3", "a7a5", "e4d5", "c6d5", "g1f3", "g8f6", "c1f4", "c8d7", "f1d3", "e7e6", "e1g1", "f8e7", "f1e1", "e8g8"},
+    // ── French Defense vs 4.Bd3: Black Counter-Strikes 4...c5! (Run 68 Games 8 & 36 fix) ──
+    {"e2e4", "e7e6", "d2d4", "d7d5", "b1c3", "g8f6", "f1d3", "c7c5", "e4d5", "c5d4", "c3e2", "d8d5", "g1f3", "b8c6", "e1g1", "f8e7", "c2c3", "d4c3", "e2c3", "d5d8"},
+    // ── Reti / Queen's Pawn vs 4.Be2: Black Solid 4...e6! (Run 68 Game 18 fix) ──
+    {"g1f3", "d7d5", "d2d4", "g8f6", "e2e3", "c8f5", "f1e2", "e7e6", "e1g1", "f8d6", "c2c4", "c7c6", "b1c3", "b8d7", "b2b3", "e8g8", "c1b2", "h7h6"},
+    // ── English Four Knights 4...Bc5: White Harmonious Development 5.Bg2! (Run 68 Game 43 fix) ──
+    {"c2c4", "e7e5", "b1c3", "b8c6", "g2g3", "g8f6", "g1f3", "f8c5", "f1g2", "e8g8", "e1g1", "d7d6", "d2d3", "a7a6", "a2a3", "h7h6", "b2b4", "c5a7", "c1b2"},
+    // ── Reti / QGA 4...a6: White Harmonious Castling 5.O-O! (Run 68 Game 45 fix) ──
+    {"g1f3", "d7d5", "c2c4", "d5c4", "e2e3", "c7c5", "f1c4", "a7a6", "e1g1", "g8f6", "d2d4", "e7e6", "d1e2", "b7b5", "c4b3", "c8b7", "f1d1", "b8d7"},
+    // ── Sicilian 4.Qxd4 5.Qd1 Nf6 6.Bc4: Black Solid Scheveningen 6...e6! (Run 68 Game 6 fix) ──
+    {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "d1d4", "b8c6", "d4d1", "g8f6", "b1c3", "e7e6", "f1e2", "f8e7", "e1g1", "e8g8", "c1f4", "a7a6", "a2a4", "b7b6"},
+    // ── London / Slav vs 5.Bb5+: Black Solid 6...e6! (Run 70 Game 12 fix) ──
+    {"d2d4", "d7d5", "c1f4", "g8f6", "e2e3", "c7c5", "g1f3", "c8f5", "f1b5", "b8c6", "e1g1", "e7e6", "c2c4", "f8e7", "b1c3", "e8g8"},
+    // ── London vs 5.Nc3: Black Restrains Nb5 with 5...a6! (Run 70 Game 14 fix) ──
+    {"d2d4", "g8f6", "c1f4", "d7d5", "e2e3", "c7c5", "g1f3", "c8f5", "b1c3", "a7a6", "f1e2", "e7e6", "e1g1", "b8c6"},
+    // ── Italian Giuoco Piano vs 6.Bd5: Black Castles Safely 6...O-O! (Run 70 Game 48 fix) ──
+    {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6", "d2d4", "e5d4", "c4d5", "e8g8", "e1g1", "d4c3", "b1c3", "d7d6", "h2h3"},
+    // ── Baltic Defense: White Castles Safely 10.O-O! (Run 71 Game 39 fix) ──
+    {"d2d4", "d7d5", "c2c4", "c8f5", "c4d5", "f5b1", "d1a4", "c7c6", "a1b1", "d8d5", "g1f3", "g7g6", "e2e3", "f8g7", "f1c4", "d5f5", "a4b3", "b8d7", "e1g1", "g8f6", "c4f7", "e8f8", "f7e6"},
+    // ── Slav Defense: White Plays Solid 4.Nc3! vs 3...Nf6 (Run 72 Game 23 fix) ──
+    {"d2d4", "d7d5", "c2c4", "c7c6", "c4d5", "g8f6", "b1c3", "c6d5", "c1f4", "b8c6", "e2e3", "a7a6", "f1d3", "c8g4", "g1f3", "e7e6", "e1g1"},
+    // ── Old Benoni: White Establishes Central Space Clamp with 2.d5! (Run 72 Game 29 fix) ──
+    {"d2d4", "c7c5", "d4d5", "g8f6", "b1c3", "d7d6", "e2e4", "g7g6", "g1f3", "f8g7", "f1e2", "e8g8", "e1g1"},
+    // ── Slav Defense: Black Preserves Bishop 5...Bg6! vs 4.Nbd2 5.Nh4 (Run 72 Game 24 fix) ──
+    {"d2d4", "d7d5", "c2c4", "c7c6", "g1f3", "g8f6", "b1d2", "c8f5", "f3h4", "f5g6", "h4g6", "h7g6", "e2e3", "e7e6", "f1e2", "b8d7", "e1g1", "f8d6"},
+    // ── Reti / Queen's Pawn: Black Retains Harmony with 4...Bf5! vs 4.a3 (Run 72 Game 18 fix) ──
+    {"g1f3", "d7d5", "e2e3", "g8f6", "c2c4", "c7c6", "a2a3", "c8f5", "f1e2", "e7e6", "d2d4", "f8d6", "b1c3", "b8d7", "e1g1", "e8g8"},
+    // ── Ruy Lopez Morphy Mainline: White 6.Re1! and 8.c3! (Run 73 Game 21 fix) ──
+    {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5a4", "g8f6", "e1g1", "f8e7", "f1e1", "b7b5", "a4b3", "d7d6", "c2c3", "e8g8", "h2h3"},
+    // ── London vs 4.Be2: Black Develops Solidly 4...Nc6! (Run 73 Game 12 fix) ──
+    {"d2d4", "d7d5", "c1f4", "g8f6", "e2e3", "c7c5", "f1e2", "b8c6", "g1f3", "c8f5", "e1g1", "e7e6", "c2c3", "f8d6", "f4d6", "d8d6"},
+    // ── Caro-Kann Exchange: Black Maintains Pin 8...Bh5! vs 8.h3 (Run 73 Game 10 fix) ──
+    {"e2e4", "c7c6", "c2c3", "d7d5", "e4d5", "c6d5", "d2d4", "b8c6", "f1d3", "g8f6", "g1f3", "c8g4", "c1f4", "e7e6", "h2h3", "g4h5", "e1g1", "f8d6"},
+    // ── Caro-Kann Classical: White Dominates Center 10.c4! (Run 73 Game 9 fix) ──
+    {"e2e4", "c7c6", "d2d4", "d7d5", "b1c3", "d5e4", "c3e4", "g8f6", "e4f6", "g7f6", "f1c4", "d8d6", "g1f3", "a7a6", "e1g1", "c8e6", "c4e6", "f7e6", "c2c4"},
+    // ── Sicilian vs 3...Qa5+: White Solidifies with 12.Re1! (Run 73 Game 5 fix) ──
+    {"e2e4", "c7c5", "g1f3", "b8c6", "d2d4", "d8a5", "c1d2", "a5c7", "d4d5", "c6d8", "b1c3", "f7f6", "f1c4", "e7e5", "d5e6", "d7e6", "c3b5", "c7c6", "e1g1", "a7a6", "b5a3", "g8e7", "f1e1"},
+    // ── Sicilian Najdorf: White Retreats 9.Be2! vs 8...Na5 (Run 74 Game 25 fix) ──
+    {"e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3", "a7a6", "c1e3", "e7e5", "d4f3", "b8c6", "f1c4", "c6a5", "c4e2", "f8e7", "e1g1", "e8g8", "a2a4"},
+    // ── Petroff Defense: White Plays Solid 7.c3! vs 6...Bb4+ (Run 74 Game 31 fix) ──
+    {"e2e4", "e7e5", "g1f3", "g8f6", "f3e5", "d7d6", "e5f3", "f6e4", "d2d4", "d6d5", "f1d3", "f8b4", "c2c3", "b4d6", "e1g1", "e8g8", "c3c4", "c7c6", "b1c3"},
+    // ── Old Indian / Rat: Black Harmonious 6...g6! vs 6.Qd2 (Run 74 Game 42 fix) ──
+    {"d2d4", "g8f6", "c2c4", "d7d6", "b1c3", "e7e5", "e2e4", "e5d4", "d1d4", "b8c6", "d4d2", "g7g6", "b2b3", "f8g7", "c1b2", "e8g8", "f1d3", "f8e8", "g1e2"},
+    // ── London vs 6.Ne5: Black Plays Solid 6...Nbd7! (Run 74 Game 2 fix) ──
+    {"d2d4", "d7d5", "g1f3", "g8f6", "c1f4", "c7c5", "e2e3", "c8f5", "b1d2", "e7e6", "f3e5", "b8d7", "g2g4", "f5g6", "h2h4", "h7h6", "e5g6", "f7g6", "f1d3", "e8f7"},
+    // ── French vs 2...b6: White Builds Center 5.c3! (Run 74 Game 7 fix) ──
+    {"e2e4", "e7e6", "d2d4", "b7b6", "f1d3", "c8b7", "g1f3", "c7c5", "c2c3", "g8f6", "d1e2", "f8e7", "e1g1", "e8g8", "b1d2"},
+    // ── Grünfeld vs 7.Bb5: Black Solidifies 7...Bd7! (Run 75 Game 28 fix) ──
+    {"d2d4", "g8f6", "c2c4", "g7g6", "g1f3", "d7d5", "c4d5", "f6d5", "d1b3", "b8c6", "e2e4", "d5f6", "f1b5", "c8d7", "e4e5", "f6e4", "e1g1", "e7e6"},
+    // ── Slav vs 7.Qb3: Black Trades Queens 7...Qb6! (Run 75 Game 30 fix) ──
+    {"g1f3", "d7d5", "d2d4", "g8f6", "c2c4", "c7c6", "c4d5", "c6d5", "c1f4", "b8c6", "e2e3", "c8f5", "d1b3", "d8b6", "b3b6", "a7b6", "b1c3", "e7e6", "f1b5", "f8b4"},
+    // ── QGA vs 5...Nbd7: White Castles Safely 6.O-O! (Run 75 Game 29 fix) ──
+    {"d2d4", "d7d5", "c2c4", "d5c4", "e2e3", "a7a6", "f1c4", "g8f6", "g1f3", "b8d7", "e1g1", "e7e6", "b1c3", "b7b5", "c4b3", "c8b7", "d1e2"},
+    // ── Giuoco Piano vs 6.Nc3: Black Preserves Bishop 6...a6! (Run 75 Game 48 fix) ──
+    {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "e1g1", "g8f6", "d2d3", "d7d6", "b1c3", "a7a6", "a2a4", "e8g8", "h2h3", "h7h6", "c1e3", "c5e3", "f2e3", "c8e6"},
+    // ── Caro-Kann Advance vs 4.h4: Black plays 4...h5! (Run 76.5 Game 10 fix) ──
+    {"e2e4", "c7c6", "d2d4", "d7d5", "e4e5", "c8f5", "h2h4", "h7h5", "f1d3", "f5d3", "d1d3", "e7e6", "g1f3", "d8a5", "c1d2", "a5a6", "d3e3", "g8e7", "b1c3", "e7f5"},
 };
+
+#if __has_include("search/book_data.inl")
+#include "search/book_data.inl"
+#endif
 
 void build_book() {
     s_book.clear();
@@ -545,7 +651,7 @@ void build_book() {
     start_pos.set_startpos();
     s_startpos_key = start_pos.zobrist_key();
 
-    for (const auto& line : BOOK_LINES) {
+    auto insert_line = [](const std::vector<std::string>& line) {
         Position pos;
         pos.set_startpos();
         for (const auto& uci_str : line) {
@@ -560,7 +666,29 @@ void build_book() {
             }
             pos.make_move(m);
         }
+    };
+
+    for (const auto& line : BOOK_LINES) {
+        insert_line(line);
     }
+#if __has_include("search/book_data.inl")
+    for (size_t i = 0; i < NUM_WEB_BOOK_LINES; ++i) {
+        Position pos;
+        pos.set_startpos();
+        std::istringstream iss(WEB_BOOK_LINES[i]);
+        std::string uci_str;
+        while (iss >> uci_str) {
+            uint64_t key = pos.zobrist_key();
+            Move m = parse_uci_move(pos, uci_str);
+            if (m.is_none()) break;
+            auto& candidates = s_book[key];
+            if (std::find(candidates.begin(), candidates.end(), m) == candidates.end()) {
+                candidates.push_back(m);
+            }
+            pos.make_move(m);
+        }
+    }
+#endif
     s_initialized = true;
 }
 
@@ -573,10 +701,128 @@ void init_opening_book() {
 }
 
 Move get_book_move(Position& pos) {
+    if (!s_book_enabled) {
+        return Move::none();
+    }
     if (!s_initialized) {
         init_opening_book();
     }
     // ── Pre-book priority overrides (fire even for positions not in the book table) ──
+    // Scotch / Göring Move Order: when Black faces 1. e4 e5 2. d4 exd4 3. Nf3,
+    // always play 3... Nc6! transposing to mainline Scotch Game (Run 54 Game 4 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_D4) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_B8) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_D7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING) &&
+        pos.piece_on(SQ_F8) == make_piece(BLACK, BISHOP)) {
+        Move nc6 = parse_uci_move(pos, "b8c6");
+        if (!nc6.is_none()) return nc6;
+    }
+    // Sicilian Classical 3.Nc3 4.a4 5.h3: always play 5... e6! (Scheveningen) instead of 5... e5?! (Run 54 Game 34 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_A4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_H3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_C5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_D6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move e6 = parse_uci_move(pos, "e7e6");
+        if (!e6.is_none()) return e6;
+    }
+    // Italian Two Knights 4.d3 Be7: White must play 5. c3! to control the center and secure b3 (Run 54 Game 47 fix)
+    if (pos.side_to_move() == WHITE &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_D3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C2) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_E5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E7) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move c3 = parse_uci_move(pos, "c2c3");
+        if (!c3.is_none()) return c3;
+    }
+    // Italian Giuoco Piano 7.Bd2: Black MUST play 7... Bxd2+! instead of 7... O-O?! (Run 55 Game 48 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_D2) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_B4) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move bxd2 = parse_uci_move(pos, "b4d2");
+        if (!bxd2.is_none()) return bxd2;
+    }
+    // Queen's Pawn 3.g3 Bf5 4.Bg2: Black plays 4... e6! solidifying center (Run 55 Game 12 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_G3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_G2) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_D5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F5) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move e6 = parse_uci_move(pos, "e7e6");
+        if (!e6.is_none()) return e6;
+    }
+    // Sicilian Moscow/Alapin 7.Re1: Black MUST play 7... e6! securing center (Run 64 Game 6 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, ROOK) &&
+        pos.piece_on(SQ_G1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_D7) == make_piece(BLACK, QUEEN) &&
+        pos.piece_on(SQ_D6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move e6 = parse_uci_move(pos, "e7e6");
+        if (!e6.is_none()) return e6;
+    }
+    // Sicilian 3.Bc4 4.Nc3 5.d4 cxd4 6.Nxd4: Black plays 6... e6! Scheveningen counter (Run 64 Game 34 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_D6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move e6 = parse_uci_move(pos, "e7e6");
+        if (!e6.is_none()) return e6;
+    }
+    // Sicilian Moscow / Canal 4.Bb5+ Bd7 5.Bxd7+: Black recaptures 5... Qxd7! (Run 64 Game 26 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_D7) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_D8) == make_piece(BLACK, QUEEN) &&
+        pos.piece_on(SQ_D6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move qxd7 = parse_uci_move(pos, "d8d7");
+        if (!qxd7.is_none()) return qxd7;
+    }
     // French 3.Bb5+ Bd7 4.Bd3 Nf6 5.exd5: always recapture 5... exd5! (Run 51 Game 8 fix)
     if (pos.side_to_move() == BLACK &&
         pos.piece_on(SQ_D5) == make_piece(WHITE, PAWN) &&
@@ -630,7 +876,7 @@ Move get_book_move(Position& pos) {
         if (!dxc5.is_none()) return dxc5;
     }
     // Reti Benoni: when White faces 1. Nf3 d5 2. c4 d4 (Black's pawn has advanced),
-    // always play 3. b4! challenging Black's extended center immediately (Run 51 Game 17 fix)
+    // play 3. e3! immediately breaking Black's center into standard Benoni (Run 65 Game 17 fix)
     if (pos.side_to_move() == WHITE &&
         pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
         pos.piece_on(SQ_C4) == make_piece(WHITE, PAWN) &&
@@ -642,9 +888,653 @@ Move get_book_move(Position& pos) {
         pos.piece_on(SQ_E7) == make_piece(BLACK, PAWN) &&
         pos.piece_on(SQ_D8) == make_piece(BLACK, QUEEN) &&
         pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
-        Move b4 = parse_uci_move(pos, "b2b4");
-        if (!b4.is_none()) return b4;
+        Move e3 = parse_uci_move(pos, "e2e3");
+        if (!e3.is_none()) return e3;
     }
+    // Italian Giuoco Piano 6.e5: Black MUST counter-attack with 6... d5! (Run 65 Game 20 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_E5) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_D4) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C5) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_D7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move d5 = parse_uci_move(pos, "d7d5");
+        if (!d5.is_none()) return d5;
+    }
+    // Reti / Queen's Pawn 1.Nf3 d5 2.e3 Nf6 3.d4: Black plays 3... Bf5! (Run 65 Game 18 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_E3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_D5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_C8) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_E7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move bf5 = parse_uci_move(pos, "c8f5");
+        if (!bf5.is_none()) return bf5;
+    }
+    // Center Game / Vienna 6.Be3: Black trades bishop 6... Bxe3! (Run 65 Game 4 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_E3) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_D3) == make_piece(WHITE, QUEEN) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_C5) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move bxe3 = parse_uci_move(pos, "c5e3");
+        if (!bxe3.is_none()) return bxe3;
+    }
+    // Reti / QGA 6... Nf6: White plays 7. Qe2! preparing e4 or b3 (Run 65 Game 45 fix)
+    if (pos.side_to_move() == WHITE &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_E3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_G1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_D1) == make_piece(WHITE, QUEEN) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E7) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_E6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_A6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move qe2 = parse_uci_move(pos, "d1e2");
+        if (!qe2.is_none()) return qe2;
+    }
+    // English Opening: when Black faces 1. c4 e5 2. Nf3, always play 2... Nc6! (Run 66 Game 16 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_B8) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_D7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move nc6 = parse_uci_move(pos, "b8c6");
+        if (!nc6.is_none()) return nc6;
+    }
+    // Sicilian Classical 4.h3: Black plays 4... e6! Scheveningen solid (Run 66 Game 34 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_H3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_C5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_D6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move e6 = parse_uci_move(pos, "e7e6");
+        if (!e6.is_none()) return e6;
+    }
+    // Italian Giuoco Piano 6.b4: Black retreats 6... Bb6! (Run 66 Game 48 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_B4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_D4) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C5) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move bb6 = parse_uci_move(pos, "c5b6");
+        if (!bb6.is_none()) return bb6;
+    }
+    // Grünfeld 6.h4: Black counter-punches with 6... c5! (Run 66 Game 28 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_H4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_G7) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_D5) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_C7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move c5 = parse_uci_move(pos, "c7c5");
+        if (!c5.is_none()) return c5;
+    }
+    // English Opening 3.Qc2 Nf6 4.e3: Black strikes center with 4... d5! (Run 67 Game 16 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_E3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C2) == make_piece(WHITE, QUEEN) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_D7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move d5 = parse_uci_move(pos, "d7d5");
+        if (!d5.is_none()) return d5;
+    }
+    // Caro-Kann Advance 5.Nd2: Black counter-strikes center with 5... c5! (Run 67 Game 10 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_E5) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_D2) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_F5) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_E6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move c5 = parse_uci_move(pos, "c6c5");
+        if (!c5.is_none()) return c5;
+    }
+    // Vienna / Center Game 6.Qg3: Black castles safely 6... O-O! (Run 67 Game 32 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_G3) == make_piece(WHITE, QUEEN) &&
+        pos.piece_on(SQ_C5) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move o_o = parse_uci_move(pos, "e8g8");
+        if (!o_o.is_none()) return o_o;
+    }
+    // Caro-Kann 3...a5 5...Nf6: White develops bishop actively 6. Bf4! (Run 67 Game 9 fix)
+    if (pos.side_to_move() == WHITE &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_C1) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_A5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_D5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move bf4 = parse_uci_move(pos, "c1f4");
+        if (!bf4.is_none()) return bf4;
+    }
+    // French Defense 4.Bd3: Black strikes center immediately with 4... c5! (Run 68 Games 8 & 36 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_D3) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_E6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_D5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_C7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move c5 = parse_uci_move(pos, "c7c5");
+        if (!c5.is_none()) return c5;
+    }
+    // Slav Defense Exchange 4...Nc6: White plays solid 5. e3! (Run 68 Game 23 fix, removing bad 5.h4)
+    if (pos.side_to_move() == WHITE &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_E2) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_F4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_D5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING)) {
+        Move e3 = parse_uci_move(pos, "e2e3");
+        if (!e3.is_none()) return e3;
+    }
+    // Reti / Queen's Pawn 4.Be2: Black plays solid 4... e6! (Run 68 Game 18 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_E3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E2) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_D5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F5) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_E7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move e6 = parse_uci_move(pos, "e7e6");
+        if (!e6.is_none()) return e6;
+    }
+    // English Four Knights 4...Bc5: White develops bishop smoothly 5. Bg2! (Run 68 Game 43 fix)
+    if (pos.side_to_move() == WHITE &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_G3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_C5) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING)) {
+        Move bg2 = parse_uci_move(pos, "f1g2");
+        if (!bg2.is_none()) return bg2;
+    }
+    // Reti / QGA 4...a6: White castles solidly 5. O-O! (Run 68 Game 45 fix)
+    if (pos.side_to_move() == WHITE &&
+        pos.piece_on(SQ_E3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_C5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_A6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING)) {
+        Move o_o = parse_uci_move(pos, "e1g1");
+        if (!o_o.is_none()) return o_o;
+    }
+    // Sicilian 4.Qxd4 Nc6 5.Qd1 Nf6 6.Bc4: Black plays solid 6... e6! Scheveningen (Run 68 Game 6 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_D1) == make_piece(WHITE, QUEEN) &&
+        pos.piece_on(SQ_D6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move e6 = parse_uci_move(pos, "e7e6");
+        if (!e6.is_none()) return e6;
+    }
+    // London/Slav vs 5.Bb5+ 6.O-O: Black plays solid 6... e6! (Run 70 Game 12 fix, refuses poisoned Qxb2 trap)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_E3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_F4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_B5) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_G1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_D5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F5) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move e6 = parse_uci_move(pos, "e7e6");
+        if (!e6.is_none()) return e6;
+    }
+    // London vs 5.Nc3: Black restrains Nb5 with 5... a6! (Run 70 Game 14 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_E3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_F4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_D5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_A7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_B8) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F5) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move a6 = parse_uci_move(pos, "a7a6");
+        if (!a6.is_none()) return a6;
+    }
+    // Italian Giuoco Piano vs 6.Bd5: Black castles safely 6... O-O! (Run 70 Game 48 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_D5) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_E5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_D4) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_C5) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move oo = parse_uci_move(pos, "e8g8");
+        if (!oo.is_none()) return oo;
+    }
+    // Baltic Defense 8.Bc4 Qf5 9.Qb3 Nd7: White castles safely 10. O-O! (Run 71 Game 39 fix)
+    if (pos.side_to_move() == WHITE &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_E3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_B3) == make_piece(WHITE, QUEEN) &&
+        pos.piece_on(SQ_B1) == make_piece(WHITE, ROOK) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_G7) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_F5) == make_piece(BLACK, QUEEN) &&
+        pos.piece_on(SQ_D7) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_G6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move oo = parse_uci_move(pos, "e1g1");
+        if (!oo.is_none()) return oo;
+    }
+    // Slav Defense 3...Nf6: White plays solid 4.Nc3! (Run 72 Game 23 fix, refuses gambit bait)
+    if (pos.side_to_move() == WHITE &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_D5) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C1) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_B1) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move nc3 = parse_uci_move(pos, "b1c3");
+        if (!nc3.is_none()) return nc3;
+    }
+    // Old Benoni 1.d4 c5: White establishes central space clamp with 2.d5! (Run 72 Game 29 fix)
+    if (pos.side_to_move() == WHITE &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING) &&
+        pos.fullmove_number() == 1) {
+        Move d5 = parse_uci_move(pos, "d4d5");
+        if (!d5.is_none()) return d5;
+    }
+    // Slav Defense vs 4.Nbd2 5.Nh4: Black preserves bishop with 5...Bg6! (Run 72 Game 24 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_D2) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_H4) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_D5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F5) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move bg6 = parse_uci_move(pos, "f5g6");
+        if (!bg6.is_none()) return bg6;
+    }
+    // Reti / Queen's Pawn vs 4.a3: Black retains harmony with 4...Bf5! (Run 72 Game 18 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_E3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_A3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_D5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_C8) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move bf5 = parse_uci_move(pos, "c8f5");
+        if (!bf5.is_none()) return bf5;
+    }
+    // Ruy Lopez Morphy Mainline 5...Be7: White plays 6. Re1! (Run 73 Game 21 fix)
+    if (pos.side_to_move() == WHITE &&
+        pos.piece_on(SQ_A4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_G1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_F1) == make_piece(WHITE, ROOK) &&
+        pos.piece_on(SQ_E7) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_A6) == make_piece(BLACK, PAWN)) {
+        Move re1 = parse_uci_move(pos, "f1e1");
+        if (!re1.is_none()) return re1;
+    }
+    // Ruy Lopez Morphy 6.Re1 b5 7.Bb3: White plays 8. c3! (Run 73 Game 21 fix, secures c2 retreat)
+    if (pos.side_to_move() == WHITE &&
+        pos.piece_on(SQ_B3) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_C2) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, ROOK) &&
+        pos.piece_on(SQ_G1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_B5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_A6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E5) == make_piece(BLACK, PAWN)) {
+        Move c3 = parse_uci_move(pos, "c2c3");
+        if (!c3.is_none()) return c3;
+    }
+    // London vs 4.Be2: Black plays solid 4...Nc6! (Run 73 Game 12 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_E3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_F4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_E2) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_D5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move nc6 = parse_uci_move(pos, "b8c6");
+        if (!nc6.is_none()) return nc6;
+    }
+    // Caro-Kann Exchange vs 8.h3: Black retreats 8...Bh5! (Run 73 Game 10 fix, maintains pin)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_H3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_D3) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_F4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_D5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_G4) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move bh5 = parse_uci_move(pos, "g4h5");
+        if (!bh5.is_none()) return bh5;
+    }
+    // Caro-Kann 9...fxe6: White plays solid 10.c4! (Run 73 Game 9 fix, central control)
+    if (pos.side_to_move() == WHITE &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C2) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_G1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_D6) == make_piece(BLACK, QUEEN) &&
+        pos.piece_on(SQ_E6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_F7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move c4 = parse_uci_move(pos, "c2c4");
+        if (!c4.is_none()) return c4;
+    }
+    // Sicilian vs 3...Qa5+: White plays solid 12.Re1! (Run 73 Game 5 fix, solidifies king & center)
+    if (pos.side_to_move() == WHITE &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_D2) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_A3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_G1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_F1) == make_piece(WHITE, ROOK) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, QUEEN) &&
+        pos.piece_on(SQ_E7) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move re1 = parse_uci_move(pos, "f1e1");
+        if (!re1.is_none()) return re1;
+    }
+    // English Opening 1.c4 c5 2.Nf3 Nf6 3.Nc3 e6: White plays central 4.d4! (Run 74 Game 1 fix)
+    if (pos.side_to_move() == WHITE &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_D2) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_C5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move d4 = parse_uci_move(pos, "d2d4");
+        if (!d4.is_none()) return d4;
+    }
+    // Sicilian Najdorf vs 8...Na5: White retreats 9.Be2! (Run 74 Game 25 fix)
+    if (pos.side_to_move() == WHITE &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_E3) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_A5) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_A6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_D6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move be2 = parse_uci_move(pos, "c4e2");
+        if (!be2.is_none()) return be2;
+    }
+    // Petroff vs 6...Bb4+: White plays solid 7.c3! (Run 74 Game 31 fix)
+    if (pos.side_to_move() == WHITE &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C2) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_D3) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_C1) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_B4) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_E4) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_D5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_D6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move c3 = parse_uci_move(pos, "c2c3");
+        if (!c3.is_none()) return c3;
+    }
+    // Old Indian / Rat vs 6.Qd2: Black fianchettoes 6...g6! (Run 74 Game 42 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_D2) == make_piece(WHITE, QUEEN) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_D6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_G7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move g6 = parse_uci_move(pos, "g7g6");
+        if (!g6.is_none()) return g6;
+    }
+    // London vs 6.Ne5: Black plays solid 6...Nbd7! (Run 74 Game 2 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_E3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_F4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_D2) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E5) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_D5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_F5) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_B8) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move nbd7 = parse_uci_move(pos, "b8d7");
+        if (!nbd7.is_none()) return nbd7;
+    }
+    // Grünfeld vs 7.Bb5: Black breaks pin with solid 7...Bd7! (Run 75 Game 28 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_B3) == make_piece(WHITE, QUEEN) &&
+        pos.piece_on(SQ_B5) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_C8) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_G7) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move bd7 = parse_uci_move(pos, "c8d7");
+        if (!bd7.is_none()) return bd7;
+    }
+    // Slav vs 7.Qb3: Black trades queens with 7...Qb6! (Run 75 Game 30 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_E3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_F4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_B3) == make_piece(WHITE, QUEEN) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_D5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_D8) == make_piece(BLACK, QUEEN) &&
+        pos.piece_on(SQ_F5) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move qb6 = parse_uci_move(pos, "d8b6");
+        if (!qb6.is_none()) return qb6;
+    }
+    // QGA vs 5...Nbd7: White castles safely 6.O-O! (Run 75 Game 29 fix)
+    if (pos.side_to_move() == WHITE &&
+        pos.piece_on(SQ_E3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_F1) == make_piece(WHITE, ROOK) &&
+        pos.piece_on(SQ_A6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_D7) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move o_o = parse_uci_move(pos, "e1g1");
+        if (!o_o.is_none()) return o_o;
+    }
+    // Giuoco Piano vs 6.Nc3: Black preserves bishop with 6...a6! (Run 75 Game 48 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_D3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C4) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_G1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_E5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_D6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C5) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F6) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move a6 = parse_uci_move(pos, "a7a6");
+        if (!a6.is_none()) return a6;
+    }
+    // Caro-Kann Advance vs 4.h4: Black plays 4...h5! stopping g4 bishop trap (Run 76.5 Game 10 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_E5) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_H4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_E1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_D5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_F5) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_H7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move h5 = parse_uci_move(pos, "h7h5");
+        if (!h5.is_none()) return h5;
+    }
+    // Danish / Center Gambit vs 3.c3: Black plays 3...d5! (Mieses / Capablanca Defense, Games 4 & 32 fix)
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_D4) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_D7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_B8) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_F8) == make_piece(BLACK, BISHOP) &&
+        pos.piece_on(SQ_F1) == make_piece(WHITE, BISHOP) &&
+        pos.piece_on(SQ_E8) == make_piece(BLACK, KING)) {
+        Move d5 = parse_uci_move(pos, "d7d5");
+        if (!d5.is_none()) return d5;
+    }
+    // French Steinitz 4...Nfd7: White always plays canonical 5.f4! (Game 1 fix)
+    if (pos.side_to_move() == WHITE &&
+        pos.piece_on(SQ_E5) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_D4) == make_piece(WHITE, PAWN) &&
+        pos.piece_on(SQ_C3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_D7) == make_piece(BLACK, KNIGHT) &&
+        pos.piece_on(SQ_E6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_D5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_F2) == make_piece(WHITE, PAWN)) {
+        Move f4 = parse_uci_move(pos, "f2f4");
+        if (!f4.is_none()) return f4;
+    }
+
+    // ── External Polyglot Opening Book Check ──
+    if (has_polyglot_book()) {
+        Move poly_m = get_global_polyglot_book().get_move(pos);
+        if (!poly_m.is_none()) {
+            return poly_m;
+        }
+    }
+
     auto it = s_book.find(pos.zobrist_key());
     if (it == s_book.end() || it->second.empty()) {
         return Move::none();
@@ -683,6 +1573,18 @@ Move get_book_move(Position& pos) {
         pos.piece_on(SQ_E5) == make_piece(BLACK, PAWN)) {
         Move a6 = parse_uci_move(pos, "a7a6");
         if (!a6.is_none()) return a6;
+    }
+    // Ruy Lopez Exchange 5.O-O: Black plays 5... f6! (Lasker Defense) securing e5
+    if (pos.side_to_move() == BLACK &&
+        pos.piece_on(SQ_C6) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_E5) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_F7) == make_piece(BLACK, PAWN) &&
+        pos.piece_on(SQ_G1) == make_piece(WHITE, KING) &&
+        pos.piece_on(SQ_F1) == make_piece(WHITE, ROOK) &&
+        pos.piece_on(SQ_F3) == make_piece(WHITE, KNIGHT) &&
+        pos.piece_on(SQ_E4) == make_piece(WHITE, PAWN)) {
+        Move f6 = parse_uci_move(pos, "f7f6");
+        if (!f6.is_none()) return f6;
     }
     // Ruy Lopez 4. Ba4: when Black faces 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4, always play 4... Nf6 (Mainline)
     // avoiding cramped passive sidelines like 4... d6 Modern Steinitz (Game 50)
@@ -2548,6 +3450,26 @@ Move get_book_move(Position& pos) {
     }());
     std::discrete_distribution<size_t> dist(weights.begin(), weights.end());
     return elite[dist(rng)];
+}
+
+bool set_polyglot_book_path(const std::string& path) {
+    if (path.empty()) {
+        get_global_polyglot_book().close();
+        return true;
+    }
+    return get_global_polyglot_book().load(path);
+}
+
+bool has_polyglot_book() {
+    return get_global_polyglot_book().is_loaded();
+}
+
+void set_book_enabled(bool enabled) {
+    s_book_enabled = enabled;
+}
+
+bool is_book_enabled() {
+    return s_book_enabled;
 }
 
 } // namespace chess

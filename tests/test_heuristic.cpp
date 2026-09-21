@@ -380,5 +380,28 @@ TEST(HeuristicTest, ShieldPawnAdvancementPenalty) {
     EXPECT_GT(s_intact, s_advanced + 20);
 }
 
+TEST(HeuristicTest, ConnectedPassedPawnsScoreHigher) {
+    Position pos_connected, pos_isolated;
+    // White has connected passed pawns on c5 and d5 vs separated on a5 and f5
+    pos_connected.set_fen("4k3/8/8/2PP4/8/8/8/4K3 w - - 0 1");
+    pos_isolated.set_fen("4k3/8/8/P4P2/8/8/8/4K3 w - - 0 1");
 
+    Score s_connected = heuristic_evaluate(pos_connected);
+    Score s_isolated  = heuristic_evaluate(pos_isolated);
+    EXPECT_GT(s_connected, s_isolated + 10);
+}
 
+TEST(HeuristicTest, BlockadedPassedPawnPenalized) {
+    Position pos_free, pos_blocked;
+    // White d5 passed pawn with free d6 square vs Black knight sitting on d6 blockading it
+    pos_free.set_fen("4k3/8/8/3P4/8/8/8/4K3 w - - 0 1");
+    pos_blocked.set_fen("4k3/8/3n4/3P4/8/8/8/4K3 w - - 0 1");
+
+    // In pos_blocked, Black has an extra knight (-300cp material), so compare with knight elsewhere
+    Position pos_elsewhere;
+    pos_elsewhere.set_fen("4k3/8/8/3P4/n7/8/8/4K3 w - - 0 1");
+
+    Score s_blocked = heuristic_evaluate(pos_blocked);
+    Score s_elsewhere = heuristic_evaluate(pos_elsewhere);
+    EXPECT_LT(s_blocked, s_elsewhere);
+}

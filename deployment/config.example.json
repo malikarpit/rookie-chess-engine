@@ -2,7 +2,8 @@
   "engine": {
     "path": "./build/chess_bot",
     "hash_mb": 128,
-    "threads": 1
+    "threads": 1,
+    "book_path": "books/web_book.bin"
   },
   "lichess": {
     "url": "https://lichess.org",

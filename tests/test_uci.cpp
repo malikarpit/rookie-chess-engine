@@ -99,8 +99,8 @@ TEST(UCITest, HandshakeUCI) {
     EXPECT_TRUE(cont);
 
     std::string response = out.str();
-    EXPECT_NE(response.find("id name ChessBot"), std::string::npos);
-    EXPECT_NE(response.find("id author DeepMind Pair"), std::string::npos);
+    EXPECT_NE(response.find("id name Rookie"), std::string::npos);
+    EXPECT_NE(response.find("id author Arpit"), std::string::npos);
     EXPECT_NE(response.find("option name Hash"), std::string::npos);
     EXPECT_NE(response.find("uciok"), std::string::npos);
 }

@@ -213,7 +213,7 @@ static constexpr Weight W_CENTER_ATTACK_CORE= {  5,   2};   // per core center a
 static constexpr Weight W_CENTER_ATTACK_EXT = {  2,   1};   // per extended center attack
 static constexpr Weight W_DEVELOPMENT       = { 12,   0};   // per developed minor piece
 static constexpr Weight W_CASTLED_BONUS     = { 30,   0};   // for having castled
-static constexpr Weight W_EARLY_QUEEN_PENALTY= { 35,   0};  // queen out while 2+ minors still home (scaled by undeveloped minors)
+static constexpr Weight W_EARLY_QUEEN_PENALTY= { 85,   0};  // queen out while 2+ minors still home (scaled by undeveloped minors)
 static constexpr Weight W_UNCASTLED_PENALTY = { 15,   0};  // lost castling rights without castling
 static constexpr Weight W_TRAPPED_BISHOP    = { 160, 160}; // bishop trapped on flank by enemy pawn (e.g. Bxa2 vs b3, Bxa7 vs b6)
 static constexpr Weight W_TRAPPED_QUEEN     = { 450, 100}; // queen on enemy flank pawn (b2/b7/a2/a7/g2/g7/h2/h7) while enemy rooks active (poisoned pawn trap)
@@ -252,9 +252,9 @@ static constexpr Weight W_SHIELD_ADVANCED_1 = {-15,   0};   // castled shield pa
 static constexpr Weight W_SHIELD_ADVANCED_2 = {-35,   0};   // castled shield pawn pushed 2+ steps (e.g. g4/h4)
 static constexpr Weight W_KING_OPEN_FILE    = {-40, -10};   // open file near king (Official: boosted penalty from {-25, -5})
 static constexpr Weight W_KING_SEMI_OPEN_FILE = {-20, -5};   // semi-open file for enemy near king (Run 34)
-static constexpr Weight W_KING_RAY_BATTERY   = {-60, -10};   // enemy heavy piece on open/semi-open file directly facing king (Run 34)
+static constexpr Weight W_KING_RAY_BATTERY   = {-90, -15};   // enemy heavy piece on open/semi-open file directly facing king (Run 34)
 static constexpr Weight W_KING_FLANK_BATTERY = {-30,  -5};   // enemy heavy piece on open/semi-open file facing adjacent shield (Run 34)
-static constexpr Weight W_KING_LETHAL_FLANK_BATTERY = {-220, -10}; // lethal flank battery with enemy advanced wedge pawn (fishing pole trap)
+static constexpr Weight W_KING_LETHAL_FLANK_BATTERY = {-380, -20}; // lethal flank battery with enemy advanced wedge pawn (fishing pole trap)
 static constexpr Weight W_KING_CENTER_RAY   = {-70, -10};   // enemy Rook/Queen on open center file facing uncastled king
 static constexpr Weight W_KING_CENTER_SEMI_RAY = {-35, -5}; // enemy Rook/Queen on semi-open center file facing uncastled king
 static constexpr Weight W_KING_SHIELD_PINNED = {-75, -20};  // friendly king shield pawn pinned to king by enemy slider (Games 5, 27)
@@ -271,10 +271,15 @@ static constexpr Score PASSED_PAWN_RANK_BONUS[8] = {
 };
 static constexpr Weight W_PASSED_PAWN          = {  5,  15};   // multiplier on rank bonus
 static constexpr Weight W_PASSED_PROTECTED     = { 10,  20};   // additional if protected
+static constexpr Weight W_PASSED_CONNECTED     = { 10,  30};   // passed pawn supported by or tandem with friendly pawn
+static constexpr Weight W_PASSED_FREE_PATH     = { 10,  35};   // unobstructed path directly to promotion
+static constexpr Weight W_PASSED_BLOCKADED     = {-10, -25};   // stop square directly ahead occupied by enemy piece
 static constexpr Weight W_PASSED_KING_DIST     = {  0,   8};   // per distance unit enemy king is far from pawn
 static constexpr Weight W_PASSED_OWN_KING_DIST = {  0,   8};   // per proximity unit friendly king escort (Run 29 milestone push)
 static constexpr Weight W_ROOK_BEHIND_PASSED   = { 15,  30};   // friendly rook behind passed pawn (Tarrasch rule)
 static constexpr Weight W_ROOK_BLOCKS_PASSED   = {-10, -20};   // enemy rook behind passed pawn restraining its advance
+static constexpr Weight W_PASSED_DECOY_ANCHOR   = {  5,  25};   // advanced passed pawn tying down enemy king near promotion square
+static constexpr Weight W_PASSED_UNESCORTED_PENALTY = { 0, 10 }; // 7th-rank passed pawn penalty per unit friendly king distance beyond 2
 
 // ── 3.4 Endgame Mop-Up & King Cornering (Official Step 2) ───────────────────
 // Why: Converts material advantage into rapid checkmate by driving the enemy king
@@ -841,6 +846,16 @@ static Score eval_development_side(const Position& pos, Color c, float phase) {
         int undeveloped = popcount(minors & minor_homes);
         if (undeveloped >= 2) {
             score -= interp(W_EARLY_QUEEN_PENALTY, phase) * (undeveloped - 1);
+
+            // Premature Queen excursion into enemy territory while uncastled (Game 8 poisoned pawn refutation):
+            // If King is uncastled and Queen has crossed into enemy half, heavily penalize reckless pawn grabs.
+            if (!castled_pos) {
+                Square qsq = lsb(queens);
+                int rel_rank = (c == WHITE) ? rank_of(qsq) : (7 - rank_of(qsq));
+                if (rel_rank >= 3) {
+                    score -= interp(W_EARLY_QUEEN_PENALTY, phase);
+                }
+            }
         }
     }
 
@@ -1139,6 +1154,14 @@ static Score eval_piece_activity(const Position& pos, float phase) {
                     score -= sign * interp({180, 180}, phase);
                 }
             }
+            // Black knight on a2 (exit squares: b4, c3, c1) (Game 5 mirror refutation)
+            if (my_knights & square_bb(SQ_A2)) {
+                bool c3_blocked = (enemy_pawn_attacks & square_bb(SQ_C3)) || (occ & square_bb(SQ_C3));
+                bool b4_blocked = (enemy_pawn_attacks & square_bb(SQ_B4)) || (occ & square_bb(SQ_B4));
+                if (c3_blocked && b4_blocked) {
+                    score -= sign * interp({200, 200}, phase);
+                }
+            }
             // Black knight on h1 (exit squares: g3, f2)
             if (my_knights & square_bb(SQ_H1)) {
                 bool g3_blocked = (enemy_pawn_attacks & square_bb(SQ_G3)) || (occ & square_bb(SQ_G3));
@@ -1154,6 +1177,14 @@ static Score eval_piece_activity(const Position& pos, float phase) {
                 bool c7_blocked = (enemy_pawn_attacks & square_bb(SQ_C7)) || (occ & square_bb(SQ_C7));
                 if (b6_blocked && c7_blocked) {
                     score -= sign * interp({180, 180}, phase);
+                }
+            }
+            // White knight on a7 (exit squares: b5, c6, c8) (Game 5 10.Nxa7? refutation)
+            if (my_knights & square_bb(SQ_A7)) {
+                bool c6_blocked = (enemy_pawn_attacks & square_bb(SQ_C6)) || (occ & square_bb(SQ_C6));
+                bool b5_blocked = (enemy_pawn_attacks & square_bb(SQ_B5)) || (occ & square_bb(SQ_B5));
+                if (c6_blocked && b5_blocked) {
+                    score -= sign * interp({200, 200}, phase);
                 }
             }
             // White knight on h8 (exit squares: g6, f7)
@@ -1273,6 +1304,42 @@ static Score eval_passed_pawns(const Position& pos, float phase) {
                     base += interp(W_PASSED_PROTECTED, phase);
                 }
 
+                // Connected / tandem passed pawns (deadly in endgames when advanced)
+                if (rel_r >= 2) {
+                    Bitboard adjacent_files = BB_EMPTY;
+                    if (f > 0) adjacent_files |= FILE_BB[f - 1];
+                    if (f < 7) adjacent_files |= FILE_BB[f + 1];
+                    if (pawns & adjacent_files) {
+                        Bitboard tandem_mask = adjacent_files & (RANK_BB[r] | (col == WHITE ? (r > 0 ? RANK_BB[r - 1] : BB_EMPTY) : (r < 7 ? RANK_BB[r + 1] : BB_EMPTY)));
+                        if (pawns & tandem_mask) {
+                            base += interp(W_PASSED_CONNECTED, phase);
+                        }
+                    }
+                }
+
+                // Blockaded passed pawn penalty (enemy piece sitting directly on stop square)
+                int stop_sq_idx = (col == WHITE) ? (sq + 8) : (sq - 8);
+                if (stop_sq_idx >= 0 && stop_sq_idx < 64) {
+                    Square stop_sq = static_cast<Square>(stop_sq_idx);
+                    Piece blocker = pos.piece_on(stop_sq);
+                    if (blocker != NO_PIECE && piece_color(blocker) == them) {
+                        base += interp(W_PASSED_BLOCKADED, phase);
+                    }
+                }
+
+                // Free path to promotion (unobstructed file ahead for advanced pawns)
+                if (rel_r >= 3) {
+                    Bitboard file_ahead_mask = BB_EMPTY;
+                    if (col == WHITE) {
+                        for (int rr = r + 1; rr < 8; ++rr) file_ahead_mask |= FILE_BB[f] & RANK_BB[rr];
+                    } else {
+                        for (int rr = r - 1; rr >= 0; --rr) file_ahead_mask |= FILE_BB[f] & RANK_BB[rr];
+                    }
+                    if (!(pos.all_pieces() & file_ahead_mask)) {
+                        base += interp(W_PASSED_FREE_PATH, phase);
+                    }
+                }
+
                 // King distance & escort bonuses apply to advanced passed pawns (rank 4+)
                 if (rel_r >= 3) {
                     Square enemy_king = pos.king_square(them);
@@ -1299,6 +1366,24 @@ static Score eval_passed_pawns(const Position& pos, float phase) {
                             base += interp(W_ROOK_BLOCKS_PASSED, phase);
                         }
                     }
+
+                    // ── Decoy Anchor & Unescorted 7th-Rank Pawn Heuristic ──
+                    if (rel_r >= 5) {
+                        Square promo_sq = make_square(f, (col == WHITE) ? 7 : 0);
+                        int enemy_promo_dist = chebyshev_distance(promo_sq, enemy_king);
+                        int own_promo_dist = chebyshev_distance(promo_sq, own_king);
+
+                        // If enemy king is forced to stay within distance 2 of promo square to contain pawn:
+                        if (enemy_promo_dist <= 2) {
+                            base += interp(W_PASSED_DECOY_ANCHOR, phase);
+                        }
+
+                        // If on 7th rank (1 square from queen), unescorted pawns cannot safely queen alone.
+                        // Penalize each square the friendly king is away from escorting distance (dist > 2)
+                        if (rel_r == 6 && own_promo_dist > 2) {
+                            base -= interp(W_PASSED_UNESCORTED_PENALTY, phase) * (own_promo_dist - 2);
+                        }
+                    }
                 }
 
                 score += sign * base;
@@ -1320,12 +1405,26 @@ static inline int center_distance(Square sq) {
 }
 
 static Score eval_mop_up(const Position& pos, float phase, Score mat) {
-    // Only active in late endgame (phase >= 0.65f) when one side has material advantage (>= 1 pawn)
-    if (phase < 0.65f || std::abs(mat) < piece_value(PAWN)) {
+    // Both sides must not have equal material (e.g. K vs K is a dead draw)
+    if (std::abs(mat) < piece_value(PAWN)) {
         return SCORE_ZERO;
     }
+
     Color win_c = (mat > 0) ? WHITE : BLACK;
     Color lose_c = ~win_c;
+
+    bool is_lone_king = (popcount(pos.pieces(lose_c)) == 1);
+
+    // Only active in late endgame (phase >= 0.65f) or against a lone king with material advantage
+    if (!is_lone_king && phase < 0.65f) {
+        return SCORE_ZERO;
+    }
+
+    // Mop-up cornering drives the defending king to the edge/corner.
+    // If the defending side still has pawns, only apply mop-up if the winning side has decisive advantage (>= 400 cp)
+    if (!is_lone_king && pos.pieces(lose_c, PAWN) && std::abs(mat) < 400) {
+        return SCORE_ZERO;
+    }
 
     Square win_k = pos.king_square(win_c);
     Square lose_k = pos.king_square(lose_c);
@@ -1336,11 +1435,18 @@ static Score eval_mop_up(const Position& pos, float phase, Score mat) {
     // 2. Closing distance between attacking king and defending king
     int dist = chebyshev_distance(win_k, lose_k); // 1 to 7
 
-    Score mop_up = static_cast<Score>(corner * MOP_UP_CORNER_BONUS + (7 - dist) * MOP_UP_PROXIMITY_BONUS);
+    // Decisive lone king bonuses (Game 2 K+Q vs K checkmate guarantee):
+    // Steepen proximity gradient so friendly king marches relentlessly toward enemy king.
+    Score corner_bonus = is_lone_king ? 80 : MOP_UP_CORNER_BONUS;
+    Score prox_bonus   = is_lone_king ? 120 : MOP_UP_PROXIMITY_BONUS;
 
-    // Scale linearly as more non-pawn material is traded off
-    float eg_weight = (phase - 0.65f) / 0.35f;
-    mop_up = static_cast<Score>(mop_up * eg_weight);
+    Score mop_up = static_cast<Score>(corner * corner_bonus + (7 - dist) * prox_bonus);
+
+    if (!is_lone_king) {
+        // Scale linearly as more non-pawn material is traded off
+        float eg_weight = (phase - 0.65f) / 0.35f;
+        mop_up = static_cast<Score>(mop_up * eg_weight);
+    }
 
     return (win_c == WHITE) ? mop_up : -mop_up;
 }
