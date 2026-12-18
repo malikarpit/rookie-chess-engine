@@ -237,17 +237,17 @@
         const ang = (Math.PI * 2 * i) / FEATURES.length - Math.PI / 2;
         return `${(cx + Math.cos(ang) * R * rFrac).toFixed(1)},${(cy + Math.sin(ang) * R * rFrac).toFixed(1)}`;
       }).join(" ");
-      svg.appendChild(mk("polygon", { points: pts, fill: "none", stroke: "rgba(244,239,228,0.14)", "stroke-width": 1 }));
+      svg.appendChild(mk("polygon", { points: pts, fill: "none", stroke: "rgba(28,25,23,0.14)", "stroke-width": 1 }));
     });
 
     FEATURES.forEach((f, i) => {
       const ang = (Math.PI * 2 * i) / FEATURES.length - Math.PI / 2;
       const x2 = cx + Math.cos(ang) * R;
       const y2 = cy + Math.sin(ang) * R;
-      svg.appendChild(mk("line", { x1: cx, y1: cy, x2, y2, stroke: "rgba(244,239,228,0.12)" }));
+      svg.appendChild(mk("line", { x1: cx, y1: cy, x2, y2, stroke: "rgba(28,25,23,0.12)" }));
       const lx = cx + Math.cos(ang) * (R + 24);
       const ly = cy + Math.sin(ang) * (R + 18) + 4;
-      svg.appendChild(mk("text", { x: lx, y: ly, "text-anchor": "middle", fill: "#b8c4bc", "font-family": "JetBrains Mono, monospace", "font-size": 9.5 }, f.label));
+      svg.appendChild(mk("text", { x: lx, y: ly, "text-anchor": "middle", fill: "#57534e", "font-family": "JetBrains Mono, monospace", "font-size": 9.5 }, f.label));
     });
 
     const poly = (scaleFn, stroke, fill) => {
@@ -258,8 +258,8 @@
       }).join(" ");
       svg.appendChild(mk("polygon", { points: pts, fill, stroke, "stroke-width": 2 }));
     };
-    poly((f) => featVals[f.key], "#e0b05c", "rgba(224,176,92,0.22)");
-    poly((f) => (f.key === "pawn" || f.key === "rook" || f.key === "bp" ? featVals[f.key] * 1.25 : featVals[f.key] * 0.7), "#4ade80", "rgba(74,222,128,0.15)");
+    poly((f) => featVals[f.key], "#b45309", "rgba(180,83,9,0.18)");
+    poly((f) => (f.key === "pawn" || f.key === "rook" || f.key === "bp" ? featVals[f.key] * 1.25 : featVals[f.key] * 0.7), "#1f6f4a", "rgba(31,111,74,0.16)");
   }
 
   $("slPhase").addEventListener("input", (e) => { curPhase = Number(e.target.value); renderEval(); });
@@ -310,34 +310,34 @@
 
     [2000, 2200, 2400, 2550].forEach((e) => {
       const y = mapY(e);
-      svg.appendChild(mk("line", { x1: x0, y1: y, x2: x1, y2: y, stroke: "rgba(244,239,228,0.1)", "stroke-dasharray": "3 4" }));
-      svg.appendChild(mk("text", { x: x0 - 8, y: y + 4, "text-anchor": "end", fill: "#b8c4bc", "font-family": "JetBrains Mono, monospace", "font-size": 10 }, String(e)));
+      svg.appendChild(mk("line", { x1: x0, y1: y, x2: x1, y2: y, stroke: "rgba(28,25,23,0.1)", "stroke-dasharray": "3 4" }));
+      svg.appendChild(mk("text", { x: x0 - 8, y: y + 4, "text-anchor": "end", fill: "#57534e", "font-family": "JetBrains Mono, monospace", "font-size": 10 }, String(e)));
     });
 
     const d = ELO_POINTS.map((p, i) => `${i === 0 ? "M" : "L"} ${mapX(i).toFixed(1)} ${mapY(p.elo).toFixed(1)}`).join(" ");
-    svg.appendChild(mk("path", { d, fill: "none", stroke: "#e0b05c", "stroke-width": 2.4 }));
+    svg.appendChild(mk("path", { d, fill: "none", stroke: "#b45309", "stroke-width": 2.4 }));
 
     ELO_POINTS.forEach((p, i) => {
       const cx = mapX(i), cy = mapY(p.elo);
       const isPeak = p.elo >= 2470;
-      const dot = mk("circle", { cx, cy, r: isPeak ? 6 : 4.5, fill: isPeak ? "#4ade80" : "#e0b05c", stroke: "#0c1814", "stroke-width": 1.6, style: "cursor:pointer" });
+      const dot = mk("circle", { cx, cy, r: isPeak ? 6 : 4.5, fill: isPeak ? "#1f6f4a" : "#b45309", stroke: "#ffffff", "stroke-width": 1.6, style: "cursor:pointer" });
       dot.addEventListener("mouseenter", () => {
         $("eloTooltip").textContent = `${p.lbl}: ~${p.elo} Elo · ${p.wld} — ${p.note}`;
       });
       svg.appendChild(dot);
       if (i === 0 || i === 2 || i === 6 || i === 12) {
-        svg.appendChild(mk("text", { x: cx, y: 258, "text-anchor": i === 12 ? "end" : "middle", fill: "#b8c4bc", "font-family": "JetBrains Mono, monospace", "font-size": 9 }, p.lbl));
+        svg.appendChild(mk("text", { x: cx, y: 258, "text-anchor": i === 12 ? "end" : "middle", fill: "#57534e", "font-family": "JetBrains Mono, monospace", "font-size": 9 }, p.lbl));
       }
     });
   }
 
   function renderNpsChart() {
     const data = [
-      { lbl: "Rook Endgame (P3)", nps: 3.16, col: "#4ade80" },
-      { lbl: "Startpos Depth 8", nps: 1.71, col: "#e0b05c" },
-      { lbl: "Startpos Depth 9", nps: 1.64, col: "#e0b05c" },
-      { lbl: "Italian Pin D8", nps: 1.63, col: "#e0b05c" },
-      { lbl: "Kiwipete Tactical", nps: 1.25, col: "#d49a6a" },
+      { lbl: "Rook Endgame (P3)", nps: 3.16, col: "#1f6f4a" },
+      { lbl: "Startpos Depth 8", nps: 1.71, col: "#b45309" },
+      { lbl: "Startpos Depth 9", nps: 1.64, col: "#b45309" },
+      { lbl: "Italian Pin D8", nps: 1.63, col: "#b45309" },
+      { lbl: "Kiwipete Tactical", nps: 1.25, col: "#7c583c" },
     ];
     const svg = $("npsSvg");
     const NS = "http://www.w3.org/2000/svg";
@@ -350,8 +350,8 @@
     data.forEach((d, i) => {
       const y = 26 + i * 48;
       const w = (d.nps / 3.4) * 320;
-      svg.appendChild(mk("text", { x: 16, y: y + 14, fill: "#f4efe4", "font-family": "Inter, sans-serif", "font-size": 12, "font-weight": 600 }, d.lbl));
-      svg.appendChild(mk("rect", { x: 16, y: y + 20, width: 320, height: 18, rx: 3, fill: "#0c1814", stroke: "rgba(244,239,228,0.1)" }));
+      svg.appendChild(mk("text", { x: 16, y: y + 14, fill: "#1c1917", "font-family": "Inter, sans-serif", "font-size": 12, "font-weight": 600 }, d.lbl));
+      svg.appendChild(mk("rect", { x: 16, y: y + 20, width: 320, height: 18, rx: 3, fill: "#f4efe3", stroke: "rgba(28,25,23,0.12)" }));
       svg.appendChild(mk("rect", { x: 16, y: y + 20, width: w.toFixed(1), height: 18, rx: 3, fill: d.col }));
       svg.appendChild(mk("text", { x: 348, y: y + 34, fill: d.col, "font-family": "JetBrains Mono, monospace", "font-size": 12, "font-weight": 700 }, `${d.nps.toFixed(2)}M NPS`));
     });
