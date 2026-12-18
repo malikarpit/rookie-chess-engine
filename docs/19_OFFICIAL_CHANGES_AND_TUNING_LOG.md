@@ -240,7 +240,7 @@ Based on 50 tournament games evaluated against official **Stockfish calibrated t
 
 ### Official Change 9: Tournament Strength Tuning (v1.1.1): Soft Cutoff 80%, Contempt 10 cp & 128 MB TT
 
-- **Files Modified**: [`src/search/search.cpp`](../src/search/search.cpp), [`deployment/config.json`](../deployment/config.json), [`deployment/config.example.json`](../deployment/config.example.json)
+- **Files Modified**: [`src/search/search.cpp`](../src/search/search.cpp), `deployment/config.json` (gitignored local config), [`deployment/config.example.json`](../deployment/config.example.json)
 - **Parameter Specification**:
   - `Soft Cutoff`: Elevated from 60% (`limits.move_time_ms * 3 / 5`) to 80% (`limits.move_time_ms * 4 / 5`).
   - `CONTEMPT_DRAW_SCORE`: Adjusted from 20 cp to 10 cp.
@@ -557,9 +557,7 @@ Both verification matches were played under strict tournament conditions: 150ms 
 - **Final Score**: **26.5 / 50.0 (53.0% score)**
 - **Relative Elo**: **+20.9 Elo**
 - **Calibrated Absolute Rating**: **~2021 Elo**
-- **Full Logs**:
-  - Detailed Move-by-Move Record: [`tournament_logs/run_01_sf2000_outposts_and_early_queen/tournament_sf2000_50games.md`](../tournament_logs/run_01_sf2000_outposts_and_early_queen/tournament_sf2000_50games.md)
-  - PGN for ChessBase / Lichess: [`tournament_logs/run_01_sf2000_outposts_and_early_queen/tournament_sf2000_50games.pgn`](../tournament_logs/run_01_sf2000_outposts_and_early_queen/tournament_sf2000_50games.pgn)
+- **Consolidated Analysis**: [`tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md`](../tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md) (Run 01 — SF 2000 50-game archive)
 
 ---
 
@@ -574,9 +572,7 @@ Both verification matches were played under strict tournament conditions: 150ms 
 - **Final Score**: **20.0 / 50.0 (40.0% score)**
 - **Relative Elo**: **-70.4 Elo**
 - **Calibrated Absolute Rating**: **~2130 Elo**
-- **Full Logs**:
-  - Detailed Move-by-Move Record: [`tournament_logs/run_02_sf2200_outposts_and_early_queen/tournament_sf2200_50games.md`](../tournament_logs/run_02_sf2200_outposts_and_early_queen/tournament_sf2200_50games.md)
-  - PGN for ChessBase / Lichess: [`tournament_logs/run_02_sf2200_outposts_and_early_queen/tournament_sf2200_50games.pgn`](../tournament_logs/run_02_sf2200_outposts_and_early_queen/tournament_sf2200_50games.pgn)
+- **Consolidated Analysis**: [`tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md`](../tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md) (Run 02 — SF 2200 baseline archive)
 
 ---
 
@@ -591,9 +587,7 @@ Both verification matches were played under strict tournament conditions: 150ms 
 - **Final Score**: **22.0 / 50.0 (44.0% score)**
 - **Relative Elo**: **-41.9 Elo (+28.5 Elo net gain over Run 02)**
 - **Calibrated Absolute Rating**: **~2158 Elo (+28 Elo improvement)**
-- **Full Logs**:
-  - Detailed Move-by-Move Record: [`tournament_logs/run_03_sf2200_luft_and_proximity_defenders/tournament_sf2200_50games.md`](../tournament_logs/run_03_sf2200_luft_and_proximity_defenders/tournament_sf2200_50games.md)
-  - PGN for ChessBase / Lichess: [`tournament_logs/run_03_sf2200_luft_and_proximity_defenders/tournament_sf2200_50games.pgn`](../tournament_logs/run_03_sf2200_luft_and_proximity_defenders/tournament_sf2200_50games.pgn)
+- **Consolidated Analysis**: [`tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md`](../tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md) (Run 03 — Post Luft & Defenders archive)
 
 ---
 
@@ -613,9 +607,7 @@ Both verification matches were played under strict tournament conditions: 150ms 
   - **Zero Self-Inflicted Piece Sacrifices**: Not a single defended capture blunder (`SEE < 0`) occurred across all 50 games.
   - **Endgame Loss Predominance**: 8 of the 16 losses (50%) were deep 130+ ply endgame grinds rather than middlegame tactical lapses.
   - **Opening Mastery**: King's Indian (2W-0L, 100%), English (1W-0L-3D, 62.5%), Caro-Kann (1W-0L-3D, 62.5%), Slav (0W-0L-2D, 50%), Sicilian (1W-1L-2D, 50%).
-- **Full Logs**:
-  - Detailed Move-by-Move Record: [`tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_50games.md`](../tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_50games.md)
-  - PGN for ChessBase / Lichess: [`tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_50games.pgn`](../tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_50games.pgn)
+- **Consolidated Analysis**: [`tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md`](../tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md) (Run 04 — Post-SEE Tactical Hardening archive)
 
 ### Match 12: 50-Game Tournament vs Stockfish 2200 Elo (Run 07 - PVS & Endgame Mop-Up)
 *Executed after Official Change 17 (PVS Zero-Window Pruning, Anti-Sacrificial Fail-High Re-search, and Mop-Up Cornering) at 100ms move time.*
@@ -628,7 +620,7 @@ Both verification matches were played under strict tournament conditions: 150ms 
 - **Final Score**: **25.5 / 50.0 (51.0% score)**
 - **Relative Elo**: **+6.9 Elo** vs Stockfish 2200
 - **Calibrated Absolute Rating**: **~2207 Elo**
-- **Full Logs**: [`tournament_logs/run_07_pvs_and_endgame_conversion/`](tournament_logs/run_07_pvs_and_endgame_conversion/)
+- **Consolidated Analysis**: [`tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md`](../tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md) (Run 07 — PVS & Endgame Conversion archive)
 
 ---
 
@@ -643,7 +635,7 @@ Both verification matches were played under strict tournament conditions: 150ms 
 - **Final Score**: **23.5 / 50.0 (47.0% score)**
 - **Relative Elo**: **-20.9 Elo** vs Stockfish 2200
 - **Calibrated Absolute Rating**: **~2179 Elo**
-- **Full Logs**: [`tournament_logs/run_08_dynamic_time_and_endgame_cohesion/`](tournament_logs/run_08_dynamic_time_and_endgame_cohesion/)
+- **Consolidated Analysis**: [`tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md`](../tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md) (Run 08 — Dynamic Time & Endgame Cohesion archive)
 
 ---
 

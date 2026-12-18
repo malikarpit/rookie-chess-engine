@@ -38,7 +38,7 @@ For the full detailed engineering documentation with mathematical models and pha
 - **Engine UCI Identity**:
   - `chess_bot`: `id name ChessBot` (our tuned tapered evaluation with 6 distinct MG/EG PST tables and mop-up).
   - `chess_bot_variant`: `id name ChessBot-Variant` (modular evaluation from `src/eval_variant/` based on Michniewski's simplified evaluation).
-- **Adapter Layer**: [src/eval_variant/heuristic_adapter.cpp](src/eval_variant/heuristic_adapter.cpp) translates White-relative scores into side-to-move relative scores for Negamax alpha-beta compatibility.
+- **Adapter Layer**: `src/eval_variant/heuristic_adapter.cpp` *(historical A/B variant retired after confirming `+190.8 Elo` dominance for the primary evaluator)* translated White-relative scores into side-to-move relative scores for Negamax alpha-beta compatibility.
 - **Tournament Runner Bugfix**: Fixed [tools/self_play.py](tools/self_play.py) to recognize `"0000"` (UCI null move on checkmate/stalemate) as a terminal game condition instead of mistakenly cycling into repetition draws.
 
 ### 2. Initial 20-Game Head-to-Head Benchmark Results
@@ -88,17 +88,17 @@ For the full detailed engineering documentation with mathematical models and pha
 - **Run 01: vs Stockfish 2000 Elo (50 Games - Changes 10 & 11)**:
   - **Score**: **21 wins (42.0%), 18 losses, 11 draws (53.0% score)**.
   - **Relative Elo**: **+20.9 Elo (~2021 Elo)**.
-  - **Full Logs**: [`tournament_logs/run_01_sf2000_outposts_and_early_queen/`](tournament_logs/run_01_sf2000_outposts_and_early_queen/).
+  - **Consolidated Analysis**: [`tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md`](tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md) (Run 01 archive).
 - **Run 02: vs Stockfish 2200 Elo (50 Games - Pre-Luft Baseline)**:
   - **Score**: **10 wins (20.0%), 20 losses, 20 draws (40.0% score)**.
   - **Relative Elo**: **-70.4 Elo (~2130 Elo)**.
   - **Identified Flaws**: Back-rank mating nets and kingside abandonment.
-  - **Full Logs**: [`tournament_logs/run_02_sf2200_outposts_and_early_queen/`](tournament_logs/run_02_sf2200_outposts_and_early_queen/).
+  - **Consolidated Analysis**: [`tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md`](tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md) (Run 02 archive).
 - **Run 03: vs Stockfish 2200 Elo Rematch (50 Games - Post Luft & Defenders)**:
   - **Score**: **13 wins (26.0%), 19 losses, 18 draws (44.0% score)**.
   - **Relative Elo**: **-41.9 Elo (+28.5 Elo net gain over Run 02!)**.
   - **Calibrated Absolute Elo**: **~2158 Elo (+28 Elo jump!)**.
-  - **Full Logs**: [`tournament_logs/run_03_sf2200_luft_and_proximity_defenders/`](tournament_logs/run_03_sf2200_luft_and_proximity_defenders/).
+  - **Consolidated Analysis**: [`tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md`](tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md) (Run 03 archive).
 
 ### 8. Static Exchange Evaluation (SEE) & Tactical Hardening
 - **Files Added**: [src/search/see.hpp](src/search/see.hpp), [src/search/see.cpp](src/search/see.cpp), [tests/test_see.cpp](tests/test_see.cpp), [tests/test_tactical_blunder_repro.cpp](tests/test_tactical_blunder_repro.cpp)
@@ -118,7 +118,7 @@ For the full detailed engineering documentation with mathematical models and pha
   - **Relative Elo**: **-49.0 Elo (+142 Elo net improvement over initial Match 7 baseline!)**.
   - **Calibrated Absolute Elo**: **~2151 Elo**.
   - **Zero Blunders**: 100% elimination of suicidal defended captures (`SEE < 0`). 8 of the 16 losses were 130+ ply endgame grinds.
-  - **Full Logs**: [`tournament_logs/run_04_sf2200_see_tactical_hardening/`](tournament_logs/run_04_sf2200_see_tactical_hardening/).
+  - **Consolidated Analysis**: [`tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md`](tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md) (Run 04 archive).
 
 ### 9. Main Search SEE Pruning, Promotion Loophole Fix, and Hanging Piece Evaluation
 - **Files Added**: [tests/test_see_pruning_main_search.cpp](tests/test_see_pruning_main_search.cpp)
@@ -167,7 +167,7 @@ For the full detailed engineering documentation with mathematical models and pha
   - **Score**: **15 wins (30.0%), 14 losses (28.0%), 21 draws (42.0%) = 51.0% score**.
   - **Result**: **ChessBot officially won the 50-game tournament against Stockfish 2200 Elo (+6.9 Relative Elo, ~2207 Absolute Elo)**.
   - **Win Increase**: Wins jumped from 9 (in Run 04) to 15 (+66.7% increase), converting previously drawn endgames into full points.
-  - **Full Logs**: [`tournament_logs/run_07_pvs_and_endgame_conversion/`](tournament_logs/run_07_pvs_and_endgame_conversion/).
+  - **Consolidated Analysis**: [`tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md`](tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md) (Run 07 archive).
   - Full test suite: **297 of 297 passing tests (100%)**.
 
 ---

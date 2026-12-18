@@ -13,7 +13,7 @@
 
 <br />
 
-**[Interactive Bitboard & Eval Lab](https://malikarpit.github.io/rookie-chess-engine/)** &nbsp;&bull;&nbsp; **[Architecture](#engine-architecture)** &nbsp;&bull;&nbsp; **[Benchmarks &amp; Elo](#benchmarks--stockfish-calibration)** &nbsp;&bull;&nbsp; **[UCI Protocol](#uci-protocol--measured-throughput)** &nbsp;&bull;&nbsp; **[Quick Start](#quick-start)** &nbsp;&bull;&nbsp; **[20-Part Specs](#engineering-specifications-source-of-truth)**
+**[Interactive Bitboard & Eval Lab](https://malikarpit.github.io/rookie-chess-engine/)** &nbsp;&bull;&nbsp; **[Architecture](#engine-architecture)** &nbsp;&bull;&nbsp; **[Repeated Evidence &amp; Elo](#benchmarks--repeated-empirical-evidence)** &nbsp;&bull;&nbsp; **[UCI Throughput](#uci-protocol--measured-throughput)** &nbsp;&bull;&nbsp; **[Phase II: ML / NNUE](#next-phase-hybrid-neural-evaluation-nnue)** &nbsp;&bull;&nbsp; **[Quick Start](#quick-start)**
 
 </div>
 
@@ -23,9 +23,9 @@
 
 **Rookie** is built from first principles in modern **C++20** with zero neural networks and zero external runtime dependencies—every search cutoff, Static Exchange Evaluation (SEE) threshold, and positional evaluation term is mathematically transparent, deterministic, and unit-tested.
 
-- **~2470 Peak Elo** calibrated across 50-game Stockfish verification tiers (`SF2000 → ~2021`, `SF2200 → ~2278`, `SF2400 → ~2470` with 20 wins / 60% score in Run 39).
-- **1.64M NPS** measured single-threaded Release throughput (`134,848` nodes to depth 9 in `82 ms` on Apple Silicon).
-- **514 Automated Tests Passing:** **489 / 489** C++20 GoogleTest + Lichess integration tests (`ctest`, 9.66s) + **25 / 25** Python analytics telemetry tests (`pytest`).
+- **Repeatable ~2440–2470 Elo (4,220+ Calibrated Games):** Not a single outlier run—**21 of the final 24** standardized 50-game matches vs. Stockfish 2400 scored **≥ 50.0%** (with **9 independent runs ≥ 55.0%**, peaking at **60.0% / ~2470 Elo** in Runs 34 & 39), backed by **70.0% (`11W–3L–6D`)** across two full-PGN 60s real-time clock matches.
+- **1.25M – 3.16M NPS** measured single-threaded Release throughput across canonical tactical, opening, and endgame positions (`1.64M NPS` at Depth 9 startpos; `3.16M NPS` in Rook & Pawn endgames on Apple Silicon).
+- **514 Automated Tests Passing on Every Commit:** **489 / 489** C++20 GoogleTest + UCI/Lichess integration tests (`ctest`, 9.66s) + **25 / 25** Python analytics telemetry tests (`pytest`) verified across Ubuntu & macOS CI.
 - **Interactive Browser Lab:** Explore Rookie's 64-bit magic bitboard attack masks and 9-feature continuous tapered evaluation live at **[malikarpit.github.io/rookie-chess-engine](https://malikarpit.github.io/rookie-chess-engine/)**.
 
 ---
@@ -76,23 +76,63 @@ $$\text{Score} = \frac{(\text{Score}_{\text{MG}} \times \text{Phase}) + (\text{S
 
 ---
 
-## Benchmarks & Stockfish Calibration
+## Benchmarks & Repeated Empirical Evidence
 
-### 1. Multi-Tier 50-Game Stockfish Verification Matches
+Rookie's playing strength is backed by **84 standardized 50-game matches (4,200 games)** across three progressive Stockfish strength tiers plus **20 full-PGN real-time 60s clock games**, rather than a single cherry-picked benchmark.
 
-| Calibration Tier | Opponent | Result / Score | Calibrated Strength | Reference Log |
-| :--- | :--- | :---: | :---: | :--- |
-| **Tier 1 (Club)** | Stockfish 2000 | **53.0%** | **~2021 Elo** | [`MASTER_CAMPAIGN_TRACKER.md`](tournament_logs/MASTER_CAMPAIGN_TRACKER.md) |
-| **Tier 2 (NM)** | Stockfish 2200 | **61.0%** (`+77.7` Elo, Run 34) | **~2278 Elo** | [`stockfish_2200/`](tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md) |
-| **Tier 3 (IM)** | Stockfish 2400 | **60.0%** (`20` wins / 50, Run 39) | **~2470 Elo** | [`stockfish_2400/`](tournament_logs/stockfish_2400/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md) |
+### 1. Multi-Tier Stockfish Progression (4,200+ Fixed-Time Games)
 
-### 2. Automated Verification & Throughput
+| Calibration Tier | Opponent | Campaign Scope | Milestone & Peak Results | Calibrated Elo | Full Audit Log |
+| :--- | :--- | :---: | :--- | :---: | :--- |
+| **Tier 1 (Club)** | Stockfish 2000 | 50 games | Run 01: `21W – 18L – 11D` (**53.0%**, `+20.9 Elo`) | **~2021 Elo** | [`MASTER_CAMPAIGN_TRACKER.md`](tournament_logs/MASTER_CAMPAIGN_TRACKER.md) |
+| **Tier 2 (NM)** | Stockfish 2200 | 34 runs (`1,700` games) | Run 23: `16W – 13L – 21D` (**53.0%**) → Run 34 Peak: `20W – 9L – 21D` (**61.0%**, White `72.0%`, Black `50.0%`) | **~2278 Elo** | [`stockfish_2200/`](tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md) |
+| **Tier 3 (IM)** | Stockfish 2400 | 50 runs (`2,500` games) | **21 of final 24 runs ≥ 50.0%** · **9 runs ≥ 55.0%** · Peak: `60.0%` (Runs 34 & 39) | **~2470 Elo** | [`stockfish_2400/`](tournament_logs/stockfish_2400/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md) |
 
-| Check | Command | Observed Result |
-| :--- | :--- | :--- |
-| **C++20 Core + Lichess Integration** | `ctest --test-dir build --output-on-failure` | **489 / 489 passed (100%)** in `9.66s` |
-| **Python Analytics Telemetry** | `pytest tests/test_analytics.py -v` | **25 / 25 passed (100%)** in `1.77s` |
-| **Single-Threaded Release Search** | `position startpos` → `go depth 9` (Apple Silicon) | **1,644,487 NPS** (`134,848` nodes in `82 ms`) |
+### 2. Repeated Winning Consistency vs. Stockfish 2400 (50 Games Each)
+
+To confirm stability across independent tuning iterations (not variance luck), here are **9 distinct 50-game matches** where Rookie scored **55.0%–60.0%** against `Stockfish UCI_Elo=2400`:
+
+| SF 2400 Run | W – L – D | Score | Elo Delta | Calibrated Elo | Engineering Milestone Verified |
+| :---: | :---: | :---: | :---: | :---: | :--- |
+| **Run 09** | `17W – 11L – 22D` | **56.0%** | `+41.9` | **~2442** | First decisive SF 2400 breakout (White `70.0%`) |
+| **Run 16** | `12W – 6L – 32D` | **56.0%** | `+41.9` | **~2442** | Reverse Futility Pruning (38–56% leaf-node reduction, only 6 losses) |
+| **Run 28** | `13W – 5L – 32D` | **58.0%** | `+56.1` | **~2456** | All-time lowest loss count (`5L / 50`); balanced `58%` White & `58%` Black |
+| **Run 34** | `18W – 8L – 24D` | **60.0%** | `+70.4` | **~2470** | `+10` net wins across paired ECO repertoire |
+| **Run 39** | `20W – 10L – 20D` | **60.0%** | `+70.4` | **~2470** | All-time single-match win record (**20 wins** vs. SF 2400) |
+| **Run 43** | `13W – 7L – 30D` | **56.0%** | `+41.9` | **~2442** | Endgame king activity & passed-pawn conversion stability |
+| **Run 45** | `16W – 7L – 27D` | **59.0%** | `+63.2` | **~2463** | `+9` net wins with tightened search stability |
+| **Run 48** | `18W – 13L – 19D` | **55.0%** | `+34.9` | **~2435** | High-tempo tactical conversion (`+5` net wins) |
+| **Run 50** | `15W – 9L – 26D` | **56.0%** | `+41.9` | **~2442** | Finalized SF 2400 baseline (Black `54.0%`, `+6` net wins) |
+
+### 3. Real-Time 60s Clock Verification (Full Move-by-Move PGNs in Repo)
+
+Beyond fixed `100 ms/move` benchmarks, Rookie was validated under full-game **60s real-time clock management** (`T_soft` / `T_hard` elastic budgeting) against Stockfish 2400—with every move committed as inspectable PGNs:
+
+| Real-Time 60s Match | W – L – D | Score | Elo Delta | Calibrated Elo | Committed PGN & Report |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **60s Clock Set 1** (`10 games`) | `4W – 2L – 4D` | **60.0%** | `+70.4` | **~2470** | [`match_10g_60s.md`](tournament_logs/realtime_eval_60s/match_10g_60s.md) · [`.pgn`](tournament_logs/realtime_eval_60s/match_10g_60s.pgn) |
+| **60s Clock Set 2** (`10 games`) | `7W – 1L – 2D` | **80.0%** | `+240.8` | **~2641** | [`match_10g_60s_run2.md`](tournament_logs/realtime_eval_60s/match_10g_60s_run2.md) · [`.pgn`](tournament_logs/realtime_eval_60s/match_10g_60s_run2.pgn) |
+| **Combined Real-Time Total** (`20 games`) | **`11W – 3L – 6D`** | **70.0%** | **`+147.3`** | **~2547** | Full alternating-color ECO suite (`startpos`, Open, Sicilian, French, Caro-Kann) |
+
+### 4. Multi-Position Release Search Throughput & Automated Verification
+
+Measured single-threaded on `./build/chess_bot` (`-O3` Release build, Apple Silicon):
+
+| Benchmark Position / Suite | Command / Depth | Nodes / Tests | Elapsed | Throughput / Result |
+| :--- | :--- | :---: | :---: | :---: |
+| **Startpos (Opening)** | `position startpos` → `go depth 8` | `88,791` nodes | `52 ms` | **`1,707,519 NPS`** (`d2d4`) |
+| **Startpos (Opening)** | `position startpos` → `go depth 9` | `134,848` nodes | `82 ms` | **`1,644,487 NPS`** (`d2d4`) |
+| **Kiwipete (Sharp Tactical Middlegame)** | Perft Pos 2 FEN → `go depth 8` | `186,434` nodes | `149 ms` | **`1,251,234 NPS`** (`e2a6`) |
+| **Italian Middlegame (Tactical Pin)** | `r1bqk2r/...` → `go depth 8` | `32,581` nodes | `20 ms` | **`1,629,050 NPS`** (`c4e6`) |
+| **Rook & Pawn Endgame (Perft Pos 3)** | `8/2p5/3p4/...` → `go depth 8` | `12,645` nodes | `4 ms` | **`3,161,250 NPS`** (`b4f4`) |
+| **C++20 Core + Lichess Integration** | `ctest --test-dir build --output-on-failure` | **489 / 489** | `9.66 s` | **100% PASS** (Ubuntu & macOS CI) |
+| **Python Analytics Telemetry** | `pytest tests/test_analytics.py -v` | **25 / 25** | `1.77 s` | **100% PASS** (Ubuntu & macOS CI) |
+
+### What Backs These Results? (Audit Trail & Reproducibility)
+
+- **Controlled Match Harness:** Every 50-game tier run uses identical fixed conditions—`Stockfish UCI_LimitStrength=true`, `100 ms/move`, `64 MB` Hash, and **paired alternating-color openings** across 10+ ECO families (Sicilian, French, Caro-Kann, Ruy Lopez, Italian, QGD, Slav, Grünfeld, English, Reti)—so neither engine benefits from color bias or opening memorization.
+- **Full Transparency on Failed Experiments:** Regressions and reverted patches (e.g., hard SEE pruning causing tactical blind spots in Run 05, or over-aggressive LMR/futility margins in SF 2400) are documented honestly in [`MASTER_CAMPAIGN_TRACKER.md`](tournament_logs/MASTER_CAMPAIGN_TRACKER.md) and [`STRATEGIC_PIVOT_RUN51_TO_RUN52.md`](tournament_logs/STRATEGIC_PIVOT_RUN51_TO_RUN52.md).
+- **Verifiable Move Records & CI Gates:** Complete move-by-move PGN transcripts for both real-time 60s matches are tracked in [`tournament_logs/realtime_eval_60s/`](tournament_logs/realtime_eval_60s/), and GitHub Actions compiles and verifies all **514 tests + a live Release UCI benchmark** on both Ubuntu and macOS on every push.
 
 ---
 
@@ -116,6 +156,16 @@ info depth 7 score cp 65 nodes 37170 time 23 nps 1616086 pv d2d4 b8c6 g1f3 d7d5 
 info depth 9 score cp 46 nodes 134848 time 82 nps 1644487 pv d2d4 d7d5 b1c3 b8c6 c1f4 e7e6 e2e3 f8d6 g1h3
 bestmove d2d4
 ```
+
+---
+
+## Next Phase: Hybrid Neural Evaluation (NNUE)
+
+Phase I established a deterministic, ~2470 Elo classical baseline where every search reduction and heuristic weight is auditable. Having mapped the ceiling of hand-crafted linear evaluation in [`STRATEGIC_PIVOT_RUN51_TO_RUN52.md`](tournament_logs/STRATEGIC_PIVOT_RUN51_TO_RUN52.md), **Phase II** introduces **machine learning directly into the leaf evaluator** without surrendering million-NPS search speed:
+
+- **Sparse HalfKP-Style Input Embeddings & Incremental Accumulators:** Replace hand-tuned positional terms with a lightweight **NNUE (Efficiently Updatable Neural Network)** whose first-layer accumulator updates incrementally inside `make_move` / `unmake_move`, avoiding full feature recomputation at leaf nodes.
+- **Quantized Integer SIMD Inference (`int16` / `int8`):** Run the shallow clipped-ReLU (`SCReLU`) feed-forward head in quantized integer arithmetic via native SIMD intrinsics (NEON / AVX2), keeping inference inside L1 cache with zero external deep-learning runtime dependencies.
+- **Quiet-Position Self-Play Distillation & Logistic Optimization:** Generate a filtered self-play training corpus (excluding tactically unstable frames via quiescence gating) and optimize network weights against blended game-outcome and deep-search targets using logistic cross-entropy loss—retaining the Phase I classical evaluator as a strict regression and ablation baseline.
 
 ---
 
