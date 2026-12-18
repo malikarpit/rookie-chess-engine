@@ -366,24 +366,24 @@
 
     [2000, 2200, 2400, 2550].forEach((e) => {
       const y = mapY(e);
-      svg.appendChild(mk("line", { x1: x0, y1: y, x2: x1, y2: y, stroke: "rgba(248,243,233,0.12)", "stroke-dasharray": "3 4" }));
-      svg.appendChild(mk("text", { x: x0 - 8, y: y + 4, "text-anchor": "end", fill: "#cec2b0", "font-family": "JetBrains Mono, monospace", "font-size": 10 }, String(e)));
+      svg.appendChild(mk("line", { x1: x0, y1: y, x2: x1, y2: y, stroke: "rgba(28,25,23,0.1)", "stroke-dasharray": "3 4" }));
+      svg.appendChild(mk("text", { x: x0 - 8, y: y + 4, "text-anchor": "end", fill: "#5c534a", "font-family": "JetBrains Mono, monospace", "font-size": 10 }, String(e)));
     });
 
-    const guideLine = mk("line", { x1: x0, y1: y1, x2: x0, y2: y0, stroke: "rgba(229,190,120,0.4)", "stroke-width": 1.2, "stroke-dasharray": "3 3", opacity: 0 });
+    const guideLine = mk("line", { x1: x0, y1: y1, x2: x0, y2: y0, stroke: "rgba(180,83,9,0.38)", "stroke-width": 1.2, "stroke-dasharray": "3 3", opacity: 0 });
     svg.appendChild(guideLine);
 
     const d = ELO_POINTS.map((p, i) => `${i === 0 ? "M" : "L"} ${mapX(i).toFixed(1)} ${mapY(p.elo).toFixed(1)}`).join(" ");
-    eloPathEl = mk("path", { d, fill: "none", stroke: "#e5be78", "stroke-width": 2.4, class: "elo-line-path" });
+    eloPathEl = mk("path", { d, fill: "none", stroke: "#b45309", "stroke-width": 2.4, class: "elo-line-path" });
     svg.appendChild(eloPathEl);
 
-    const ring = mk("circle", { cx: 0, cy: 0, r: 9, fill: "none", stroke: "#e5be78", "stroke-width": 1.5, opacity: 0 });
+    const ring = mk("circle", { cx: 0, cy: 0, r: 9, fill: "none", stroke: "#b45309", "stroke-width": 1.5, opacity: 0 });
     svg.appendChild(ring);
 
     ELO_POINTS.forEach((p, i) => {
       const cx = mapX(i), cy = mapY(p.elo);
       const isPeak = p.elo >= 2470;
-      const dot = mk("circle", { cx, cy, r: isPeak ? 6 : 4.5, fill: isPeak ? "#4ade80" : "#e5be78", stroke: "#211712", "stroke-width": 1.8, style: "cursor:pointer" });
+      const dot = mk("circle", { cx, cy, r: isPeak ? 6 : 4.5, fill: isPeak ? "#2d6a4f" : "#b45309", stroke: "#ffffff", "stroke-width": 1.8, style: "cursor:pointer" });
       const select = () => {
         guideLine.setAttribute("x1", cx.toFixed(1));
         guideLine.setAttribute("x2", cx.toFixed(1));
@@ -397,18 +397,18 @@
       dot.addEventListener("click", select);
       svg.appendChild(dot);
       if (i === 0 || i === 2 || i === 6 || i === 12) {
-        svg.appendChild(mk("text", { x: cx, y: 258, "text-anchor": i === 12 ? "end" : "middle", fill: "#cec2b0", "font-family": "JetBrains Mono, monospace", "font-size": 9 }, p.lbl));
+        svg.appendChild(mk("text", { x: cx, y: 258, "text-anchor": i === 12 ? "end" : "middle", fill: "#5c534a", "font-family": "JetBrains Mono, monospace", "font-size": 9 }, p.lbl));
       }
     });
   }
 
   function renderNpsChart() {
     const data = [
-      { lbl: "Rook Endgame (P3)", nps: 3.16, col: "#4ade80" },
-      { lbl: "Startpos Depth 8", nps: 1.71, col: "#e5be78" },
-      { lbl: "Startpos Depth 9", nps: 1.64, col: "#e5be78" },
-      { lbl: "Italian Pin D8", nps: 1.63, col: "#e5be78" },
-      { lbl: "Kiwipete Tactical", nps: 1.25, col: "#c49a6c" },
+      { lbl: "Rook Endgame (P3)", nps: 3.16, col: "#2d6a4f" },
+      { lbl: "Startpos Depth 8", nps: 1.71, col: "#b45309" },
+      { lbl: "Startpos Depth 9", nps: 1.64, col: "#b45309" },
+      { lbl: "Italian Pin D8", nps: 1.63, col: "#b45309" },
+      { lbl: "Kiwipete Tactical", nps: 1.25, col: "#7c583c" },
     ];
     const svg = $("npsSvg");
     const NS = "http://www.w3.org/2000/svg";
@@ -421,8 +421,8 @@
     data.forEach((d, i) => {
       const y = 26 + i * 48;
       const w = (d.nps / 3.4) * 320;
-      svg.appendChild(mk("text", { x: 16, y: y + 14, fill: "#f8f3e9", "font-family": "Inter, sans-serif", "font-size": 12, "font-weight": 600 }, d.lbl));
-      svg.appendChild(mk("rect", { x: 16, y: y + 20, width: 320, height: 18, rx: 3, fill: "#17100c", stroke: "rgba(248,243,233,0.12)" }));
+      svg.appendChild(mk("text", { x: 16, y: y + 14, fill: "#1c1917", "font-family": "Inter, sans-serif", "font-size": 12, "font-weight": 600 }, d.lbl));
+      svg.appendChild(mk("rect", { x: 16, y: y + 20, width: 320, height: 18, rx: 3, fill: "#f4f0e6", stroke: "#e4dccd" }));
       const bar = mk("rect", { x: 16, y: y + 20, width: w.toFixed(1), height: 18, rx: 3, fill: d.col, class: "nps-bar-fill" });
       bar.style.setProperty("--bd", `${i * 75}ms`);
       svg.appendChild(bar);

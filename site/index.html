@@ -10,7 +10,7 @@
   />
   <meta name="color-scheme" content="light" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23211712'/%3E%3Cpath d='M20 50h24v-6H20v6zm3-10h18l-2-18h4v-8h-5v4h-4v-4h-4v4h-4v-4h-5v8h4l-2 18z' fill='%23e5be78'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to studio</a>
@@ -58,9 +58,9 @@
   </div>
 
   <main id="main">
-    <!-- Hero: Subtle Bone Paper Left + Deep Espresso Scorecard Slab Right -->
+    <!-- Hero: Open Editorial Typography + Seamless Hairline Metrics Strip -->
     <section id="top" class="hero">
-      <div class="shell hero-grid">
+      <div class="shell">
         <div class="hero-copy">
           <p class="eyebrow mono">ZERO-DEPENDENCY CLASSICAL C++20 UCI ENGINE</p>
           <h1>Pure search discipline. ~2470 Elo without a neural net.</h1>
@@ -73,35 +73,29 @@
           </div>
         </div>
 
-        <!-- Deep Anchor Island: Empirical Match Scorecard -->
-        <aside class="scorecard" aria-label="Verified engine benchmarks">
-          <div class="sc-head mono">
-            <span>VERIFIED BENCHMARKS</span>
-            <span class="sc-meta">CI #50342567809 ✓</span>
-          </div>
-          <div class="sc-grid">
-            <a class="sc-cell" href="https://github.com/malikarpit/rookie-chess-engine/blob/main/tournament_logs/stockfish_2400/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md" target="_blank" rel="noopener noreferrer">
-              <span class="sc-lbl mono">SF 2400 PEAK</span>
-              <strong class="mono">~2470</strong>
-              <span class="sc-sub">21/24 runs ≥ 50% · Runs 34 &amp; 39 ↗</span>
-            </a>
-            <a class="sc-cell" href="https://github.com/malikarpit/rookie-chess-engine/blob/main/tournament_logs/realtime_eval_60s/match_10g_60s_run2.md" target="_blank" rel="noopener noreferrer">
-              <span class="sc-lbl mono">60S REAL-TIME</span>
-              <strong class="mono sc-accent">70.0%</strong>
-              <span class="sc-sub">11W–3L–6D · full PGNs ↗</span>
-            </a>
-            <a class="sc-cell" href="https://github.com/malikarpit/rookie-chess-engine/actions/runs/50342567809" target="_blank" rel="noopener noreferrer">
-              <span class="sc-lbl mono">RELEASE NPS</span>
-              <strong class="mono">3.16M</strong>
-              <span class="sc-sub">1.64M startpos D9 · R+P 3.16M ↗</span>
-            </a>
-            <a class="sc-cell" href="https://github.com/malikarpit/rookie-chess-engine/actions/runs/50342567809" target="_blank" rel="noopener noreferrer">
-              <span class="sc-lbl mono">CI SUITE</span>
-              <strong class="mono">514</strong>
-              <span class="sc-sub">489 CTest + 25 Pytest ✓ ↗</span>
-            </a>
-          </div>
-        </aside>
+        <!-- Seamless Open Metrics Strip (zero dark floating box) -->
+        <div class="hero-metrics" role="region" aria-label="Verified engine benchmarks">
+          <a class="metric-item" href="https://github.com/malikarpit/rookie-chess-engine/blob/main/tournament_logs/stockfish_2400/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md" target="_blank" rel="noopener noreferrer">
+            <span class="m-lbl mono">SF 2400 PEAK</span>
+            <strong class="mono">~2470</strong>
+            <span class="m-sub">21/24 runs ≥ 50% · Runs 34 &amp; 39 ↗</span>
+          </a>
+          <a class="metric-item" href="https://github.com/malikarpit/rookie-chess-engine/blob/main/tournament_logs/realtime_eval_60s/match_10g_60s_run2.md" target="_blank" rel="noopener noreferrer">
+            <span class="m-lbl mono">60S REAL-TIME</span>
+            <strong class="mono m-accent">70.0%</strong>
+            <span class="m-sub">11W–3L–6D · full PGNs ↗</span>
+          </a>
+          <a class="metric-item" href="https://github.com/malikarpit/rookie-chess-engine/actions/runs/50342567809" target="_blank" rel="noopener noreferrer">
+            <span class="m-lbl mono">RELEASE NPS</span>
+            <strong class="mono">3.16M</strong>
+            <span class="m-sub">1.64M startpos D9 · R+P 3.16M ↗</span>
+          </a>
+          <a class="metric-item" href="https://github.com/malikarpit/rookie-chess-engine/actions/runs/50342567809" target="_blank" rel="noopener noreferrer">
+            <span class="m-lbl mono">CI SUITE</span>
+            <strong class="mono">514</strong>
+            <span class="m-sub">489 CTest + 25 Pytest ✓ ↗</span>
+          </a>
+        </div>
       </div>
     </section>
 
@@ -255,19 +249,19 @@
       </div>
     </section>
 
-    <!-- 03: FULL-BLEED DEEP WALNUT BAND — Empirical Stockfish Elo & Release NPS -->
-    <section id="elo" class="band band-deep">
+    <!-- 03: Empirical Stockfish Elo & Release NPS Charts -->
+    <section id="elo" class="band">
       <div class="shell">
         <div class="band-head">
           <div>
-            <span class="sec-kicker-dark mono">03 / EMPIRICAL MATCH DATA ROOM</span>
+            <span class="sec-kicker mono">03 / EMPIRICAL MATCH DATA ROOM</span>
             <h2>4,220+ Stockfish Games &amp; Single-Threaded Release NPS</h2>
             <p>Hover or click any milestone on the calibration curve to lock the crosshair guide and inspect exact <code>W–L–D</code> records and Elo deltas from the repository PGN logs.</p>
           </div>
         </div>
 
         <div class="charts-grid reveal-card">
-          <div class="deep-panel chart-box">
+          <div class="panel chart-box">
             <div class="cb-head">
               <h3>Elo Progression (SF 2000 → SF 2400 → 60s RT)</h3>
               <span class="mono cb-meta">13 verified milestones</span>
@@ -276,7 +270,7 @@
             <div id="eloTooltip" class="chart-tip mono">Hover any point to inspect exact W–L–D &amp; milestone</div>
           </div>
 
-          <div class="deep-panel chart-box">
+          <div class="panel chart-box">
             <div class="cb-head">
               <h3>Release Throughput (Nodes / Second)</h3>
               <span class="mono cb-meta">-O3 · Apple Silicon</span>
@@ -288,8 +282,8 @@
       </div>
     </section>
 
-    <!-- 04: Subtle Light Surface — 16-Byte TTEntry + Deep Terminal -->
-    <section id="architecture" class="band">
+    <!-- 04: 16-Byte TTEntry & Build Quick Start -->
+    <section id="architecture" class="band band-subtle">
       <div class="shell">
         <div class="band-head">
           <div>
@@ -312,13 +306,13 @@
           <div class="tt-assert mono">static_assert(sizeof(TTEntry) == 16, "TTEntry must be exactly 16 bytes for optimal cache alignment");</div>
         </div>
 
-        <div class="qs-terminal reveal-card">
+        <div class="qs-box reveal-card">
           <div class="qs-head">
             <div class="qs-tabs" role="tablist" aria-label="Quick start tabs">
               <button type="button" class="qs-tab is-active" data-qs="build" role="tab" aria-selected="true">Build &amp; Test</button>
               <button type="button" class="qs-tab" data-qs="uci" role="tab" aria-selected="false">UCI Benchmark</button>
             </div>
-            <button type="button" class="btn-ghost-dark btn-sm" id="copyQsBtn">Copy</button>
+            <button type="button" class="btn-outline btn-sm" id="copyQsBtn">Copy</button>
           </div>
           <pre id="qsCode" class="qs-pre mono" tabindex="0"></pre>
         </div>
@@ -366,6 +360,6 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=6" defer></script>
+  <script src="./app.js?v=7" defer></script>
 </body>
 </html>
