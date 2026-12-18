@@ -1,4 +1,5 @@
-/* Rookie v6 — Interactive Chess Studio Engine (BigInt 64-bit) */
+/* Rookie v9 — Single-Source Reactive Chess Studio & Live Link Graph
+   64-Bit Magic Bitboard <-> Tapered Eval & Radar <-> Search Depth/TT Simulator <-> Empirical Charts */
 (function () {
   "use strict";
 
@@ -7,14 +8,24 @@
   const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
   const PIECE_GLYPHS = { rook: "\u265C", bishop: "\u265D", queen: "\u265B", knight: "\u265E", king: "\u265A" };
   const sqName = (sq) => `${FILES[sq & 7]}${(sq >> 3) + 1}`;
+  const CENTER_SQS = new Set([27, 28, 35, 36]); // d4, e4, d5, e5
 
   /* =========================================================================
-     01: Tactile 8x8 Magic Bitboard Board (True BigInt 64-bit + Auto-Tour)
+     UNIFIED REACTIVE STATE
      ========================================================================= */
-  let activePiece = "rook";
-  let clickMode = "move";
-  let pieceSq = 27; // d4
-  let blockers = new Set([29, 30, 51, 19, 11]);
+  const STATE = {
+    piece: "rook",
+    mode: "move",
+    pieceSq: 27, // d4
+    blockers: new Set([29, 30, 51, 19, 11]),
+    syncFromBoard: true,
+    phase: 22,
+    depth: 9,
+    hashMb: 64,
+    activePreset: "opening",
+    vals: { mat: 0, pst: 18, pawn: 6, king: 10, mob: 14, rook: 4, bp: 0, ctr: 20, trop: 0 },
+  };
+
   let tourTimer = null;
   let tourIdx = 0;
 
@@ -25,6 +36,33 @@
     { piece: "knight", sq: 0, blk: [10, 17] },
     { piece: "king", sq: 36, blk: [27, 44, 37] },
   ];
+
+  const FEATURES = [
+    { key: "mat", label: "Material" },
+    { key: "pst", label: "PST" },
+    { key: "pawn", label: "Pawns" },
+    { key: "king", label: "King Safety" },
+    { key: "mob", label: "Mobility" },
+    { key: "rook", label: "Rook Files" },
+    { key: "bp", label: "Bishop Pair" },
+    { key: "ctr", label: "Center" },
+    { key: "trop", label: "Tropism" },
+  ];
+
+  const EVAL_PRESETS = {
+    opening:    { phase: 22, vals: { mat: 0, pst: 18, pawn: 6, king: 10, mob: 14, rook: 4, bp: 0, ctr: 20, trop: 0 } },
+    middlegame: { phase: 14, vals: { mat: 0, pst: 22, pawn: 16, king: 38, mob: 32, rook: 24, bp: 28, ctr: 26, trop: 20 } },
+    endgame:    { phase: 4,  vals: { mat: 10, pst: 12, pawn: 58, king: -10, mob: 20, rook: 42, bp: 0, ctr: 6, trop: 16 } },
+  };
+
+  function pulseLinkNode(id) {
+    const el = $(id);
+    if (!el) return;
+    el.classList.remove("is-pulse");
+    void el.offsetWidth;
+    el.classList.add("is-pulse");
+    setTimeout(() => el.classList.remove("is-pulse"), 260);
+  }
 
   function computeAttacks(piece, sq, blockerSet) {
     const r0 = sq >> 3;
@@ -83,21 +121,57 @@
     btn.textContent = "Auto-Tour";
   }
 
-  function renderBitboard() {
-    const { mask, hits } = computeAttacks(activePiece, pieceSq, blockers);
+  function deriveBoardFeatures(mask) {
+    let atkCount = 0;
+    let centerHits = 0;
+    for (let sq = 0; sq < 64; sq++) {
+      if (((mask >> BigInt(sq)) & 1n) === 1n) {
+        atkCount += 1;
+        if (CENTER_SQS.has(sq)) centerHits += 1;
+      }
+    }
+    if (CENTER_SQS.has(STATE.pieceSq)) centerHits += 1;
+
+    // Distance to opponent king zone (g8 = rank 7, file 6)
+    const pr = STATE.pieceSq >> 3;
+    const pf = STATE.pieceSq & 7;
+    const dist = Math.abs(7 - pr) + Math.abs(6 - pf);
+
+    const baseMob = STATE.piece === "queen" ? 13 : STATE.piece === "rook" ? 8 : STATE.piece === "bishop" ? 7 : 4;
+    const mobCp = Math.max(-35, Math.min(60, Math.round((atkCount - baseMob) * 4.5 + 14)));
+    const ctrCp = Math.max(-10, Math.min(55, centerHits * 11));
+    const tropCp = Math.max(-10, Math.min(48, Math.round((11 - dist) * 5.2)));
+
+    return { atkCount, centerHits, mobCp, ctrCp, tropCp };
+  }
+
+  function getActiveNpsProfile() {
+    if (STATE.phase <= 6 || (STATE.piece === "rook" && STATE.blockers.size <= 3)) {
+      return { key: "Rook Endgame (P3)", nps: 3.16, lbl: "Rook Endgame (3.16M NPS measured)" };
+    }
+    if (STATE.blockers.size >= 7 || STATE.piece === "queen") {
+      return { key: "Kiwipete Tactical", nps: 1.25, lbl: "Kiwipete Tactical (1.25M NPS measured)" };
+    }
+    if (STATE.piece === "bishop") {
+      return { key: "Italian Pin D8", nps: 1.63, lbl: "Italian Pin D8 (1.63M NPS measured)" };
+    }
+    return { key: "Startpos Depth 9", nps: 1.64, lbl: "Startpos D9 (1.64M NPS measured)" };
+  }
+
+  function renderBitboard(mask, hits) {
     const board = $("chessBoard");
     board.innerHTML = "";
     const attacked = [];
-    const pr = pieceSq >> 3;
-    const pf = pieceSq & 7;
+    const pr = STATE.pieceSq >> 3;
+    const pf = STATE.pieceSq & 7;
 
     for (let r = 7; r >= 0; r--) {
       for (let f = 0; f < 8; f++) {
         const sq = (r << 3) | f;
         const isLight = (r + f) % 2 === 1;
         const isAtk = ((mask >> BigInt(sq)) & 1n) === 1n;
-        const isBlk = blockers.has(sq);
-        const isPiece = sq === pieceSq;
+        const isBlk = STATE.blockers.has(sq);
+        const isPiece = sq === STATE.pieceSq;
         if (isAtk) attacked.push(sqName(sq));
 
         const btn = document.createElement("button");
@@ -109,26 +183,21 @@
         if (isBlk) { btn.classList.add("is-blk"); if (isAtk) btn.classList.add("is-blk-hit"); }
         else if (isAtk && !isPiece) {
           btn.classList.add("is-atk");
-          const dist = Math.max(Math.abs(r - pr), Math.abs(f - pf));
-          btn.style.setProperty("--d", String(dist));
+          btn.style.setProperty("--d", String(Math.max(Math.abs(r - pr), Math.abs(f - pf))));
         }
 
         btn.setAttribute("role", "gridcell");
         btn.setAttribute("aria-label", `${sqName(sq)}${isPiece ? " piece" : isBlk ? " blocker" : isAtk ? " attacked" : ""}`);
-        if (isPiece) btn.textContent = PIECE_GLYPHS[activePiece];
+        if (isPiece) btn.textContent = PIECE_GLYPHS[STATE.piece];
         else if (isBlk) btn.textContent = "\u25CF";
 
         if (f === 0) {
           const rc = document.createElement("span");
-          rc.className = "sq-coord sq-r";
-          rc.textContent = String(r + 1);
-          btn.appendChild(rc);
+          rc.className = "sq-coord sq-r"; rc.textContent = String(r + 1); btn.appendChild(rc);
         }
         if (r === 0) {
           const fc = document.createElement("span");
-          fc.className = "sq-coord sq-f";
-          fc.textContent = FILES[f];
-          btn.appendChild(fc);
+          fc.className = "sq-coord sq-f"; fc.textContent = FILES[f]; btn.appendChild(fc);
         }
 
         btn.addEventListener("pointerenter", () => {
@@ -140,16 +209,16 @@
 
         btn.addEventListener("click", (e) => {
           stopTour();
-          const toggleBlk = e.shiftKey || clickMode === "blocker";
+          const toggleBlk = e.shiftKey || STATE.mode === "blocker";
           if (toggleBlk) {
-            if (sq === pieceSq) return;
-            if (blockers.has(sq)) blockers.delete(sq);
-            else blockers.add(sq);
+            if (sq === STATE.pieceSq) return;
+            if (STATE.blockers.has(sq)) STATE.blockers.delete(sq);
+            else STATE.blockers.add(sq);
           } else {
-            blockers.delete(sq);
-            pieceSq = sq;
+            STATE.blockers.delete(sq);
+            STATE.pieceSq = sq;
           }
-          renderBitboard();
+          renderAll();
         });
         board.appendChild(btn);
       }
@@ -160,7 +229,7 @@
       board.querySelectorAll(".sq.is-cross").forEach((c) => c.classList.remove("is-cross"));
     };
 
-    $("bbSq").textContent = `${sqName(pieceSq)} (bit ${pieceSq})`;
+    $("bbSq").textContent = `${sqName(STATE.pieceSq)} (bit ${STATE.pieceSq})`;
     $("bbPop").textContent = `${attacked.length} squares`;
     $("bbHits").textContent = `${hits} blocker${hits === 1 ? "" : "s"} hit`;
     $("bbHex").textContent = `0x${mask.toString(16).padStart(16, "0").toUpperCase()}ULL`;
@@ -172,79 +241,14 @@
       const cell = document.createElement("div");
       const on = ((mask >> BigInt(bit)) & 1n) === 1n;
       cell.className = "b-bit";
-      if (bit === pieceSq) cell.classList.add("src");
+      if (bit === STATE.pieceSq) cell.classList.add("src");
       else if (on) cell.classList.add("on");
-      cell.textContent = bit === pieceSq ? "P" : on ? "1" : "0";
+      cell.textContent = bit === STATE.pieceSq ? "P" : on ? "1" : "0";
       cell.title = `bit ${bit} (${sqName(bit)})`;
       reg.appendChild(cell);
     }
+    return attacked.length;
   }
-
-  $("autoTourBtn").addEventListener("click", () => {
-    if (tourTimer) { stopTour(); return; }
-    const btn = $("autoTourBtn");
-    btn.setAttribute("aria-pressed", "true");
-    btn.textContent = "Stop Tour";
-    const stepTour = () => {
-      tourIdx = (tourIdx + 1) % TOUR_STOPS.length;
-      const stop = TOUR_STOPS[tourIdx];
-      activePiece = stop.piece;
-      pieceSq = stop.sq;
-      blockers = new Set(stop.blk);
-      document.querySelectorAll("[data-piece]").forEach((x) => x.classList.toggle("is-active", x.dataset.piece === activePiece));
-      renderBitboard();
-    };
-    stepTour();
-    tourTimer = setInterval(stepTour, 2200);
-  });
-
-  document.querySelectorAll("[data-piece]").forEach((b) => {
-    b.addEventListener("click", () => {
-      stopTour();
-      activePiece = b.dataset.piece;
-      document.querySelectorAll("[data-piece]").forEach((x) => x.classList.toggle("is-active", x === b));
-      renderBitboard();
-    });
-  });
-  document.querySelectorAll("[data-mode]").forEach((b) => {
-    b.addEventListener("click", () => {
-      stopTour();
-      clickMode = b.dataset.mode;
-      document.querySelectorAll("[data-mode]").forEach((x) => x.classList.toggle("is-active", x === b));
-    });
-  });
-  $("presetKiwipete").addEventListener("click", () => {
-    stopTour();
-    activePiece = "bishop";
-    pieceSq = 28;
-    blockers = new Set([10, 12, 19, 37, 42, 46, 51, 52]);
-    document.querySelectorAll("[data-piece]").forEach((x) => x.classList.toggle("is-active", x.dataset.piece === "bishop"));
-    renderBitboard();
-  });
-  $("clearBlockers").addEventListener("click", () => { stopTour(); blockers.clear(); renderBitboard(); });
-
-  /* =========================================================================
-     02: 9-Feature Continuous Tapered Evaluation + Radar SVG
-     ========================================================================= */
-  const FEATURES = [
-    { key: "mat", label: "Material" },
-    { key: "pst", label: "PST" },
-    { key: "pawn", label: "Pawns" },
-    { key: "king", label: "King Safety" },
-    { key: "mob", label: "Mobility" },
-    { key: "rook", label: "Rook Files" },
-    { key: "bp", label: "Bishop Pair" },
-    { key: "ctr", label: "Center" },
-    { key: "trop", label: "Tropism" },
-  ];
-  const EVAL_PRESETS = {
-    opening: { phase: 22, vals: { mat: 0, pst: 18, pawn: 6, king: 10, mob: 14, rook: 4, bp: 0, ctr: 20, trop: 0 } },
-    middlegame: { phase: 14, vals: { mat: 0, pst: 22, pawn: 16, king: 38, mob: 32, rook: 24, bp: 28, ctr: 26, trop: 20 } },
-    endgame: { phase: 4, vals: { mat: 10, pst: 12, pawn: 58, king: -10, mob: 20, rook: 42, bp: 0, ctr: 6, trop: 16 } },
-  };
-  let curPhase = 22;
-  const featVals = {};
-  FEATURES.forEach((f) => { featVals[f.key] = EVAL_PRESETS.opening.vals[f.key]; });
 
   function buildFeatureSliders() {
     const wrap = $("featureSliders");
@@ -252,26 +256,45 @@
     FEATURES.slice(1).forEach((f) => {
       const lbl = document.createElement("label");
       lbl.className = "e-slider";
-      lbl.innerHTML = `<span>${f.label} <strong class="mono" id="fv-${f.key}">${featVals[f.key]}</strong></span><input type="range" min="-40" max="65" value="${featVals[f.key]}" data-fkey="${f.key}" />`;
+      const val = STATE.vals[f.key];
+      lbl.innerHTML = `<span>${f.label} <strong class="mono" id="fv-${f.key}">${val >= 0 ? "+" : ""}${val}</strong></span><input type="range" min="-40" max="65" value="${val}" data-fkey="${f.key}" />`;
       lbl.querySelector("input").addEventListener("input", (e) => {
-        featVals[f.key] = Number(e.target.value);
-        $(`fv-${f.key}`).textContent = `${featVals[f.key] >= 0 ? "+" : ""}${featVals[f.key]}`;
-        renderEval();
+        // Manual edit of board-linked sliders disables auto-sync so user has direct control
+        if (["mob", "ctr", "trop"].includes(f.key) && STATE.syncFromBoard) {
+          STATE.syncFromBoard = false;
+        }
+        STATE.vals[f.key] = Number(e.target.value);
+        renderAll();
       });
       wrap.appendChild(lbl);
     });
   }
 
-  function renderEval() {
-    const mgSum = FEATURES.reduce((a, f) => a + featVals[f.key], 0);
-    const egSum = FEATURES.reduce((a, f) => a + (f.key === "pawn" || f.key === "rook" || f.key === "bp" ? featVals[f.key] * 1.25 : f.key === "king" ? featVals[f.key] * 0.2 : featVals[f.key] * 0.75), 0);
-    const score = Math.round((mgSum * curPhase + egSum * (24 - curPhase)) / 24);
-    const pctW = Math.max(8, Math.min(92, 50 + score * 0.22));
+  function syncSliderValues() {
+    FEATURES.slice(1).forEach((f) => {
+      const inp = document.querySelector(`[data-fkey="${f.key}"]`);
+      const out = $(`fv-${f.key}`);
+      if (inp) inp.value = String(STATE.vals[f.key]);
+      if (out) out.textContent = `${STATE.vals[f.key] >= 0 ? "+" : ""}${STATE.vals[f.key]}`;
+    });
+    $("slPhase").value = String(STATE.phase);
+    $("syncBoardBtn").setAttribute("aria-pressed", String(STATE.syncFromBoard));
+    $("syncBoardBtn").textContent = `Sync from Board: ${STATE.syncFromBoard ? "ON" : "OFF"}`;
+  }
 
-    $("lblPhase").textContent = String(curPhase);
-    $("evalPhaseTxt").textContent = `Phase: ${curPhase} / 24`;
+  function renderEval() {
+    syncSliderValues();
+    const mgSum = FEATURES.reduce((a, f) => a + STATE.vals[f.key], 0);
+    const egSum = FEATURES.reduce((a, f) => a + (f.key === "pawn" || f.key === "rook" || f.key === "bp" ? STATE.vals[f.key] * 1.25 : f.key === "king" ? STATE.vals[f.key] * 0.2 : STATE.vals[f.key] * 0.75), 0);
+    const score = Math.round((mgSum * STATE.phase + egSum * (24 - STATE.phase)) / 24);
+    const pctW = Math.max(8, Math.min(92, 50 + score * 0.22));
+    const winPct = Math.round(100 / (1 + Math.pow(10, -score / 400)));
+
+    $("lblPhase").textContent = String(STATE.phase);
+    $("evalPhaseTxt").textContent = `Phase: ${STATE.phase} / 24`;
     $("evalMgTxt").textContent = `MG: ${mgSum >= 0 ? "+" : ""}${Math.round(mgSum)} cp`;
     $("evalEgTxt").textContent = `EG: ${egSum >= 0 ? "+" : ""}${Math.round(egSum)} cp`;
+    $("evalWinPct").textContent = `Est. win: ${winPct}%`;
     $("evalHeadline").textContent = `${score >= 0 ? "+" : ""}${(score / 100).toFixed(2)} (${score >= 0 ? "+" : ""}${score} cp)`;
     $("evalWhiteFill").style.width = `${pctW}%`;
 
@@ -296,12 +319,8 @@
 
     FEATURES.forEach((f, i) => {
       const ang = (Math.PI * 2 * i) / FEATURES.length - Math.PI / 2;
-      const x2 = cx + Math.cos(ang) * R;
-      const y2 = cy + Math.sin(ang) * R;
-      svg.appendChild(mk("line", { x1: cx, y1: cy, x2, y2, stroke: "rgba(27,22,19,0.12)" }));
-      const lx = cx + Math.cos(ang) * (R + 24);
-      const ly = cy + Math.sin(ang) * (R + 18) + 4;
-      svg.appendChild(mk("text", { x: lx, y: ly, "text-anchor": "middle", fill: "#5c534a", "font-family": "JetBrains Mono, monospace", "font-size": 9.5 }, f.label));
+      svg.appendChild(mk("line", { x1: cx, y1: cy, x2: cx + Math.cos(ang) * R, y2: cy + Math.sin(ang) * R, stroke: "rgba(27,22,19,0.12)" }));
+      svg.appendChild(mk("text", { x: cx + Math.cos(ang) * (R + 24), y: cy + Math.sin(ang) * (R + 18) + 4, "text-anchor": "middle", fill: "#5c534a", "font-family": "JetBrains Mono, monospace", "font-size": 9.5 }, f.label));
     });
 
     const poly = (scaleFn, stroke, fill) => {
@@ -312,25 +331,14 @@
       }).join(" ");
       svg.appendChild(mk("polygon", { points: pts, fill, stroke, "stroke-width": 2 }));
     };
-    poly((f) => featVals[f.key], "#b45309", "rgba(180,83,9,0.18)");
-    poly((f) => (f.key === "pawn" || f.key === "rook" || f.key === "bp" ? featVals[f.key] * 1.25 : featVals[f.key] * 0.7), "#1f6f4a", "rgba(31,111,74,0.16)");
+    poly((f) => STATE.vals[f.key], "#b45309", "rgba(180,83,9,0.18)");
+    poly((f) => (f.key === "pawn" || f.key === "rook" || f.key === "bp" ? STATE.vals[f.key] * 1.25 : STATE.vals[f.key] * 0.7), "#2d6a4f", "rgba(45,106,79,0.16)");
+
+    return { score, winPct };
   }
 
-  $("slPhase").addEventListener("input", (e) => { curPhase = Number(e.target.value); renderEval(); });
-  document.querySelectorAll("[data-evalpreset]").forEach((b) => {
-    b.addEventListener("click", () => {
-      const p = EVAL_PRESETS[b.dataset.evalpreset];
-      curPhase = p.phase;
-      $("slPhase").value = String(p.phase);
-      Object.assign(featVals, p.vals);
-      document.querySelectorAll("[data-evalpreset]").forEach((x) => x.classList.toggle("is-active", x === b));
-      buildFeatureSliders();
-      renderEval();
-    });
-  });
-
   /* =========================================================================
-     03: Deep Walnut Empirical Data Room — Elo Line & Release NPS Bars
+     03: Empirical Charts + Reactive Search Depth / 16B TTEntry Simulator
      ========================================================================= */
   const ELO_POINTS = [
     { lbl: "SF2000 R1", elo: 2021, wld: "21W–18L–11D (53%)", note: "+20.9 Elo · Club tier breakout" },
@@ -385,12 +393,8 @@
       const isPeak = p.elo >= 2470;
       const dot = mk("circle", { cx, cy, r: isPeak ? 6 : 4.5, fill: isPeak ? "#2d6a4f" : "#b45309", stroke: "#ffffff", "stroke-width": 1.8, style: "cursor:pointer" });
       const select = () => {
-        guideLine.setAttribute("x1", cx.toFixed(1));
-        guideLine.setAttribute("x2", cx.toFixed(1));
-        guideLine.setAttribute("opacity", "1");
-        ring.setAttribute("cx", cx.toFixed(1));
-        ring.setAttribute("cy", cy.toFixed(1));
-        ring.setAttribute("opacity", "1");
+        guideLine.setAttribute("x1", cx.toFixed(1)); guideLine.setAttribute("x2", cx.toFixed(1)); guideLine.setAttribute("opacity", "1");
+        ring.setAttribute("cx", cx.toFixed(1)); ring.setAttribute("cy", cy.toFixed(1)); ring.setAttribute("opacity", "1");
         $("eloTooltip").textContent = `${p.lbl}: ~${p.elo} Elo · ${p.wld} — ${p.note}`;
       };
       dot.addEventListener("mouseenter", select);
@@ -402,7 +406,7 @@
     });
   }
 
-  function renderNpsChart() {
+  function renderNpsChart(activeKey) {
     const data = [
       { lbl: "Rook Endgame (P3)", nps: 3.16, col: "#2d6a4f" },
       { lbl: "Startpos Depth 8", nps: 1.71, col: "#b45309" },
@@ -412,6 +416,7 @@
     ];
     const svg = $("npsSvg");
     const NS = "http://www.w3.org/2000/svg";
+    svg.innerHTML = "";
     const mk = (t, a, txt) => {
       const el = document.createElementNS(NS, t);
       Object.entries(a).forEach(([k, v]) => el.setAttribute(k, String(v)));
@@ -421,18 +426,119 @@
     data.forEach((d, i) => {
       const y = 26 + i * 48;
       const w = (d.nps / 3.4) * 320;
-      svg.appendChild(mk("text", { x: 16, y: y + 14, fill: "#1c1917", "font-family": "Inter, sans-serif", "font-size": 12, "font-weight": 600 }, d.lbl));
-      svg.appendChild(mk("rect", { x: 16, y: y + 20, width: 320, height: 18, rx: 3, fill: "#f4f0e6", stroke: "#e4dccd" }));
-      const bar = mk("rect", { x: 16, y: y + 20, width: w.toFixed(1), height: 18, rx: 3, fill: d.col, class: "nps-bar-fill" });
-      bar.style.setProperty("--bd", `${i * 75}ms`);
+      const isActive = d.lbl === activeKey;
+      svg.appendChild(mk("text", { x: 16, y: y + 14, fill: isActive ? "#1c1917" : "#5c534a", "font-family": "Inter, sans-serif", "font-size": 12, "font-weight": isActive ? 700 : 500 }, `${isActive ? "▸ " : ""}${d.lbl}`));
+      svg.appendChild(mk("rect", { x: 16, y: y + 20, width: 320, height: 18, rx: 3, fill: "#f4f0e6", stroke: isActive ? "#92400e" : "#e4dccd", "stroke-width": isActive ? 1.5 : 1 }));
+      const bar = mk("rect", { x: 16, y: y + 20, width: w.toFixed(1), height: 18, rx: 3, fill: d.col, opacity: isActive ? 1 : 0.68, class: "nps-bar-fill" });
+      bar.style.setProperty("--bd", `${i * 55}ms`);
       svg.appendChild(bar);
       svg.appendChild(mk("text", { x: 348, y: y + 34, fill: d.col, "font-family": "JetBrains Mono, monospace", "font-size": 12, "font-weight": 700 }, `${d.nps.toFixed(2)}M NPS`));
     });
   }
 
+  function renderSearchSim(prof) {
+    $("slDepth").value = String(STATE.depth);
+    $("slHashMb").value = String(STATE.hashMb);
+    $("lblDepth").textContent = `Depth ${STATE.depth}`;
+    $("lblHashMb").textContent = `${STATE.hashMb} MB`;
+
+    // Exact 16-byte TTEntry slot count
+    const slots = Math.floor((STATE.hashMb * 1024 * 1024) / 16);
+    // Anchor Depth 9 to exact measured UCI startpos D9 nodes (134,848); scale by effective branching factor ~2.65
+    const bf = prof.nps >= 3 ? 2.15 : prof.nps <= 1.3 ? 3.05 : 2.65;
+    const estNodes = Math.round(134848 * Math.pow(bf, STATE.depth - 9));
+    // Larger hash slightly reduces re-search overhead (modest realistic factor)
+    const hashBoost = 1 + Math.log2(STATE.hashMb / 64) * 0.04;
+    const effNps = prof.nps * hashBoost;
+    const estMs = Math.max(1, Math.round((estNodes / (effNps * 1_000_000)) * 1000));
+    const timeStr = estMs >= 1000 ? `${(estMs / 1000).toFixed(2)} s` : `${estMs} ms`;
+
+    $("lblPosClass").textContent = prof.lbl;
+    $("lblTtSlots").textContent = `${slots.toLocaleString()} entries`;
+    $("lblEstNodes").textContent = `~${estNodes.toLocaleString()}`;
+    $("lblEstTime").textContent = `~${timeStr}`;
+    $("ttAssertLine").textContent = `static_assert(sizeof(TTEntry) == 16, "TTEntry must be 16B"); · ${STATE.hashMb} MB = ${slots.toLocaleString()} slots`;
+
+    return { slots, timeStr, estNodes };
+  }
+
+  function renderAll() {
+    const { mask, hits } = computeAttacks(STATE.piece, STATE.pieceSq, STATE.blockers);
+    if (STATE.syncFromBoard) {
+      const bf = deriveBoardFeatures(mask);
+      STATE.vals.mob = bf.mobCp;
+      STATE.vals.ctr = bf.ctrCp;
+      STATE.vals.trop = bf.tropCp;
+    }
+    const atkLen = renderBitboard(mask, hits);
+    const { score, winPct } = renderEval();
+    const prof = getActiveNpsProfile();
+    renderNpsChart(prof.key);
+    const sim = renderSearchSim(prof);
+
+    const pTitle = STATE.piece[0].toUpperCase() + STATE.piece.slice(1);
+    $("lgValBoard").textContent = `${pTitle} ${sqName(STATE.pieceSq)} · ${atkLen} atk`;
+    $("lgValEval").textContent = `${score >= 0 ? "+" : ""}${(score / 100).toFixed(2)} (W ${winPct}%)`;
+    $("lgValSearch").textContent = `D${STATE.depth} · ~${sim.timeStr}`;
+    $("lgValTT").textContent = `${STATE.hashMb} MB · ${(sim.slots / 1_000_000).toFixed(2)}M slots`;
+
+    ["lgNodeBoard", "lgNodeEval", "lgNodeSearch", "lgNodeTT"].forEach(pulseLinkNode);
+  }
+
   /* =========================================================================
-     04: Dialog & Quick Start
+     Event Wiring
      ========================================================================= */
+  $("autoTourBtn").addEventListener("click", () => {
+    if (tourTimer) { stopTour(); return; }
+    const btn = $("autoTourBtn");
+    btn.setAttribute("aria-pressed", "true"); btn.textContent = "Stop Tour";
+    const stepTour = () => {
+      tourIdx = (tourIdx + 1) % TOUR_STOPS.length;
+      const stop = TOUR_STOPS[tourIdx];
+      STATE.piece = stop.piece; STATE.pieceSq = stop.sq; STATE.blockers = new Set(stop.blk);
+      document.querySelectorAll("[data-piece]").forEach((x) => x.classList.toggle("is-active", x.dataset.piece === STATE.piece));
+      renderAll();
+    };
+    stepTour();
+    tourTimer = setInterval(stepTour, 2200);
+  });
+
+  document.querySelectorAll("[data-piece]").forEach((b) => {
+    b.addEventListener("click", () => {
+      stopTour(); STATE.piece = b.dataset.piece;
+      document.querySelectorAll("[data-piece]").forEach((x) => x.classList.toggle("is-active", x === b));
+      renderAll();
+    });
+  });
+  document.querySelectorAll("[data-mode]").forEach((b) => {
+    b.addEventListener("click", () => {
+      stopTour(); STATE.mode = b.dataset.mode;
+      document.querySelectorAll("[data-mode]").forEach((x) => x.classList.toggle("is-active", x === b));
+    });
+  });
+  $("presetKiwipete").addEventListener("click", () => {
+    stopTour(); STATE.piece = "bishop"; STATE.pieceSq = 28; STATE.phase = 14;
+    STATE.blockers = new Set([10, 12, 19, 37, 42, 46, 51, 52]);
+    document.querySelectorAll("[data-piece]").forEach((x) => x.classList.toggle("is-active", x.dataset.piece === "bishop"));
+    renderAll();
+  });
+  $("clearBlockers").addEventListener("click", () => { stopTour(); STATE.blockers.clear(); renderAll(); });
+
+  $("syncBoardBtn").addEventListener("click", () => { STATE.syncFromBoard = !STATE.syncFromBoard; renderAll(); });
+  $("slPhase").addEventListener("input", (e) => { STATE.phase = Number(e.target.value); renderAll(); });
+  $("slDepth").addEventListener("input", (e) => { STATE.depth = Number(e.target.value); renderAll(); });
+  $("slHashMb").addEventListener("input", (e) => { STATE.hashMb = Number(e.target.value); renderAll(); });
+
+  document.querySelectorAll("[data-evalpreset]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const p = EVAL_PRESETS[b.dataset.evalpreset];
+      STATE.phase = p.phase;
+      Object.assign(STATE.vals, p.vals);
+      document.querySelectorAll("[data-evalpreset]").forEach((x) => x.classList.toggle("is-active", x === b));
+      renderAll();
+    });
+  });
+
   const dlg = $("nnueDialog");
   const openDlg = () => { if (dlg && typeof dlg.showModal === "function") dlg.showModal(); };
   $("openNnueBtn").addEventListener("click", openDlg);
@@ -471,9 +577,7 @@ ctest --test-dir build --output-on-failure && pytest tests/test_analytics.py -v`
     setTimeout(() => { b.textContent = "Copy"; }, 1300);
   });
 
-  /* =========================================================================
-     05: Modern Motion & Chrome (Zero Scroll-Height Mutation!)
-     ========================================================================= */
+  /* Subtle scroll chrome */
   const barEl = $("readProgress");
   let scrollRaf = 0;
   const updateScrollChrome = () => {
@@ -482,16 +586,12 @@ ctest --test-dir build --output-on-failure && pytest tests/test_analytics.py -v`
     if (barEl) barEl.style.transform = `scaleX(${Math.min(1, Math.max(0, window.scrollY / max)).toFixed(4)})`;
     const probe = window.scrollY + 140;
     let activeId = "";
-    document.querySelectorAll("main section[id]").forEach((sec) => {
-      if (sec.offsetTop <= probe) activeId = sec.id;
-    });
+    document.querySelectorAll("main section[id]").forEach((sec) => { if (sec.offsetTop <= probe) activeId = sec.id; });
     document.querySelectorAll(".mast-nav a[href^='#']").forEach((a) => {
       a.classList.toggle("is-current", a.getAttribute("href") === `#${activeId}`);
     });
   };
-  window.addEventListener("scroll", () => {
-    if (!scrollRaf) scrollRaf = requestAnimationFrame(updateScrollChrome);
-  }, { passive: true });
+  window.addEventListener("scroll", () => { if (!scrollRaf) scrollRaf = requestAnimationFrame(updateScrollChrome); }, { passive: true });
   window.addEventListener("resize", updateScrollChrome, { passive: true });
 
   document.querySelectorAll("a[href^='#']").forEach((a) => {
@@ -505,7 +605,6 @@ ctest --test-dir build --output-on-failure && pytest tests/test_analytics.py -v`
     });
   });
 
-  // Pointer spotlight tracking on dark scorecard cells
   document.querySelectorAll(".sc-cell").forEach((el) => {
     el.addEventListener("pointermove", (e) => {
       const r = el.getBoundingClientRect();
@@ -515,15 +614,12 @@ ctest --test-dir build --output-on-failure && pytest tests/test_analytics.py -v`
   });
 
   /* Initial Render */
-  renderBitboard();
   buildFeatureSliders();
-  renderEval();
   renderEloChart();
-  renderNpsChart();
   renderQs();
+  renderAll();
   updateScrollChrome();
 
-  // One-shot IntersectionObserver reveals (never hides on scroll up!)
   if (!reducedMotion && "IntersectionObserver" in window) {
     const io = new IntersectionObserver((entries) => {
       entries.forEach((en) => {
@@ -537,26 +633,5 @@ ctest --test-dir build --output-on-failure && pytest tests/test_analytics.py -v`
       if (c.getBoundingClientRect().top > window.innerHeight * 0.95) c.classList.add("reveal-wait");
       io.observe(c);
     });
-
-    // Elo line stroke-draw + NPS bar grow when Section 03 enters view
-    const eloSec = $("elo");
-    if (eloSec && eloPathEl) {
-      const len = eloPathEl.getTotalLength();
-      const bars = document.querySelectorAll(".nps-bar-fill");
-      if (eloSec.getBoundingClientRect().top > window.innerHeight) {
-        eloPathEl.style.strokeDasharray = String(len);
-        eloPathEl.style.strokeDashoffset = String(len);
-        bars.forEach((b) => b.classList.add("pre-grow"));
-      }
-      const cio = new IntersectionObserver((entries) => {
-        entries.forEach((en) => {
-          if (!en.isIntersecting) return;
-          eloPathEl.style.strokeDashoffset = "0";
-          bars.forEach((b) => b.classList.remove("pre-grow"));
-          cio.unobserve(en.target);
-        });
-      }, { threshold: 0.15 });
-      cio.observe(eloSec);
-    }
   }
 })();

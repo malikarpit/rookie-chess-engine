@@ -10,7 +10,7 @@
   />
   <meta name="color-scheme" content="light" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23211712'/%3E%3Cpath d='M20 50h24v-6H20v6zm3-10h18l-2-18h4v-8h-5v4h-4v-4h-4v4h-4v-4h-5v8h4l-2 18z' fill='%23e5be78'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to studio</a>
@@ -102,6 +102,32 @@
             </a>
           </div>
         </aside>
+      </div>
+
+      <!-- Reactive State Link Graph (live cross-section propagation map) -->
+      <div class="shell">
+        <nav class="link-graph" aria-label="Interactive state dependency graph">
+          <span class="lg-label mono">LIVE LINK GRAPH</span>
+          <a class="lg-node is-info" href="#bitboard" id="lgNodeBoard">
+            <span class="lg-k">01 · 64-Bit Board</span>
+            <strong class="mono" id="lgValBoard">Rook d4 · 9 atk</strong>
+          </a>
+          <span class="lg-edge" aria-hidden="true">→</span>
+          <a class="lg-node is-ok" href="#tapered" id="lgNodeEval">
+            <span class="lg-k">02 · Tapered Eval</span>
+            <strong class="mono" id="lgValEval">+0.70 (W 60%)</strong>
+          </a>
+          <span class="lg-edge" aria-hidden="true">→</span>
+          <a class="lg-node is-info" href="#elo" id="lgNodeSearch">
+            <span class="lg-k">03 · Search Est.</span>
+            <strong class="mono" id="lgValSearch">D9 · 82 ms</strong>
+          </a>
+          <span class="lg-edge" aria-hidden="true">→</span>
+          <a class="lg-node is-ok" href="#architecture" id="lgNodeTT">
+            <span class="lg-k">04 · 16B TTEntry</span>
+            <strong class="mono" id="lgValTT">64 MB · 4.19M slots</strong>
+          </a>
+        </nav>
       </div>
     </section>
 
@@ -207,6 +233,7 @@
             <p>Mirrors Rookie's exact linear taper across remaining non-pawn material: <code>Score = (MG × Phase + EG × (24 − Phase)) / 24</code>.</p>
           </div>
           <div class="seg-group" role="group" aria-label="Evaluation presets">
+            <button type="button" class="t-toggle" id="syncBoardBtn" aria-pressed="true">Sync from Board: ON</button>
             <button type="button" class="seg-btn is-active" data-evalpreset="opening">Opening</button>
             <button type="button" class="seg-btn" data-evalpreset="middlegame">Sharp Middlegame</button>
             <button type="button" class="seg-btn" data-evalpreset="endgame">Rook Endgame</button>
@@ -230,6 +257,7 @@
                 <span id="evalMgTxt">MG: +62 cp</span>
                 <span id="evalPhaseTxt">Phase: 22 / 24</span>
                 <span id="evalEgTxt">EG: +14 cp</span>
+                <span id="evalWinPct">Est. win: 60%</span>
               </div>
             </div>
 
@@ -263,6 +291,25 @@
             <span class="sec-kicker mono">03 / EMPIRICAL MATCH DATA ROOM</span>
             <h2>4,220+ Stockfish Games &amp; Single-Threaded Release NPS</h2>
             <p>Hover or click any milestone on the calibration curve to lock the crosshair guide and inspect exact <code>W–L–D</code> records and Elo deltas from the repository PGN logs.</p>
+          </div>
+        </div>
+
+        <div class="panel search-sim reveal-card" aria-label="Interactive search depth and hash table simulator">
+          <div class="ss-controls">
+            <label class="e-slider">
+              <span>Search Depth (PVS) <strong class="mono" id="lblDepth">Depth 9</strong></span>
+              <input type="range" id="slDepth" min="6" max="12" step="1" value="9" />
+            </label>
+            <label class="e-slider">
+              <span>Hash Table Size (16B TTEntry) <strong class="mono" id="lblHashMb">64 MB</strong></span>
+              <input type="range" id="slHashMb" min="16" max="256" step="16" value="64" />
+            </label>
+          </div>
+          <div class="ss-readout mono">
+            <span>Profile: <strong id="lblPosClass">Startpos (1.64M NPS measured)</strong></span>
+            <span>TT Slots: <strong id="lblTtSlots">4,194,304 entries</strong></span>
+            <span>Est. Nodes: <strong id="lblEstNodes">134,848</strong></span>
+            <span>Est. Time: <strong id="lblEstTime">82 ms</strong></span>
           </div>
         </div>
 
@@ -309,7 +356,7 @@
             <div class="tt-cell"><span>14 (1B)</span><strong>age</strong><small>uint8_t</small></div>
             <div class="tt-cell"><span>15 (1B)</span><strong>pad</strong><small>uint8_t</small></div>
           </div>
-          <div class="tt-assert mono">static_assert(sizeof(TTEntry) == 16, "TTEntry must be exactly 16 bytes for optimal cache alignment");</div>
+          <div class="tt-assert mono" id="ttAssertLine">static_assert(sizeof(TTEntry) == 16, "TTEntry must be exactly 16 bytes for optimal cache alignment"); · 64 MB = 4,194,304 slots</div>
         </div>
 
         <div class="qs-box reveal-card">
@@ -366,6 +413,6 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=8" defer></script>
+  <script src="./app.js?v=9" defer></script>
 </body>
 </html>
