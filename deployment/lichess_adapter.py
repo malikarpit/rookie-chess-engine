@@ -426,6 +426,24 @@ class LichessAdapter:
                         self.engine.send("isready")
 
                         state = event.get("state", {})
+                        if self.analytics and hasattr(self.analytics, "record_game_start"):
+                            wtime = state.get("wtime", init_s * 1000)
+                            btime = state.get("btime", init_s * 1000)
+                            moves_str = state.get("moves", "").strip()
+                            moves_list = moves_str.split() if moves_str else []
+                            my_time = wtime if color == "white" else btime
+                            opp_time = btime if color == "white" else wtime
+                            self.analytics.record_game_start(
+                                game_id=game_id,
+                                opponent=opp_name,
+                                rookie_color=color,
+                                time_control=tc_str,
+                                initial_fen=initial_fen,
+                                my_clock_ms=my_time,
+                                opp_clock_ms=opp_time,
+                                moves=moves_list,
+                            )
+
                         self._process_state(game_id, color, initial_fen, state)
 
                     elif event_type == "gameState":
@@ -518,6 +536,22 @@ class LichessAdapter:
         moves_list = moves_str.split() if moves_str else []
         meta = self.game_metadata.get(game_id, {})
         opp_name = meta.get("opponent", "Unknown")
+
+        wtime = state.get("wtime", 300000)
+        btime = state.get("btime", 300000)
+        my_time = wtime if color == "white" else btime
+        opp_time = btime if color == "white" else wtime
+
+        # Update live telemetry state immediately so external dashboard tracks opponent moves
+        if self.analytics and hasattr(self.analytics, "record_state_update"):
+            self.analytics.record_state_update(
+                game_id=game_id,
+                moves=moves_list,
+                my_clock_ms=my_time,
+                opp_clock_ms=opp_time,
+                opponent=opp_name,
+                rookie_color=color,
+            )
 
         # Determine whose turn it is
         # White moves on even ply counts (0, 2, 4...), Black moves on odd ply counts (1, 3, 5...)

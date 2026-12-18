@@ -121,7 +121,7 @@ Matches automatically alternate Black and White across standard tournament openi
 
 ## 5. How to Tune and Enhance Your Bot
 
-All heuristic evaluation logic is isolated in [`src/eval/heuristic.cpp`](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp).
+All heuristic evaluation logic is isolated in [`src/eval/heuristic.cpp`](../src/eval/heuristic.cpp).
 
 ### 1. Material Weights (`piece_value`)
 - Default: Pawn: 100, Knight: 320, Bishop: 330, Rook: 500, Queen: 900.
@@ -136,7 +136,7 @@ All heuristic evaluation logic is isolated in [`src/eval/heuristic.cpp`](file://
 - **Activity**: Rooks on open files (`+25`), bishop pair bonus (`+30`), passed pawn progression (`+15` to `+120`).
 
 ### 4. How to Verify If a Tweak Improved the Bot:
-1. Make an edit to [`src/eval/heuristic.cpp`](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp).
+1. Make an edit to [`src/eval/heuristic.cpp`](../src/eval/heuristic.cpp).
 2. Recompile: `cmake --build build --parallel`.
 3. Run a match against the previous binary:
    ```bash

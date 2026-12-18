@@ -440,6 +440,81 @@ class TestTelemetryLifecycle(unittest.TestCase):
 
         self.engine.stop()
 
+    def test_live_game_lifecycle_snapshots(self):
+        """Verifies live_game.json updates throughout the game lifecycle (start, state, move, end)."""
+        live_json = os.path.join(repo_root, "analytics", "data", "live_game.json")
+        self.engine.start()
+
+        # 1. Game Start
+        self.engine.record_game_start(
+            game_id="LIVE_TEST_99",
+            opponent="MagnusBot",
+            rookie_color="black",
+            time_control="3+2",
+            my_clock_ms=180000,
+            opp_clock_ms=180000,
+        )
+        time.sleep(0.3)
+        self.assertTrue(os.path.isfile(live_json))
+        with open(live_json, "r", encoding="utf-8") as f:
+            d = json.load(f)
+        self.assertEqual(d.get("game_id"), "LIVE_TEST_99")
+        self.assertEqual(d.get("status"), "started")
+        self.assertEqual(d.get("opponent"), "MagnusBot")
+        self.assertEqual(d.get("rookie_color"), "black")
+
+        # 2. Opponent plays e2e4 (state update before Rookie responds)
+        self.engine.record_state_update(
+            game_id="LIVE_TEST_99",
+            moves=["e2e4"],
+            opp_clock_ms=178000,
+        )
+        time.sleep(0.3)
+        with open(live_json, "r", encoding="utf-8") as f:
+            d = json.load(f)
+        self.assertEqual(d.get("moves"), ["e2e4"])
+        self.assertEqual(d.get("ply"), 1)
+
+        # 3. Rookie responds with c7c5 (move event)
+        self.engine.record_move(
+            game_id="LIVE_TEST_99",
+            ply=2,
+            bestmove="c7c5",
+            depth=12,
+            score_cp=15,
+            nodes=50000,
+            time_ms=250,
+            nps=200000,
+            pv=["c7c5", "g1f3"],
+            moves=["e2e4", "c7c5"],
+            opponent="MagnusBot",
+            rookie_color="black",
+            clock_remaining_ms=179500,
+            opp_clock_ms=178000,
+        )
+        time.sleep(0.3)
+        with open(live_json, "r", encoding="utf-8") as f:
+            d = json.load(f)
+        self.assertEqual(d.get("bestmove"), "c7c5")
+        self.assertEqual(d.get("depth"), 12)
+        self.assertEqual(d.get("score_cp"), 15)
+        self.assertEqual(d.get("moves"), ["e2e4", "c7c5"])
+
+        # 4. Game End
+        self.engine.record_game_end(
+            game_id="LIVE_TEST_99",
+            result="0-1",
+            winner="black",
+            opponent="MagnusBot",
+            rookie_color="black",
+        )
+        time.sleep(0.3)
+        with open(live_json, "r", encoding="utf-8") as f:
+            d = json.load(f)
+        self.assertIn(d.get("status"), ("0-1", "finished"))
+
+        self.engine.stop()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

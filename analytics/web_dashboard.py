@@ -31,8 +31,8 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 import urllib.request
 
-# Setup paths
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+# Setup paths (resolve realpath so symlinked analytics directories resolve to the actual project root)
+SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 PROJECT_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
@@ -50,7 +50,15 @@ def get_token() -> str:
     token = os.environ.get("LICHESS_TOKEN", "")
     if token:
         return token
-    for p in [os.path.join(PROJECT_ROOT, ".env"), os.path.join(PROJECT_ROOT, "deployment", ".env"), ".env"]:
+    candidates = [
+        os.path.join(PROJECT_ROOT, ".env"),
+        os.path.join(PROJECT_ROOT, "deployment", ".env"),
+        os.path.join(os.getcwd(), ".env"),
+        os.path.join(os.getcwd(), "chess bot", ".env"),
+        os.path.join(os.path.expanduser("~"), "aiml", "chess bot", ".env"),
+        ".env",
+    ]
+    for p in candidates:
         if os.path.isfile(p):
             try:
                 with open(p, "r", encoding="utf-8") as f:
@@ -59,7 +67,9 @@ def get_token() -> str:
                         if line and not line.startswith("#") and "=" in line:
                             k, v = line.split("=", 1)
                             if k.strip() == "LICHESS_TOKEN":
-                                return v.strip().strip("'\"")
+                                val = v.strip().strip("'\"")
+                                if val:
+                                    return val
             except Exception:
                 pass
     return ""
@@ -278,10 +288,12 @@ def get_live_data() -> dict:
             with open(LIVE_JSON_PATH, "r", encoding="utf-8") as f:
                 data = json.load(f)
                 updated_ago = now - data.get("updated_at", 0)
-                if data.get("status") == "started" and updated_ago < 300:
+                if data.get("status") == "started" and updated_ago < 900:
                     has_fresh_local = True
-                elif data.get("status") in ("finished", "completed") and updated_ago < 45:
+                    data["is_live"] = True
+                elif data.get("status") in ("finished", "completed") and updated_ago < 60:
                     has_fresh_local = True
+                    data["is_live"] = False
         except Exception:
             pass
 
@@ -293,42 +305,56 @@ def get_live_data() -> dict:
             try:
                 req = urllib.request.Request(
                     "https://lichess.org/api/account/playing",
-                    headers={"Authorization": f"Bearer {token}"}
+                    headers={"Authorization": f"Bearer {token}", "User-Agent": "Rookie-Dashboard/1.0"}
                 )
-                with urllib.request.urlopen(req, timeout=2) as resp:
+                with urllib.request.urlopen(req, timeout=3) as resp:
                     active = json.loads(resp.read().decode("utf-8"))
                     games = active.get("nowPlaying", [])
                     if games:
                         g = games[0]
                         gid = g.get("gameId", "")
+                        data = {}
                         data["game_id"] = gid
                         data["status"] = "started"
+                        data["is_live"] = True
                         data["opponent"] = g.get("opponent", {}).get("username", "Opponent")
                         data["rookie_color"] = g.get("color", "white")
                         data["is_my_turn"] = g.get("isMyTurn", False)
                         data["last_move"] = g.get("lastMove", "")
                         data["url"] = f"https://lichess.org/{gid}"
+                        data["fen"] = g.get("fen", "")
+                        data["clock_remaining_ms"] = g.get("secondsLeft", 0) * 1000
 
-                        # Fetch moves and clocks from game export
+                        # Fetch stream for exact UCI moves
                         try:
-                            exp_req = urllib.request.Request(
-                                f"https://lichess.org/game/export/{gid}?clocks=true&evals=true",
-                                headers={"Accept": "application/json"}
+                            stream_req = urllib.request.Request(
+                                f"https://lichess.org/api/bot/game/stream/{gid}",
+                                headers={"Authorization": f"Bearer {token}", "User-Agent": "Rookie-Dashboard/1.0"}
                             )
-                            with urllib.request.urlopen(exp_req, timeout=2) as exp_resp:
-                                exp = json.loads(exp_resp.read().decode("utf-8"))
-                                moves = exp.get("moves", "").split()
-                                data["moves"] = moves
-                                data["ply"] = len(moves)
-                                data["bestmove"] = moves[-1] if moves else "—"
-                                data["intent_label"] = "Live Tournament Move"
-                                data["intent_symbol"] = "⚔️"
-                                data["stopping_label"] = "Deep Search Active"
-                                data["stopping_symbol"] = "⏱️"
-                                data["stopping_detail"] = f"Playing {data.get('rookie_color')} vs @{data.get('opponent')}"
-                                data["updated_at"] = now
+                            with urllib.request.urlopen(stream_req, timeout=3) as s_resp:
+                                first_line = s_resp.readline().decode("utf-8").strip()
+                                if first_line:
+                                    g_event = json.loads(first_line)
+                                    state = g_event.get("state", {})
+                                    m_str = state.get("moves", "").strip()
+                                    moves = m_str.split() if m_str else []
+                                    data["moves"] = moves
+                                    data["ply"] = len(moves)
+                                    data["bestmove"] = moves[-1] if moves else "—"
+                                    wtime = state.get("wtime", 0)
+                                    btime = state.get("btime", 0)
+                                    color = data["rookie_color"]
+                                    data["clock_remaining_ms"] = wtime if color == "white" else btime
+                                    data["opp_clock_ms"] = btime if color == "white" else wtime
                         except Exception:
                             pass
+
+                        data["intent_label"] = "Live Tournament Move"
+                        data["intent_symbol"] = "⚔️"
+                        data["stopping_label"] = "Deep Search Active"
+                        data["stopping_symbol"] = "⏱️"
+                        data["stopping_detail"] = f"Playing {data.get('rookie_color')} vs @{data.get('opponent')}"
+                        data["updated_at"] = now
                         polled_lichess = True
             except Exception as e:
                 logger.debug(f"Could not poll Lichess: {e}")
@@ -342,6 +368,8 @@ def get_live_data() -> dict:
                 loaded = get_game_data(gid)
                 if loaded:
                     data = loaded
+                    data["is_live"] = False
+                    data["status"] = "STANDBY (Latest Replay)"
 
     # Attach career summary and game lists
     data["career"] = get_career_summary()
@@ -2066,13 +2094,23 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 
       // Status text
       const statusText = document.getElementById('statusText');
+      const liveStatus = document.getElementById('liveStatus');
       const lichessBtn = document.getElementById('lichessBtn');
-      if (d.status && d.status.toLowerCase().includes('start')) {
+      const isGameActive = d.is_live || (d.status && d.status.toLowerCase().includes('start'));
+      if (isGameActive) {
         statusText.textContent = 'LIVE IN PLAY';
         statusText.style.color = 'var(--accent-emerald)';
+        if (liveStatus) {
+          liveStatus.style.borderColor = 'rgba(16, 185, 129, 0.4)';
+          liveStatus.style.background = 'rgba(16, 185, 129, 0.1)';
+        }
       } else {
-        statusText.textContent = d.status || 'COMPLETED';
-        statusText.style.color = 'var(--text-muted)';
+        statusText.textContent = d.status || 'STANDBY';
+        statusText.style.color = 'var(--accent-amber, #f59e0b)';
+        if (liveStatus) {
+          liveStatus.style.borderColor = 'rgba(245, 158, 11, 0.3)';
+          liveStatus.style.background = 'rgba(245, 158, 11, 0.08)';
+        }
       }
       if (d.game_id) {
         lichessBtn.href = d.url || `https://lichess.org/${d.game_id}`;

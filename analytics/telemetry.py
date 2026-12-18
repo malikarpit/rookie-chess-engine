@@ -20,7 +20,7 @@ from typing import Optional
 
 from analytics.constants import (
     INTENT_SYMBOLS, INTENT_LABELS, STOPPING_SYMBOLS, STOPPING_LABELS,
-    GamePhase, PHASE_LABELS
+    GamePhase, PHASE_LABELS, classify_move_quality
 )
 from analytics.models import MoveEvent, MoveAnalysis, IterationInfo, GameRecord, CriticalMoment
 from analytics.explainer import MoveExplainer
@@ -179,6 +179,45 @@ class AnalyticsEngine:
         except queue.Full:
             pass  # Silently drop if queue is full — zero engine impact
 
+    def record_game_start(self, game_id: str, opponent: str = "",
+                          rookie_color: str = "", time_control: str = "",
+                          initial_fen: str = "startpos", my_clock_ms: int = 0,
+                          opp_clock_ms: int = 0, moves: list[str] = None):
+        """Enqueue a game-start event to initialize live tracking immediately."""
+        if not self.enabled:
+            return
+        try:
+            self._queue.put_nowait(("game_start", {
+                "game_id": game_id,
+                "opponent": opponent,
+                "rookie_color": rookie_color,
+                "time_control": time_control,
+                "initial_fen": initial_fen,
+                "my_clock_ms": my_clock_ms,
+                "opp_clock_ms": opp_clock_ms,
+                "moves": moves or [],
+            }))
+        except queue.Full:
+            pass
+
+    def record_state_update(self, game_id: str, moves: list[str] = None,
+                            my_clock_ms: int = 0, opp_clock_ms: int = 0,
+                            opponent: str = "", rookie_color: str = ""):
+        """Enqueue state update (opponent move, clock update) to keep live board in sync."""
+        if not self.enabled:
+            return
+        try:
+            self._queue.put_nowait(("state_update", {
+                "game_id": game_id,
+                "moves": moves or [],
+                "my_clock_ms": my_clock_ms,
+                "opp_clock_ms": opp_clock_ms,
+                "opponent": opponent,
+                "rookie_color": rookie_color,
+            }))
+        except queue.Full:
+            pass
+
     def record_game_end(self, game_id: str, result: str = "",
                         opponent: str = "", time_control: str = "",
                         rookie_color: str = "", winner: str = ""):
@@ -214,12 +253,61 @@ class AnalyticsEngine:
                 event_type, data = item
                 if event_type == "move":
                     self._process_move(data)
+                elif event_type == "game_start":
+                    self._process_game_start(data)
+                elif event_type == "state_update":
+                    self._process_state_update(data)
                 elif event_type == "game_end":
                     self._process_game_end(data)
             except Exception as e:
                 logger.debug(f"Analytics worker error: {e}", exc_info=True)
 
     # ── Move Processing ──────────────────────────────────────────────────────
+
+    def _process_game_start(self, data: dict):
+        """Initialize live state when a game commences (even before moves occur)."""
+        game_id = data.get("game_id", "")
+        if not game_id:
+            return
+        gs = _GameState(
+            game_id=game_id,
+            pulse=MatchPulse(game_id=game_id, bar_width=self.bar_width),
+        )
+        gs.opponent = data.get("opponent", "")
+        gs.rookie_color = data.get("rookie_color", "")
+        gs.initial_fen = data.get("initial_fen", "startpos")
+        gs.my_clock_ms = data.get("my_clock_ms", 0)
+        gs.opp_clock_ms = data.get("opp_clock_ms", 0)
+        gs.moves = data.get("moves", [])
+        self._games[game_id] = gs
+        self._write_live_state(gs, None, {}, status="started", current_moves=gs.moves)
+
+    def _process_state_update(self, data: dict):
+        """Update live game state with opponent moves and clock decrements."""
+        game_id = data.get("game_id", "")
+        if not game_id:
+            return
+        if game_id not in self._games:
+            self._games[game_id] = _GameState(
+                game_id=game_id,
+                pulse=MatchPulse(game_id=game_id, bar_width=self.bar_width),
+            )
+        gs = self._games[game_id]
+        if "moves" in data and data["moves"]:
+            gs.moves = data["moves"]
+        if "my_clock_ms" in data and data["my_clock_ms"]:
+            gs.my_clock_ms = data["my_clock_ms"]
+        if "opp_clock_ms" in data and data["opp_clock_ms"]:
+            gs.opp_clock_ms = data["opp_clock_ms"]
+        if "opponent" in data and data["opponent"]:
+            gs.opponent = data["opponent"]
+        if "rookie_color" in data and data["rookie_color"]:
+            gs.rookie_color = data["rookie_color"]
+
+        last_analysis = gs.move_analyses[-1] if gs.move_analyses else None
+        last_event = gs.move_events[-1] if gs.move_events else None
+        pulse_data = {"momentum": gs.pulse._compute_momentum()} if gs.pulse else {}
+        self._write_live_state(gs, last_analysis, pulse_data, status="started", event=last_event, current_moves=gs.moves)
 
     def _process_move(self, event: MoveEvent):
         """Process a single move event through all analytics levels."""
@@ -236,6 +324,8 @@ class AnalyticsEngine:
             gs.opponent = event.opponent
         if event.rookie_color:
             gs.rookie_color = event.rookie_color
+        if event.moves:
+            gs.moves = event.moves
 
         # Get previous score for delta calculation
         prev_score = gs.last_score_cp
@@ -253,6 +343,8 @@ class AnalyticsEngine:
         # Store current score for next delta
         gs.last_score_cp = event.final_score_cp
         gs.move_events.append(event)
+        gs.my_clock_ms = event.clock_remaining_ms
+        gs.opp_clock_ms = event.opp_clock_ms
 
         # ── Terminal Output ──────────────────────────────────────────────
 
@@ -272,74 +364,80 @@ class AnalyticsEngine:
             print(pulse_data["advantage_bar"], flush=True)
 
         # Write lightweight live snapshot for external dashboards/monitors (< 0.2ms)
-        self._write_live_state(gs, analysis, pulse_data, status="started")
+        self._write_live_state(gs, analysis, pulse_data, status="started", event=event, current_moves=event.moves)
 
-    def _write_live_state(self, gs: '_GameState', analysis: MoveAnalysis, pulse_data: dict, status: str = "started"):
+    def _write_live_state(self, gs: '_GameState', analysis: Optional[MoveAnalysis], pulse_data: dict, status: str = "started", event: Optional[MoveEvent] = None, current_moves: Optional[list[str]] = None):
         try:
             live_path = os.path.join(os.path.dirname(__file__), "data", "live_game.json")
             os.makedirs(os.path.dirname(live_path), exist_ok=True)
-            iter_dicts = [
-                {
-                    "depth": it.depth,
-                    "score_cp": it.score_cp,
-                    "score_display": it.score_display,
-                    "is_mate": it.is_mate,
-                    "mate_in": it.mate_in,
-                    "nodes": it.nodes,
-                    "time_ms": it.time_ms,
-                    "nps": it.nps,
-                    "pv": it.pv,
-                }
-                for it in last_event.iterations
-            ]
-            quality_counts = {
-                "best": sum(1 for a in gs.move_analyses if a.quality.name == "BEST"),
-                "excellent": sum(1 for a in gs.move_analyses if a.quality.name == "EXCELLENT"),
-                "good": sum(1 for a in gs.move_analyses if a.quality.name == "GOOD"),
-                "inaccuracy": sum(1 for a in gs.move_analyses if a.quality.name == "INACCURACY"),
-                "mistake": sum(1 for a in gs.move_analyses if a.quality.name == "MISTAKE"),
-                "blunder": sum(1 for a in gs.move_analyses if a.quality.name == "BLUNDER"),
-            }
-            cpl_vals = [a.centipawn_loss for a in gs.move_analyses if a.centipawn_loss is not None]
+            last_event = event or (gs.move_events[-1] if gs.move_events else None)
+            moves_list = current_moves if current_moves is not None else (last_event.moves if last_event else gs.moves)
+
+            iter_dicts = []
+            if last_event and last_event.iterations:
+                iter_dicts = [
+                    {
+                        "depth": it.depth,
+                        "score_cp": it.score_cp,
+                        "score_display": it.score_display,
+                        "is_mate": it.is_mate,
+                        "mate_in": it.mate_in,
+                        "nodes": it.nodes,
+                        "time_ms": it.time_ms,
+                        "nps": it.nps,
+                        "pv": it.pv,
+                    }
+                    for it in last_event.iterations
+                ]
+
+            quality_counts = {"best": 0, "excellent": 0, "good": 0, "inaccuracy": 0, "mistake": 0, "blunder": 0}
+            cpl_vals = []
+            for a in gs.move_analyses:
+                cpl = max(0, -a.eval_delta_cp) if a.eval_delta_cp is not None else 0
+                cpl_vals.append(cpl)
+                q = classify_move_quality(cpl)
+                q_name = q.name.lower()
+                if q_name in quality_counts:
+                    quality_counts[q_name] += 1
             acpl = round(sum(cpl_vals) / len(cpl_vals), 1) if cpl_vals else 0.0
 
             payload = {
                 "game_id": gs.game_id,
                 "status": status,
-                "ply": last_event.ply,
-                "bestmove": last_event.bestmove,
-                "depth": last_event.final_depth,
-                "score_cp": last_event.final_score_cp,
-                "is_mate": last_event.is_mate,
-                "mate_in": last_event.mate_in,
-                "intent": analysis.intent.name,
-                "intent_symbol": INTENT_SYMBOLS.get(analysis.intent, ""),
-                "intent_label": INTENT_LABELS.get(analysis.intent, ""),
-                "intent_detail": analysis.intent_detail,
-                "stopping_reason": analysis.stopping_reason.name,
-                "stopping_symbol": STOPPING_SYMBOLS.get(analysis.stopping_reason, ""),
-                "stopping_label": STOPPING_LABELS.get(analysis.stopping_reason, ""),
-                "stopping_detail": analysis.stopping_detail,
-                "nodes": last_event.total_nodes,
-                "time_ms": last_event.total_time_ms,
-                "nps": last_event.nps,
-                "ebf": analysis.effective_branching_factor,
-                "pv": last_event.pv,
-                "clock_remaining_ms": last_event.clock_remaining_ms,
-                "clock_increment_ms": last_event.clock_increment_ms,
-                "clock_health": analysis.clock_health,
-                "phase": analysis.phase.name,
-                "momentum": pulse_data.get("momentum", ""),
-                "eval_history": gs.pulse.eval_history,
-                "ply_history": gs.pulse.ply_history,
-                "latest_blunder": pulse_data.get("blunder_alert"),
-                "critical_moments_count": len(gs.pulse.critical_moments),
+                "ply": len(moves_list) if moves_list else (last_event.ply if last_event else 0),
+                "bestmove": last_event.bestmove if last_event else (moves_list[-1] if moves_list else "—"),
+                "depth": last_event.final_depth if last_event else 0,
+                "score_cp": last_event.final_score_cp if last_event and last_event.final_score_cp is not None else 0,
+                "is_mate": last_event.is_mate if last_event else False,
+                "mate_in": last_event.mate_in if last_event else 0,
+                "intent": analysis.intent.name if analysis and analysis.intent else "POSITIONAL",
+                "intent_symbol": INTENT_SYMBOLS.get(analysis.intent, "🧩") if analysis and analysis.intent else "🧩",
+                "intent_label": INTENT_LABELS.get(analysis.intent, "Positional") if analysis and analysis.intent else "Live Tournament",
+                "intent_detail": analysis.intent_detail if analysis and analysis.intent_detail else f"Playing as {gs.rookie_color} vs @{gs.opponent}",
+                "stopping_reason": analysis.stopping_reason.name if analysis and analysis.stopping_reason else "SEARCH_COMPLETE",
+                "stopping_symbol": STOPPING_SYMBOLS.get(analysis.stopping_reason, "⏱️") if analysis and analysis.stopping_reason else "⏱️",
+                "stopping_label": STOPPING_LABELS.get(analysis.stopping_reason, "Deep Search Active") if analysis and analysis.stopping_reason else "Deep Search Active",
+                "stopping_detail": analysis.stopping_detail if analysis and analysis.stopping_detail else "Calculating best continuations...",
+                "nodes": last_event.total_nodes if last_event else 0,
+                "time_ms": last_event.total_time_ms if last_event else 0,
+                "nps": last_event.nps if last_event else 0,
+                "ebf": analysis.effective_branching_factor if analysis else 1.0,
+                "pv": last_event.pv if last_event else [],
+                "clock_remaining_ms": last_event.clock_remaining_ms if last_event else gs.my_clock_ms,
+                "clock_increment_ms": last_event.clock_increment_ms if last_event else gs.my_inc_ms,
+                "clock_health": analysis.clock_health if analysis else "Healthy",
+                "phase": analysis.phase.name if analysis and analysis.phase else "OPENING",
+                "momentum": pulse_data.get("momentum", "") if pulse_data else "",
+                "eval_history": gs.pulse.eval_history if gs.pulse else [],
+                "ply_history": gs.pulse.ply_history if gs.pulse else [],
+                "latest_blunder": pulse_data.get("blunder_alert") if pulse_data else None,
+                "critical_moments_count": len(gs.pulse.critical_moments) if gs.pulse else 0,
                 "total_moves": len(gs.move_events),
-                "opponent": last_event.opponent or gs.opponent,
-                "rookie_color": last_event.rookie_color or gs.rookie_color,
-                "moves": last_event.moves,
-                "initial_fen": last_event.initial_fen,
-                "opp_clock_ms": last_event.opp_clock_ms,
+                "opponent": (last_event.opponent if last_event and last_event.opponent else "") or gs.opponent,
+                "rookie_color": (last_event.rookie_color if last_event and last_event.rookie_color else "") or gs.rookie_color,
+                "moves": moves_list or [],
+                "initial_fen": (last_event.initial_fen if last_event else "") or gs.initial_fen or "startpos",
+                "opp_clock_ms": last_event.opp_clock_ms if last_event else gs.opp_clock_ms,
                 "iterations": iter_dicts,
                 "quality_counts": quality_counts,
                 "current_acpl": acpl,
@@ -411,6 +509,7 @@ class AnalyticsEngine:
                     curr = json.load(f)
                 curr["status"] = data.get("result", "finished")
                 curr["result"] = data.get("result", "")
+                curr["updated_at"] = time.time()
                 with open(live_path, "w", encoding="utf-8") as f:
                     json.dump(curr, f, indent=2)
         except Exception:
@@ -428,3 +527,8 @@ class _GameState:
         self.last_score_cp: Optional[int] = None
         self.opponent: str = ""
         self.rookie_color: str = ""
+        self.moves: list[str] = []
+        self.initial_fen: str = "startpos"
+        self.my_clock_ms: int = 0
+        self.my_inc_ms: int = 0
+        self.opp_clock_ms: int = 0

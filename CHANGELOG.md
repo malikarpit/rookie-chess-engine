@@ -9,19 +9,19 @@ For the full detailed engineering documentation with mathematical models and pha
 ## [v1.2.2] - Search-Feedback Dynamic Time Management & Endgame Cohesion (Official Change 18)
 
 ### 1. Depth Floor & Shallow Trap / Horizon Effect Elimination
-- **File Modified**: [src/search/search.cpp](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp)
+- **File Modified**: [src/search/search.cpp](src/search/search.cpp)
 - **Why**: At depths 1–4, a candidate move can appear winning (e.g. capturing a "free" pawn or queen excursion), while the opponent refutation or trapped piece only appears at depth 6–8 (the Horizon Effect).
 - **Fix**: Early exit is **strictly prohibited before Depth 7**. Depths 1–6 execute unconditionally (taking only 5–15ms total), ensuring the engine never cuts calculation short on a shallow trap.
 
 ### 2. Search-Feedback Elastic Time Allocation
-- **Files Modified**: [src/uci/uci.cpp](file:///Users/arpit/aiml/chess%20bot/src/uci/uci.cpp), [src/search/search.hpp](file:///Users/arpit/aiml/chess%20bot/src/search/search.hpp), [src/search/search.cpp](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp)
+- **Files Modified**: [src/uci/uci.cpp](src/uci/uci.cpp), [src/search/search.hpp](src/search/search.hpp), [src/search/search.cpp](src/search/search.cpp)
 - **Soft Target ($T_{\text{soft}}$) & Hard Ceiling ($T_{\text{hard}}$)**: Replaced rigid static time budgeting with dual elastic limits.
 - **Panic Extension**: If a move fails-low (score drops by $> 25$ cp), fluctuates wildly, or the best move flips at deep search ($\text{depth} \ge 6$), the engine extends search toward $T_{\text{hard}}$ to verify the line.
 - **Calm Exit**: On calm, non-tactical moves where candidate move is stable for 4+ consecutive deep depths with a warm TT hit, the engine banks remaining clock time.
 - **Safety Cushion**: Deducts a 50ms latency margin from remaining time to prevent flag fall forfeits.
 
 ### 3. Endgame Tarrasch Rook Rule & Connected Passed Pawn Cohesion
-- **File Modified**: [src/eval/heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp), [tests/test_heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/tests/test_heuristic.cpp)
+- **File Modified**: [src/eval/heuristic.cpp](src/eval/heuristic.cpp), [tests/test_heuristic.cpp](tests/test_heuristic.cpp)
 - **Tarrasch Rook Rule**: Added `W_ROOK_BEHIND_PASSED = { 20, 50 }` for friendly rooks behind advanced passed pawns ($\text{rel\_rank} \ge 2$), and `W_ENEMY_ROOK_BEHIND_PASSED = { 10, 25 }` for enemy rooks behind our passed pawns.
 - **Connected Passed Pawn Cohesion**: Added `W_PASSED_CONNECTED = { 20, 40 }` for passed pawns in phalanxes or defending chains (such as $a4+b3$), strictly penalizing relinquishing connected passed pawns in endgames.
 
@@ -34,12 +34,12 @@ For the full detailed engineering documentation with mathematical models and pha
 ---
 
 ### 1. Dual Engine Architecture & Variant Build System
-- **New Target**: Added `chess_engine_variant` and `chess_bot_variant` executables to [CMakeLists.txt](file:///Users/arpit/aiml/chess%20bot/CMakeLists.txt).
+- **New Target**: Added `chess_engine_variant` and `chess_bot_variant` executables to [CMakeLists.txt](CMakeLists.txt).
 - **Engine UCI Identity**:
   - `chess_bot`: `id name ChessBot` (our tuned tapered evaluation with 6 distinct MG/EG PST tables and mop-up).
   - `chess_bot_variant`: `id name ChessBot-Variant` (modular evaluation from `src/eval_variant/` based on Michniewski's simplified evaluation).
-- **Adapter Layer**: [src/eval_variant/heuristic_adapter.cpp](file:///Users/arpit/aiml/chess%20bot/src/eval_variant/heuristic_adapter.cpp) translates White-relative scores into side-to-move relative scores for Negamax alpha-beta compatibility.
-- **Tournament Runner Bugfix**: Fixed [tools/self_play.py](file:///Users/arpit/aiml/chess%20bot/tools/self_play.py) to recognize `"0000"` (UCI null move on checkmate/stalemate) as a terminal game condition instead of mistakenly cycling into repetition draws.
+- **Adapter Layer**: [src/eval_variant/heuristic_adapter.cpp](src/eval_variant/heuristic_adapter.cpp) translates White-relative scores into side-to-move relative scores for Negamax alpha-beta compatibility.
+- **Tournament Runner Bugfix**: Fixed [tools/self_play.py](tools/self_play.py) to recognize `"0000"` (UCI null move on checkmate/stalemate) as a terminal game condition instead of mistakenly cycling into repetition draws.
 
 ### 2. Initial 20-Game Head-to-Head Benchmark Results
 - **Conditions**: 20 games, 100 ms/move, 64 MB Hash, alternating colors, standard paired opening books.
@@ -51,7 +51,7 @@ For the full detailed engineering documentation with mathematical models and pha
 - **Key Finding**: `ChessBot-Variant` was competitive in open tactical lines (`e4 e5` and Italian Game, claiming 3 wins via king tropism and knight outposts), but was systematically outmaneuvered in semi-open systems and endgames due to un-tapered king safety penalties (-55 cp on open files) and absence of mop-up cornering.
 
 ### 3. Pawn-Anchored Unchallengeable Knight Outpost Upgrade
-- **File Modified**: [src/eval/heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp)
+- **File Modified**: [src/eval/heuristic.cpp](src/eval/heuristic.cpp)
 - **Algorithm Enhancement**:
   - Replaced rough rank 4-6 heuristic with true classical outpost definition:
     1. **Pawn Anchor**: Requires `own_pawn_attacks & square_bb(sq)` (knight must be defended by at least one friendly pawn).
@@ -62,14 +62,14 @@ For the full detailed engineering documentation with mathematical models and pha
   - **Tactical Impact**: Swept all 4 opening games in `startpos` and `e4 e5` (previously 2 losses and 1 draw).
 
 ### 4. Opening Discipline: Early Queen & Uncastled King Penalties
-- **File Modified**: [src/eval/heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp)
+- **File Modified**: [src/eval/heuristic.cpp](src/eval/heuristic.cpp)
 - **Parameters Added**:
   - `W_EARLY_QUEEN_PENALTY = { 20, 0 }`: Penalizes moving queen off starting square (`d1`/`d8`) while 2 or more minor pieces remain on their home squares (`b, c, f, g` files on back rank). Fades out as phase transitions to middlegame.
   - `W_UNCASTLED_PENALTY = { 15, 0 }`: Penalizes losing castling rights without having castled (prevents king from stepping to `f1` and forfeiting shelter).
 - **Purpose**: Eliminates premature queen excursions in asymmetrical openings (such as `Qh5` on move 3 in the Sicilian and `Qd3` on move 6 in the French), ensuring solid minor piece development and kingside castling.
 
 ### 5. King "Luft" (Escape Square) Defense
-- **File Modified**: [src/eval/heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp), [tests/test_heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/tests/test_heuristic.cpp)
+- **File Modified**: [src/eval/heuristic.cpp](src/eval/heuristic.cpp), [tests/test_heuristic.cpp](tests/test_heuristic.cpp)
 - **Parameters Added**:
   - `W_KING_LUFT = { 15, 10 }`: Awards +15 cp in middlegame and +10 cp in endgame when a king on the back rank has an open flight square on the adjacent rank while enemy heavy pieces (rooks/queens) are on the board.
 - **Why We Made This Change**:
@@ -77,7 +77,7 @@ For the full detailed engineering documentation with mathematical models and pha
   - Adding this term encourages creating an escape square (`h3/h6`) whenever heavy enemy pieces are present, closing back-rank tactical mating threats.
 
 ### 6. King Proximity Defenders Evaluation
-- **File Modified**: [src/eval/heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp), [tests/test_heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/tests/test_heuristic.cpp)
+- **File Modified**: [src/eval/heuristic.cpp](src/eval/heuristic.cpp), [tests/test_heuristic.cpp](tests/test_heuristic.cpp)
 - **Parameters Added**:
   - `W_KING_DEFENDER = { 10, 0 }`: Awards +10 cp per friendly minor piece located within Chebyshev distance $\le 2$ of the castled king in the middlegame, capped at 2 defenders (+20 cp max).
 - **Why We Made This Change**:
@@ -88,21 +88,21 @@ For the full detailed engineering documentation with mathematical models and pha
 - **Run 01: vs Stockfish 2000 Elo (50 Games - Changes 10 & 11)**:
   - **Score**: **21 wins (42.0%), 18 losses, 11 draws (53.0% score)**.
   - **Relative Elo**: **+20.9 Elo (~2021 Elo)**.
-  - **Full Logs**: [`tournament_logs/run_01_sf2000_outposts_and_early_queen/`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_01_sf2000_outposts_and_early_queen/).
+  - **Full Logs**: [`tournament_logs/run_01_sf2000_outposts_and_early_queen/`](tournament_logs/run_01_sf2000_outposts_and_early_queen/).
 - **Run 02: vs Stockfish 2200 Elo (50 Games - Pre-Luft Baseline)**:
   - **Score**: **10 wins (20.0%), 20 losses, 20 draws (40.0% score)**.
   - **Relative Elo**: **-70.4 Elo (~2130 Elo)**.
   - **Identified Flaws**: Back-rank mating nets and kingside abandonment.
-  - **Full Logs**: [`tournament_logs/run_02_sf2200_outposts_and_early_queen/`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_02_sf2200_outposts_and_early_queen/).
+  - **Full Logs**: [`tournament_logs/run_02_sf2200_outposts_and_early_queen/`](tournament_logs/run_02_sf2200_outposts_and_early_queen/).
 - **Run 03: vs Stockfish 2200 Elo Rematch (50 Games - Post Luft & Defenders)**:
   - **Score**: **13 wins (26.0%), 19 losses, 18 draws (44.0% score)**.
   - **Relative Elo**: **-41.9 Elo (+28.5 Elo net gain over Run 02!)**.
   - **Calibrated Absolute Elo**: **~2158 Elo (+28 Elo jump!)**.
-  - **Full Logs**: [`tournament_logs/run_03_sf2200_luft_and_proximity_defenders/`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_03_sf2200_luft_and_proximity_defenders/).
+  - **Full Logs**: [`tournament_logs/run_03_sf2200_luft_and_proximity_defenders/`](tournament_logs/run_03_sf2200_luft_and_proximity_defenders/).
 
 ### 8. Static Exchange Evaluation (SEE) & Tactical Hardening
-- **Files Added**: [src/search/see.hpp](file:///Users/arpit/aiml/chess%20bot/src/search/see.hpp), [src/search/see.cpp](file:///Users/arpit/aiml/chess%20bot/src/search/see.cpp), [tests/test_see.cpp](file:///Users/arpit/aiml/chess%20bot/tests/test_see.cpp), [tests/test_tactical_blunder_repro.cpp](file:///Users/arpit/aiml/chess%20bot/tests/test_tactical_blunder_repro.cpp)
-- **Files Modified**: [src/search/search.cpp](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp), [src/search/order.cpp](file:///Users/arpit/aiml/chess%20bot/src/search/order.cpp), [CMakeLists.txt](file:///Users/arpit/aiml/chess%20bot/CMakeLists.txt)
+- **Files Added**: [src/search/see.hpp](src/search/see.hpp), [src/search/see.cpp](src/search/see.cpp), [tests/test_see.cpp](tests/test_see.cpp), [tests/test_tactical_blunder_repro.cpp](tests/test_tactical_blunder_repro.cpp)
+- **Files Modified**: [src/search/search.cpp](src/search/search.cpp), [src/search/order.cpp](src/search/order.cpp), [CMakeLists.txt](CMakeLists.txt)
 - **What it does**:
   - Implements bitboard Static Exchange Evaluation (`see` / `see_ge`) to calculate exact net gain/loss on target squares.
   - Prunes losing captures (`SEE < 0`) in Quiescence Search, stopping suicidal exchanges (e.g. `Qxg5` into `hxg5`) in leaf search.
@@ -118,11 +118,11 @@ For the full detailed engineering documentation with mathematical models and pha
   - **Relative Elo**: **-49.0 Elo (+142 Elo net improvement over initial Match 7 baseline!)**.
   - **Calibrated Absolute Elo**: **~2151 Elo**.
   - **Zero Blunders**: 100% elimination of suicidal defended captures (`SEE < 0`). 8 of the 16 losses were 130+ ply endgame grinds.
-  - **Full Logs**: [`tournament_logs/run_04_sf2200_see_tactical_hardening/`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_04_sf2200_see_tactical_hardening/).
+  - **Full Logs**: [`tournament_logs/run_04_sf2200_see_tactical_hardening/`](tournament_logs/run_04_sf2200_see_tactical_hardening/).
 
 ### 9. Main Search SEE Pruning, Promotion Loophole Fix, and Hanging Piece Evaluation
-- **Files Added**: [tests/test_see_pruning_main_search.cpp](file:///Users/arpit/aiml/chess%20bot/tests/test_see_pruning_main_search.cpp)
-- **Files Modified**: [src/search/search.cpp](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp), [src/search/order.cpp](file:///Users/arpit/aiml/chess%20bot/src/search/order.cpp), [src/eval/heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp), [tests/test_see.cpp](file:///Users/arpit/aiml/chess%20bot/tests/test_see.cpp), [CMakeLists.txt](file:///Users/arpit/aiml/chess%20bot/CMakeLists.txt)
+- **Files Added**: [tests/test_see_pruning_main_search.cpp](tests/test_see_pruning_main_search.cpp)
+- **Files Modified**: [src/search/search.cpp](src/search/search.cpp), [src/search/order.cpp](src/search/order.cpp), [src/eval/heuristic.cpp](src/eval/heuristic.cpp), [tests/test_see.cpp](tests/test_see.cpp), [CMakeLists.txt](CMakeLists.txt)
 - **Why We Made These Changes**:
   - Detailed audit of the 50-game Run 04 logs revealed that while quiescence search pruned losing captures at leaf nodes, the main `negamax()` search still explored losing captures and losing promotions at shallow depths, leading to occasional tactical piece drops.
   - A loophole in `quiescence()` (`!m.is_promotion()`) exempted losing promotions (e.g. promoting into a guarded square) from pruning, while move ordering unconditionally prioritized all promotions at $900,000+$.
@@ -138,7 +138,7 @@ For the full detailed engineering documentation with mathematical models and pha
   - Full test suite: **294 of 294 passing tests (100%)**.
 
 ### 10. Soft LMR with Re-Search, In-Check Quiescence Handling & Tuned Threat Evaluation (Option 3)
-- **Files Modified**: [src/search/search.cpp](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp), [src/eval/heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp), [tests/test_see_pruning_main_search.cpp](file:///Users/arpit/aiml/chess%20bot/tests/test_see_pruning_main_search.cpp)
+- **Files Modified**: [src/search/search.cpp](src/search/search.cpp), [src/eval/heuristic.cpp](src/eval/heuristic.cpp), [tests/test_see_pruning_main_search.cpp](tests/test_see_pruning_main_search.cpp)
 - **Why We Made These Changes**:
   - Run 05 showed that hard-pruning `SEE < 0` moves at `depth <= 3` inside `negamax()` caused a fatal tactical blind spot: it pruned opponent winning sacrifices (`Qxg6+`, `Bxh2+`, `Bxa7+`), leading to 11 rapid miniatures.
   - Additionally, quiescence search lacked in-check handling (it computed stand-pat while in check), and the 40 cp hanging penalty caused artificial cowardice.
@@ -154,7 +154,7 @@ For the full detailed engineering documentation with mathematical models and pha
   - Full test suite: **295 of 295 passing tests (100%)**.
 
 ### 11. Principal Variation Search (PVS), Anti-Sacrificial Safety & Endgame Conversion Engine
-- **Files Modified**: [src/search/search.cpp](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp), [src/eval/heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp), [tests/test_heuristic.cpp](file:///Users/arpit/aiml/chess%20bot/tests/test_heuristic.cpp)
+- **Files Modified**: [src/search/search.cpp](src/search/search.cpp), [src/eval/heuristic.cpp](src/eval/heuristic.cpp), [tests/test_heuristic.cpp](tests/test_heuristic.cpp)
 - **Why We Made These Changes**:
   - Analysis of 300 tournament games revealed that at 100ms move time, ChessBot was searching every move with a wide alpha-beta window `[-beta, -alpha]`, capping search depth at Depth 5.
   - Furthermore, in Run 04, ChessBot outplayed Stockfish 2200 into winning positions (+1.50 to +3.26 pawns) in 8 drawn games, but failed to convert (including Game 48 where K+B+B vs Bare King was drawn on the 150-ply limit due to weak mop-up evaluation).
@@ -167,7 +167,7 @@ For the full detailed engineering documentation with mathematical models and pha
   - **Score**: **15 wins (30.0%), 14 losses (28.0%), 21 draws (42.0%) = 51.0% score**.
   - **Result**: **ChessBot officially won the 50-game tournament against Stockfish 2200 Elo (+6.9 Relative Elo, ~2207 Absolute Elo)**.
   - **Win Increase**: Wins jumped from 9 (in Run 04) to 15 (+66.7% increase), converting previously drawn endgames into full points.
-  - **Full Logs**: [`tournament_logs/run_07_pvs_and_endgame_conversion/`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_07_pvs_and_endgame_conversion/).
+  - **Full Logs**: [`tournament_logs/run_07_pvs_and_endgame_conversion/`](tournament_logs/run_07_pvs_and_endgame_conversion/).
   - Full test suite: **297 of 297 passing tests (100%)**.
 
 ---

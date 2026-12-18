@@ -205,7 +205,7 @@ Based on 50 tournament games evaluated against official **Stockfish calibrated t
 
 ### Official Change 7: Mac Thermal Safety Threshold & Instant Forced Move
 
-- **Files Modified**: [`src/uci/uci.cpp`](file:///Users/arpit/aiml/chess%20bot/src/uci/uci.cpp), [`src/uci/uci.hpp`](file:///Users/arpit/aiml/chess%20bot/src/uci/uci.hpp)
+- **Files Modified**: [`src/uci/uci.cpp`](../src/uci/uci.cpp), [`src/uci/uci.hpp`](../src/uci/uci.hpp)
 - **Parameter Specification**:
   - `Threads` UCI option: `spin default 1 min 1 max 2`. Input values are clamped via `std::clamp(val, 1, 2)`.
   - Single legal reply detection: If `legals.size() == 1`, return `bestmove` immediately (0ms).
@@ -221,7 +221,7 @@ Based on 50 tournament games evaluated against official **Stockfish calibrated t
 
 ### Official Change 8: Search Depth, Clock Dynamic Capping & Negamax Contempt Alignment (Anti-Hasting Fix)
 
-- **Files Modified**: [`src/uci/uci.cpp`](file:///Users/arpit/aiml/chess%20bot/src/uci/uci.cpp), [`src/search/search.cpp`](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp), [`src/search/search.hpp`](file:///Users/arpit/aiml/chess%20bot/src/search/search.hpp)
+- **Files Modified**: [`src/uci/uci.cpp`](../src/uci/uci.cpp), [`src/search/search.cpp`](../src/search/search.cpp), [`src/search/search.hpp`](../src/search/search.hpp)
 - **Problem Resolved**:
   - In live games (e.g. on Lichess), the engine appeared to "haste" and skip cleaner, more decisive moves because of:
     1. A hard 2500ms ceiling in clock budgeting regardless of minutes on the clock.
@@ -240,7 +240,7 @@ Based on 50 tournament games evaluated against official **Stockfish calibrated t
 
 ### Official Change 9: Tournament Strength Tuning (v1.1.1): Soft Cutoff 80%, Contempt 10 cp & 128 MB TT
 
-- **Files Modified**: [`src/search/search.cpp`](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp), [`deployment/config.json`](file:///Users/arpit/aiml/chess%20bot/deployment/config.json), [`deployment/config.example.json`](file:///Users/arpit/aiml/chess%20bot/deployment/config.example.json)
+- **Files Modified**: [`src/search/search.cpp`](../src/search/search.cpp), [`deployment/config.json`](../deployment/config.json), [`deployment/config.example.json`](../deployment/config.example.json)
 - **Parameter Specification**:
   - `Soft Cutoff`: Elevated from 60% (`limits.move_time_ms * 3 / 5`) to 80% (`limits.move_time_ms * 4 / 5`).
   - `CONTEMPT_DRAW_SCORE`: Adjusted from 20 cp to 10 cp.
@@ -251,7 +251,7 @@ Based on 50 tournament games evaluated against official **Stockfish calibrated t
 
 ### Official Change 10: Pawn-Anchored Unchallengeable Knight Outpost Evaluation (`eval_piece_activity`)
 
-- **Files Modified**: [`src/eval/heuristic.cpp`](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp)
+- **Files Modified**: [`src/eval/heuristic.cpp`](../src/eval/heuristic.cpp)
 - **Parameter / Algorithm Specification**:
   - Replaced rough rank 4-6 heuristic with true classical outpost requirements:
     1. **Pawn Anchor**: Requires `own_pawn_attacks & square_bb(sq)` (knight must be defended by at least one friendly pawn).
@@ -262,7 +262,7 @@ Based on 50 tournament games evaluated against official **Stockfish calibrated t
 
 ### Official Change 11: Opening Discipline — Early Queen & Uncastled King Penalties (`eval_development_side`)
 
-- **Files Modified**: [`src/eval/heuristic.cpp`](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp)
+- **Files Modified**: [`src/eval/heuristic.cpp`](../src/eval/heuristic.cpp)
 - **Parameter / Algorithm Specification**:
   - `W_EARLY_QUEEN_PENALTY = { 20, 0 }`: Imposes a -20 cp penalty if the queen moves off `d1`/`d8` while 2 or more minor pieces remain on home squares (`b, c, f, g` on the back rank). Scaled linearly with `(1.0 - phase)` to naturally disappear by middlegame.
   - `W_UNCASTLED_PENALTY = { 15, 0 }`: Imposes a -15 cp penalty if castling rights are lost without having castled (preventing unnecessary king retreats that forfeit shelter).
@@ -272,7 +272,7 @@ Based on 50 tournament games evaluated against official **Stockfish calibrated t
 
 ### Official Change 12: King "Luft" (Escape Square) Defense (`W_KING_LUFT = { 15, 10 }`)
 
-- **Files Modified**: [`src/eval/heuristic.cpp`](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp), [`tests/test_heuristic.cpp`](file:///Users/arpit/aiml/chess%20bot/tests/test_heuristic.cpp)
+- **Files Modified**: [`src/eval/heuristic.cpp`](../src/eval/heuristic.cpp), [`tests/test_heuristic.cpp`](../tests/test_heuristic.cpp)
 - **Parameter / Algorithm Specification**:
   - `W_KING_LUFT = { 15, 10 }`: Awards +15 cp in middlegame and +10 cp in endgame when a king on the back rank (`rank 0` for White, `rank 7` for Black) has an open flight square on the adjacent rank (`rank 1` for White, `rank 6` for Black) while enemy heavy pieces (rooks or queens) are present on the board.
 - **Why We Made This Change**:
@@ -281,7 +281,7 @@ Based on 50 tournament games evaluated against official **Stockfish calibrated t
 
 ### Official Change 13: King Proximity Defenders (`W_KING_DEFENDER = { 10, 0 }`)
 
-- **Files Modified**: [`src/eval/heuristic.cpp`](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp), [`tests/test_heuristic.cpp`](file:///Users/arpit/aiml/chess%20bot/tests/test_heuristic.cpp)
+- **Files Modified**: [`src/eval/heuristic.cpp`](../src/eval/heuristic.cpp), [`tests/test_heuristic.cpp`](../tests/test_heuristic.cpp)
 - **Parameter / Algorithm Specification**:
   - `W_KING_DEFENDER = { 10, 0 }`: Awards +10 cp per friendly minor piece (knights or bishops) located within Chebyshev distance $\le 2$ of the castled king in the middlegame (`phase < 0.75`), capped at 2 defenders (+20 cp maximum).
 - **Why We Made This Change**:
@@ -290,8 +290,8 @@ Based on 50 tournament games evaluated against official **Stockfish calibrated t
 
 ### Official Change 14: Static Exchange Evaluation (SEE), Quiescence Search Pruning & Move Ordering Partitioning
 
-- **Files Added**: [`src/search/see.hpp`](file:///Users/arpit/aiml/chess%20bot/src/search/see.hpp), [`src/search/see.cpp`](file:///Users/arpit/aiml/chess%20bot/src/search/see.cpp), [`tests/test_see.cpp`](file:///Users/arpit/aiml/chess%20bot/tests/test_see.cpp), [`tests/test_tactical_blunder_repro.cpp`](file:///Users/arpit/aiml/chess%20bot/tests/test_tactical_blunder_repro.cpp)
-- **Files Modified**: [`src/search/search.cpp`](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp), [`src/search/order.cpp`](file:///Users/arpit/aiml/chess%20bot/src/search/order.cpp), [`CMakeLists.txt`](file:///Users/arpit/aiml/chess%20bot/CMakeLists.txt)
+- **Files Added**: [`src/search/see.hpp`](../src/search/see.hpp), [`src/search/see.cpp`](../src/search/see.cpp), [`tests/test_see.cpp`](../tests/test_see.cpp), [`tests/test_tactical_blunder_repro.cpp`](../tests/test_tactical_blunder_repro.cpp)
+- **Files Modified**: [`src/search/search.cpp`](../src/search/search.cpp), [`src/search/order.cpp`](../src/search/order.cpp), [`CMakeLists.txt`](../CMakeLists.txt)
 - **Algorithm & Architectural Specification**:
   1. **Bitboard SEE Engine**: Simulates the exchange sequence on any target square using least-valuable-attacker order and X-ray blocker removal. Exposes `see(pos, m)` and `see_ge(pos, m, threshold)`.
   2. **Quiescence Search Pruning**: Captures with `!see_ge(pos, m, 0)` (except promotions) are pruned immediately from quiescence search. The engine will never evaluate losing sacrifices onto defended squares in tactical leaves.
@@ -307,8 +307,8 @@ Based on 50 tournament games evaluated against official **Stockfish calibrated t
 
 ### Official Change 15: Main Search SEE Pruning, Promotion Loophole Elimination & Hanging Piece Evaluation
 
-- **Files Added**: [`tests/test_see_pruning_main_search.cpp`](file:///Users/arpit/aiml/chess%20bot/tests/test_see_pruning_main_search.cpp)
-- **Files Modified**: [`src/search/search.cpp`](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp), [`src/search/order.cpp`](file:///Users/arpit/aiml/chess%20bot/src/search/order.cpp), [`src/eval/heuristic.cpp`](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp), [`tests/test_see.cpp`](file:///Users/arpit/aiml/chess%20bot/tests/test_see.cpp), [`CMakeLists.txt`](file:///Users/arpit/aiml/chess%20bot/CMakeLists.txt)
+- **Files Added**: [`tests/test_see_pruning_main_search.cpp`](../tests/test_see_pruning_main_search.cpp)
+- **Files Modified**: [`src/search/search.cpp`](../src/search/search.cpp), [`src/search/order.cpp`](../src/search/order.cpp), [`src/eval/heuristic.cpp`](../src/eval/heuristic.cpp), [`tests/test_see.cpp`](../tests/test_see.cpp), [`CMakeLists.txt`](../CMakeLists.txt)
 - **Algorithm & Architectural Specification**:
   1. **Main Search Shallow SEE Pruning (`negamax`)**: At non-root depths ($d \le 3$), any capture or promotion with $\text{SEE} < 0$ is pruned from search when not in check and away from mate bounds.
   2. **Quiescence Promotion Exemption Removed**: The `!m.is_promotion()` exemption was eliminated; losing promotions (e.g. promoting into an enemy piece's attack) are now pruned alongside losing captures.
@@ -326,7 +326,7 @@ Based on 50 tournament games evaluated against official **Stockfish calibrated t
 
 ### Official Change 16: Soft LMR with Re-Search, In-Check Quiescence Handling & Tuned Threat Evaluation (Option 3)
 
-- **Files Modified**: [`src/search/search.cpp`](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp), [`src/eval/heuristic.cpp`](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp), [`tests/test_see_pruning_main_search.cpp`](file:///Users/arpit/aiml/chess%20bot/tests/test_see_pruning_main_search.cpp)
+- **Files Modified**: [`src/search/search.cpp`](../src/search/search.cpp), [`src/eval/heuristic.cpp`](../src/eval/heuristic.cpp), [`tests/test_see_pruning_main_search.cpp`](../tests/test_see_pruning_main_search.cpp)
 - **Algorithm & Architectural Specification**:
   1. **Elimination of Main Search Hard SEE Prune**: The hard-pruning `continue;` statement inside `negamax()` was completely removed, preventing any tactical move from being discarded unconditionally.
   2. **Soft LMR with Re-Search Protection**: Losing captures ($\text{SEE} < 0$) late in the move order ($i \ge 4$) are reduced by 1 ply (`depth - 2`). If a tactical sacrifice beats alpha (`score > alpha`), an immediate full-depth re-search (`depth - 1`) is executed.
@@ -341,7 +341,7 @@ Based on 50 tournament games evaluated against official **Stockfish calibrated t
 
 ### Official Change 17: Principal Variation Search (PVS), Anti-Sacrificial Safety & Endgame Conversion Engine
 
-- **Files Modified**: [`src/search/search.cpp`](file:///Users/arpit/aiml/chess%20bot/src/search/search.cpp), [`src/eval/heuristic.cpp`](file:///Users/arpit/aiml/chess%20bot/src/eval/heuristic.cpp), [`tests/test_heuristic.cpp`](file:///Users/arpit/aiml/chess%20bot/tests/test_heuristic.cpp)
+- **Files Modified**: [`src/search/search.cpp`](../src/search/search.cpp), [`src/eval/heuristic.cpp`](../src/eval/heuristic.cpp), [`tests/test_heuristic.cpp`](../tests/test_heuristic.cpp)
 - **Algorithm & Architectural Specification**:
   1. **Principal Variation Search (PVS) with Zero-Window Pruning**: In both `root_search()` and `negamax()`, candidate moves are partitioned:
      - PV move ($i = 0$): Searched with full alpha-beta window `[-beta, -alpha]`.
@@ -558,8 +558,8 @@ Both verification matches were played under strict tournament conditions: 150ms 
 - **Relative Elo**: **+20.9 Elo**
 - **Calibrated Absolute Rating**: **~2021 Elo**
 - **Full Logs**:
-  - Detailed Move-by-Move Record: [`tournament_logs/run_01_sf2000_outposts_and_early_queen/tournament_sf2000_50games.md`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_01_sf2000_outposts_and_early_queen/tournament_sf2000_50games.md)
-  - PGN for ChessBase / Lichess: [`tournament_logs/run_01_sf2000_outposts_and_early_queen/tournament_sf2000_50games.pgn`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_01_sf2000_outposts_and_early_queen/tournament_sf2000_50games.pgn)
+  - Detailed Move-by-Move Record: [`tournament_logs/run_01_sf2000_outposts_and_early_queen/tournament_sf2000_50games.md`](../tournament_logs/run_01_sf2000_outposts_and_early_queen/tournament_sf2000_50games.md)
+  - PGN for ChessBase / Lichess: [`tournament_logs/run_01_sf2000_outposts_and_early_queen/tournament_sf2000_50games.pgn`](../tournament_logs/run_01_sf2000_outposts_and_early_queen/tournament_sf2000_50games.pgn)
 
 ---
 
@@ -575,8 +575,8 @@ Both verification matches were played under strict tournament conditions: 150ms 
 - **Relative Elo**: **-70.4 Elo**
 - **Calibrated Absolute Rating**: **~2130 Elo**
 - **Full Logs**:
-  - Detailed Move-by-Move Record: [`tournament_logs/run_02_sf2200_outposts_and_early_queen/tournament_sf2200_50games.md`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_02_sf2200_outposts_and_early_queen/tournament_sf2200_50games.md)
-  - PGN for ChessBase / Lichess: [`tournament_logs/run_02_sf2200_outposts_and_early_queen/tournament_sf2200_50games.pgn`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_02_sf2200_outposts_and_early_queen/tournament_sf2200_50games.pgn)
+  - Detailed Move-by-Move Record: [`tournament_logs/run_02_sf2200_outposts_and_early_queen/tournament_sf2200_50games.md`](../tournament_logs/run_02_sf2200_outposts_and_early_queen/tournament_sf2200_50games.md)
+  - PGN for ChessBase / Lichess: [`tournament_logs/run_02_sf2200_outposts_and_early_queen/tournament_sf2200_50games.pgn`](../tournament_logs/run_02_sf2200_outposts_and_early_queen/tournament_sf2200_50games.pgn)
 
 ---
 
@@ -592,8 +592,8 @@ Both verification matches were played under strict tournament conditions: 150ms 
 - **Relative Elo**: **-41.9 Elo (+28.5 Elo net gain over Run 02)**
 - **Calibrated Absolute Rating**: **~2158 Elo (+28 Elo improvement)**
 - **Full Logs**:
-  - Detailed Move-by-Move Record: [`tournament_logs/run_03_sf2200_luft_and_proximity_defenders/tournament_sf2200_50games.md`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_03_sf2200_luft_and_proximity_defenders/tournament_sf2200_50games.md)
-  - PGN for ChessBase / Lichess: [`tournament_logs/run_03_sf2200_luft_and_proximity_defenders/tournament_sf2200_50games.pgn`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_03_sf2200_luft_and_proximity_defenders/tournament_sf2200_50games.pgn)
+  - Detailed Move-by-Move Record: [`tournament_logs/run_03_sf2200_luft_and_proximity_defenders/tournament_sf2200_50games.md`](../tournament_logs/run_03_sf2200_luft_and_proximity_defenders/tournament_sf2200_50games.md)
+  - PGN for ChessBase / Lichess: [`tournament_logs/run_03_sf2200_luft_and_proximity_defenders/tournament_sf2200_50games.pgn`](../tournament_logs/run_03_sf2200_luft_and_proximity_defenders/tournament_sf2200_50games.pgn)
 
 ---
 
@@ -614,8 +614,8 @@ Both verification matches were played under strict tournament conditions: 150ms 
   - **Endgame Loss Predominance**: 8 of the 16 losses (50%) were deep 130+ ply endgame grinds rather than middlegame tactical lapses.
   - **Opening Mastery**: King's Indian (2W-0L, 100%), English (1W-0L-3D, 62.5%), Caro-Kann (1W-0L-3D, 62.5%), Slav (0W-0L-2D, 50%), Sicilian (1W-1L-2D, 50%).
 - **Full Logs**:
-  - Detailed Move-by-Move Record: [`tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_50games.md`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_50games.md)
-  - PGN for ChessBase / Lichess: [`tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_50games.pgn`](file:///Users/arpit/aiml/chess%20bot/tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_50games.pgn)
+  - Detailed Move-by-Move Record: [`tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_50games.md`](../tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_50games.md)
+  - PGN for ChessBase / Lichess: [`tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_50games.pgn`](../tournament_logs/run_04_sf2200_see_tactical_hardening/tournament_sf2200_50games.pgn)
 
 ### Match 12: 50-Game Tournament vs Stockfish 2200 Elo (Run 07 - PVS & Endgame Mop-Up)
 *Executed after Official Change 17 (PVS Zero-Window Pruning, Anti-Sacrificial Fail-High Re-search, and Mop-Up Cornering) at 100ms move time.*

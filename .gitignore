@@ -56,5 +56,16 @@ archive/
 tools/auto_tournament_runner.py
 tools/fetch_web_book.py
 
+# Local launcher and helper files (kept off GitHub)
+start.sh
+run.sh
+COMMANDS.local.md
+*.local.md
+.agents/
+
+# Transient generated game reports (keep .gitkeep)
+analytics/reports/game_*.md
+analytics/reports/game_*.pgn
+
 
 

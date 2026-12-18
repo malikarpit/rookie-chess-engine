@@ -15,7 +15,7 @@ import json
 import time
 import urllib.request
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 PROJECT_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
 LIVE_JSON = os.path.join(SCRIPT_DIR, "data", "live_game.json")
 CAREER_JSONL = os.path.join(SCRIPT_DIR, "data", "career_ledger.jsonl")
