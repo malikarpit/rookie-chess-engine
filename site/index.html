@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rookie — Classical C++20 Chess Engine (~2470 Elo) Interactive Lab</title>
+  <meta name="description" content="Interactive 64-bit bitboard & magic attack visualizer, continuous tapered evaluation lab, and Stockfish Elo benchmarks for Rookie C++20 chess engine." />
+  <meta name="color-scheme" content="dark light" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b11'/%3E%3Cpath d='M20 50h24v-6H20v6zm3-10h18l-2-18h4v-8h-5v4h-4v-4h-4v4h-4v-4h-5v8h4l-2 18z' fill='%23f59e0b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">&#9820;</span>
+        <span class="brand-text">
+          <strong>Rookie Engine</strong>
+          <small>C++20 · ~2470 Elo · MIT</small>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="#bitboard">64-Bit Bitboard Lab</a>
+        <a href="#tapered">Tapered Eval</a>
+        <a href="#elo">Stockfish Elo</a>
+        <a href="#quickstart">Quick Start</a>
+      </nav>
+      <div class="header-actions">
+        <button type="button" id="themeToggle" class="btn btn-ghost btn-icon" aria-label="Toggle theme" title="Toggle theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+        <a class="btn btn-primary" href="https://github.com/malikarpit/rookie-chess-engine" target="_blank" rel="noopener noreferrer">
+          GitHub <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="top" class="hero">
+      <div class="hero-grid" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div>
+          <div class="pill-row">
+            <span class="pill pill-live"><span class="dot"></span> 489 C++20 CTest + 25 Pytest Passing</span>
+            <span class="pill">Zero Neural Nets · Pure Classical Search</span>
+          </div>
+          <h1>
+            Pure C++20 search.<br />
+            <span class="gradient-text">1.64M NPS &amp; ~2470 Elo.</span>
+          </h1>
+          <p class="hero-lead">
+            <strong>Rookie</strong> is a classical UCI chess engine built from scratch with 64-bit magic bitboards, Principal Variation Search, 16-byte packed Zobrist transposition tables, Static Exchange Evaluation pruning, and a 9-feature continuous phase-tapered heuristic.
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-primary btn-lg" href="#bitboard">Explore 64-Bit Bitboard Lab ↓</a>
+            <a class="btn btn-secondary btn-lg" href="#tapered">Try Tapered Eval Calculator</a>
+          </div>
+        </div>
+
+        <aside class="hero-metrics" aria-label="Verified engine benchmarks">
+          <div class="metric-card">
+            <span class="metric-kicker">Peak Calibrated Elo</span>
+            <strong class="metric-value">~2470 <small>Elo</small></strong>
+            <span class="metric-sub">60% score (20 wins / 50) vs. Stockfish 2400</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-kicker">Single-Thread Search</span>
+            <strong class="metric-value">1.64M <small>NPS</small></strong>
+            <span class="metric-sub">Depth 9 startpos in 82 ms (Release build)</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-kicker">Automated Verification</span>
+            <strong class="metric-value">514 <small>tests</small></strong>
+            <span class="metric-sub">489 GoogleTest/UCI + 25 Python analytics</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-kicker">Transposition Entry</span>
+            <strong class="metric-value">16 <small>bytes</small></strong>
+            <span class="metric-sub">Packed Zobrist key, bound, depth &amp; best move</span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- EXPERIENCE 1: INTERACTIVE 64-BIT BITBOARD & MAGIC ATTACK LAB -->
+    <section id="bitboard" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">01 · Interactive Bitwise Systems Lab</span>
+          <h2>64-Bit Bitboard &amp; Sliding Attack Visualizer</h2>
+          <p class="section-sub">
+            Click any square to move the active piece, or toggle <strong>Blocker Mode</strong> to place occupancy blockers and watch how Rookie's ray-clipped <code>uint64_t</code> attack bitboards update in real time.
+          </p>
+        </div>
+
+        <div class="bb-controls">
+          <div class="piece-tabs" role="group" aria-label="Select chess piece">
+            <button type="button" class="chip is-active" data-piece="R">&#9820; Rook</button>
+            <button type="button" class="chip" data-piece="B">&#9821; Bishop</button>
+            <button type="button" class="chip" data-piece="Q">&#9819; Queen</button>
+            <button type="button" class="chip" data-piece="N">&#9822; Knight</button>
+            <button type="button" class="chip" data-piece="K">&#9818; King</button>
+          </div>
+          <div class="mode-controls">
+            <button type="button" id="blockerToggle" class="btn btn-secondary btn-sm">Mode: Move Piece</button>
+            <button type="button" id="clearBlockers" class="btn btn-ghost btn-sm">Clear Blockers</button>
+          </div>
+        </div>
+
+        <div class="bb-workspace">
+          <div class="panel board-panel">
+            <div class="chessboard" id="chessboard" role="grid" aria-label="Interactive 8 by 8 bitboard chessboard"></div>
+            <div class="board-legend">
+              <span><i class="sw sw-piece"></i> Active Piece</span>
+              <span><i class="sw sw-attack"></i> Legal Attack Bit (1)</span>
+              <span><i class="sw sw-blocker"></i> Occupancy Blocker</span>
+            </div>
+          </div>
+
+          <div class="panel bb-inspector">
+            <div class="insp-row">
+              <span class="meta-label">Active Square (Bit Index 0..63)</span>
+              <strong class="mono big-hex" id="bbSquare">d4 (bit 27)</strong>
+            </div>
+            <div class="insp-row">
+              <span class="meta-label">Attack Bitboard (uint64_t Hex)</span>
+              <code class="hex-box" id="bbAttackHex">0x0000000000000000ULL</code>
+            </div>
+            <div class="insp-row">
+              <span class="meta-label">Occupancy Blocker Mask (uint64_t Hex)</span>
+              <code class="hex-box" id="bbOccHex">0x0000000000000000ULL</code>
+            </div>
+            <div class="insp-stats">
+              <div>
+                <span class="meta-label">Popcount (Attacked Squares)</span>
+                <strong class="mono" id="bbPopcount">14</strong>
+              </div>
+              <div>
+                <span class="meta-label">Lookup Complexity</span>
+                <strong class="mono" id="bbComplexity">O(1) Magic Table</strong>
+              </div>
+            </div>
+            <div class="insp-row">
+              <span class="meta-label">64-Bit Binary Bitplane (Rank 8 &rarr; Rank 1)</span>
+              <pre class="code-block bitplane" id="bbBitplane"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPERIENCE 2: CONTINUOUS TAPERED EVALUATION LAB -->
+    <section id="tapered" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">02 · 9-Feature Continuous Phase Interpolation</span>
+          <h2>Interactive Tapered Evaluation Calculator</h2>
+          <p class="section-sub">
+            Instead of sudden evaluation cliffs between middlegame and endgame, Rookie computes game phase continuously from remaining non-pawn material (<code>Phase &isin; [0, 24]</code>) and linearly interpolates <code>Score_MG</code> and <code>Score_EG</code>.
+          </p>
+        </div>
+
+        <div class="eval-grid">
+          <div class="panel">
+            <div class="slider-group">
+              <label class="slider-label">
+                <span>Game Phase (Non-Pawn Material Weight)</span>
+                <strong class="mono" id="valPhase">16 / 24 (Middlegame)</strong>
+              </label>
+              <input type="range" id="slPhase" min="0" max="24" value="16" />
+            </div>
+
+            <div class="slider-group">
+              <label class="slider-label">
+                <span>Passed Pawn Rank Advance (MG +25 / EG +95 cp)</span>
+                <strong class="mono" id="valPassed">2</strong>
+              </label>
+              <input type="range" id="slPassed" min="0" max="4" value="1" />
+            </div>
+
+            <div class="slider-group">
+              <label class="slider-label">
+                <span>King Safety Shield Deficit (MG -45 / EG -5 cp)</span>
+                <strong class="mono" id="valKing">1</strong>
+              </label>
+              <input type="range" id="slKing" min="0" max="4" value="1" />
+            </div>
+
+            <div class="slider-group">
+              <label class="slider-label">
+                <span>Mobility &amp; Open-File Rooks (MG +30 / EG +40 cp)</span>
+                <strong class="mono" id="valMob">2</strong>
+              </label>
+              <input type="range" id="slMob" min="-3" max="5" value="2" />
+            </div>
+
+            <div class="slider-group">
+              <label class="slider-label">
+                <span>Bishop Pair Advantage (MG +30 / EG +55 cp)</span>
+                <strong class="mono" id="valBishop">Yes</strong>
+              </label>
+              <input type="range" id="slBishop" min="0" max="1" value="1" />
+            </div>
+          </div>
+
+          <div class="panel eval-result">
+            <span class="eyebrow">Live Evaluation Breakdown</span>
+            <div class="eval-score-row">
+              <div>
+                <span class="meta-label">Tapered Score (centipawns)</span>
+                <strong class="big-eval mono" id="evalTotal">+1.05</strong>
+              </div>
+              <div class="eval-sub-pair">
+                <div><span class="meta-label">Score_MG</span><strong class="mono" id="evalMg">+70 cp</strong></div>
+                <div><span class="meta-label">Score_EG</span><strong class="mono" id="evalEg">+225 cp</strong></div>
+              </div>
+            </div>
+
+            <div class="phase-bar-wrap">
+              <div class="phase-labels mono"><span>Endgame Weight (<span id="egPct">33%</span>)</span><span>Middlegame Weight (<span id="mgPct">67%</span>)</span></div>
+              <div class="phase-bar"><div class="phase-fill" id="phaseFill" style="width:67%"></div></div>
+            </div>
+
+            <pre class="code-block" id="evalFormula"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPERIENCE 3: STOCKFISH ELO CALIBRATION & UCI TRACE -->
+    <section id="elo" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">03 · Multi-Tier 50-Game Stockfish Verification</span>
+          <h2>Calibrated Elo Progression &amp; Live UCI Trace</h2>
+        </div>
+
+        <div class="proof-grid">
+          <div class="panel">
+            <h3>Stockfish Verification Tiers (50 Games Each)</h3>
+            <div class="elo-bars">
+              <div class="elo-row">
+                <div class="row-top"><span><strong>Tier 1 · Stockfish 2000</strong> (53.0% score)</span><strong class="mono">~2021 Elo</strong></div>
+                <div class="meter"><div class="meter-fill fill-cyan" style="width: 72%"></div></div>
+              </div>
+              <div class="elo-row">
+                <div class="row-top"><span><strong>Tier 2 · Stockfish 2200</strong> (61.0% score · Run 34)</span><strong class="mono">~2278 Elo</strong></div>
+                <div class="meter"><div class="meter-fill fill-emerald" style="width: 86%"></div></div>
+              </div>
+              <div class="elo-row">
+                <div class="row-top"><span><strong>Tier 3 · Stockfish 2400</strong> (60.0% · 20 wins · Run 39)</span><strong class="mono">~2470 Elo</strong></div>
+                <div class="meter"><div class="meter-fill fill-amber" style="width: 97%"></div></div>
+              </div>
+            </div>
+            <div class="ci-badges">
+              <span class="tag-ok">489 / 489 C++20 CTest</span>
+              <span class="tag-ok">25 / 25 Pytest Analytics</span>
+              <span class="tag-ok">1.64M NPS Release</span>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Measured Release UCI Trace (Apple Silicon)</h3>
+            <pre class="code-block">id name Rookie
+id author Arpit
+option name Hash type spin default 16 min 1 max 1024
+option name Threads type spin default 1 min 1 max 2
+option name OwnBook type check default true
+uciok
+readyok
+info depth 5 score cp 79 nodes 10195 time 6 nps 1699166 pv g1f3 d7d5 d2d4 g8f6 b1c3
+info depth 7 score cp 65 nodes 37170 time 23 nps 1616086 pv d2d4 b8c6 g1f3 d7d5 b1c3 g8f6 c1f4
+info depth 9 score cp 46 nodes 134848 time 82 nps 1644487 pv d2d4 d7d5 b1c3 b8c6 c1f4 e7e6 e2e3 f8d6 g1h3
+bestmove d2d4</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUICK START -->
+    <section id="quickstart" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">04 · Build &amp; Benchmark Locally</span>
+          <h2>Compile &amp; Run All 514 Tests in Under 30 Seconds</h2>
+        </div>
+
+        <div class="qs-box">
+          <div class="qs-tabs" role="tablist" aria-label="Quick start commands">
+            <button type="button" class="qs-tab is-active" role="tab" aria-selected="true" data-qs="build">CMake Build &amp; Test</button>
+            <button type="button" class="qs-tab" role="tab" aria-selected="false" data-qs="uci">UCI Benchmark</button>
+            <button type="button" class="qs-tab" role="tab" aria-selected="false" data-qs="play">Play in Terminal</button>
+            <button type="button" class="qs-tab" role="tab" aria-selected="false" data-qs="lichess">Lichess BOT</button>
+          </div>
+          <div class="qs-code-wrap">
+            <button type="button" id="copyQsBtn" class="btn btn-ghost btn-xs qs-copy">Copy</button>
+            <pre class="code-block" id="qsCode"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container footer-inner">
+      <div>
+        <strong>Rookie Chess Engine</strong> · Pure Classical C++20 UCI Engine (~2470 Elo)
+        <p class="footer-note">MIT License · Engineered by Arpit.</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/malikarpit/rookie-chess-engine" target="_blank" rel="noopener noreferrer">Repository</a>
+        <a href="https://github.com/malikarpit/rookie-chess-engine/tree/main/docs" target="_blank" rel="noopener noreferrer">20-Part Specs</a>
+        <a href="https://github.com/malikarpit/rookie-chess-engine/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+        <a href="https://github.com/malikarpit/rookie-chess-engine/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

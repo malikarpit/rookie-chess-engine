@@ -6,14 +6,17 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
-    name: Build & Test (${{ matrix.os }})
+    name: C++20 Engine & Analytics (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ ubuntu-latest, macos-latest ]
 
     steps:
       - name: Checkout Code
@@ -22,13 +25,29 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.12'
 
-      - name: Configure CMake
+      - name: Install pytest
+        run: python -m pip install --upgrade pip pytest
+
+      - name: Configure CMake (Release)
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release
 
-      - name: Build Engine & Test Suite
+      - name: Build Engine & GoogleTest Suite
         run: cmake --build build --target chess_bot chess_tests --parallel
 
-      - name: Run Test Suite
+      - name: Run C++20 CTest & Lichess Integration Suite (489 tests)
         run: ctest --test-dir build --output-on-failure
+
+      - name: Run Python Analytics Telemetry Suite (25 tests)
+        run: pytest tests/test_analytics.py -v
+
+      - name: Live UCI Smoke Benchmark
+        run: |
+          printf "uci\nisready\nposition startpos\ngo depth 7\nquit\n" | ./build/chess_bot | tee uci_smoke.log
+          grep -q "uciok" uci_smoke.log
+          grep -q "readyok" uci_smoke.log
+          grep -q "bestmove " uci_smoke.log
+
+      - name: Validate Interactive Site JavaScript Syntax
+        run: node --check site/app.js

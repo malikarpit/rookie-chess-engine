@@ -1,267 +1,168 @@
-# ♟️ Rookie — Tournament-Grade C++20 Chess Engine
+<div align="center">
 
-[![Language](https://img.shields.io/badge/Language-C%2B%2B20-blue.svg?style=flat-square)](https://en.cppreference.com/w/cpp/20)
-[![Build System](https://img.shields.io/badge/Build-CMake_3.20+-064F8C.svg?style=flat-square)](https://cmake.org)
-[![Tests](https://img.shields.io/badge/Tests-487_Passed_(100%25)-brightgreen.svg?style=flat-square)]()
-[![Performance](https://img.shields.io/badge/Calibrated_Elo-~2470%2B-orange.svg?style=flat-square)]()
-[![Protocol](https://img.shields.io/badge/Protocol-UCI_Compliant-purple.svg?style=flat-square)]()
-[![License](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
+# Rookie — Classical C++20 Chess Engine
 
----
+**Zero-dependency, tournament-grade C++20 UCI chess engine (~2470 Elo calibrated vs. Stockfish) with 64-bit magic bitboards, Principal Variation Search, 9-feature continuous tapered evaluation, Polyglot books, and live Lichess telemetry.**
 
-## What is Rookie?
+[![CI](https://github.com/malikarpit/rookie-chess-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/malikarpit/rookie-chess-engine/actions/workflows/ci.yml)
+[![Interactive Bitboard Lab](https://github.com/malikarpit/rookie-chess-engine/actions/workflows/pages.yml/badge.svg)](https://malikarpit.github.io/rookie-chess-engine/)
+[![Release](https://img.shields.io/github/v/release/malikarpit/rookie-chess-engine?color=38bdf8)](https://github.com/malikarpit/rookie-chess-engine/releases/tag/v1.0.0)
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](CMakeLists.txt)
+[![CMake 3.20+](https://img.shields.io/badge/CMake-3.20%2B-064F8C.svg)](CMakeLists.txt)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**Rookie** is a high-performance, classical adversarial search chess engine engineered from first principles in modern C++20. Designed specifically for competitive tournament play and algorithmic benchmarking, Rookie achieves an estimated peak strength of **~2470 Elo** calibrated across rigorous multi-tier 50-game verification matches against Stockfish (conquering Stockfish 2000 at ~2021 Elo, Stockfish 2200 at ~2278 Elo, and peaking at ~2470 Elo against Stockfish 2400 with a record 20 wins in 50 games).
+<br />
 
-Unlike modern engines that rely on large neural networks or black-box machine learning weights, Rookie is built upon **pure classical game theory, bitwise parallel operations, and transparent domain heuristics**. Every evaluation feature, search branch cutoff, and tactical pruning rule is mathematically formalized, explainable, and tunable.
+**[Interactive Bitboard & Eval Lab](https://malikarpit.github.io/rookie-chess-engine/)** &nbsp;&bull;&nbsp; **[Architecture](#engine-architecture)** &nbsp;&bull;&nbsp; **[Benchmarks &amp; Elo](#benchmarks--stockfish-calibration)** &nbsp;&bull;&nbsp; **[UCI Protocol](#uci-protocol--measured-throughput)** &nbsp;&bull;&nbsp; **[Quick Start](#quick-start)** &nbsp;&bull;&nbsp; **[20-Part Specs](#engineering-specifications-source-of-truth)**
 
----
-
-## Core Pillars & Design Philosophy
-
-* **Pure Classical Adversarial Search**: Built on Negamax with Principal Variation Search (PVS), iterative deepening, aspiration windows, Zobrist transposition tables, and tactical quiescence stabilization.
-* **Strict Evaluation Isolation**: Position evaluation is strictly decoupled into its own modular component (`evaluate(const Position&)`). Search routines remain agnostic to heuristic details, allowing the static evaluator to be experimented with, tuned, or replaced without side effects.
-* **Full UCI Protocol Compliance**: Operates as a headless Universal Chess Interface (UCI) engine compatible with popular GUIs (Cutechess, Banksia, Arena), automated self-play harnesses, and online chess platforms.
-* **Production Deployment Ready**: Includes a zero-dependency Python Lichess tournament adapter that streams live moves and manages games with automatic time control parsing and book fallbacks.
-* **Zero External Runtime Dependencies**: Compiles cleanly into a single, highly-optimized native binary. The online tournament adapter uses only standard Python libraries with no external `pip` packages required.
+</div>
 
 ---
 
-## Technical Highlights & Engine Architecture
+## Why Rookie?
 
-```text
-               ┌──────────────────────────────────────────────┐
-               │           Universal Chess Interface          │
-               │                   (src/uci)                  │
-               └──────────────────────┬───────────────────────┘
-                                      │
-                                      ▼
-               ┌──────────────────────────────────────────────┐
-               │           Search Controller (PVS)            │
-               │                 (src/search)                 │
-               │  - Negamax Alpha-Beta     - TT (Zobrist)     │
-               │  - Iterative Deepening    - LMR & Pruning    │
-               │  - Aspiration Windows     - Quiescence       │
-               └──────────────┬────────────────┬──────────────┘
-                              │                │
-                              ▼                ▼
-┌───────────────────────────────────┐    ┌───────────────────────────────────┐
-│     Static Tapered Evaluator      │    │     Bitboard & Move Generator     │
-│             (src/eval)            │    │            (src/board)            │
-│  - 9-Feature Continuous Tapering  │    │  - 64-bit Bitboard Occupancies    │
-│  - PST, King Safety, Pawns, Mob.  │    │  - Magic Bitboard Sliding Attacks │
-└───────────────────────────────────┘    └───────────────────────────────────┘
+**Rookie** is built from first principles in modern **C++20** with zero neural networks and zero external runtime dependencies—every search cutoff, Static Exchange Evaluation (SEE) threshold, and positional evaluation term is mathematically transparent, deterministic, and unit-tested.
+
+- **~2470 Peak Elo** calibrated across 50-game Stockfish verification tiers (`SF2000 → ~2021`, `SF2200 → ~2278`, `SF2400 → ~2470` with 20 wins / 60% score in Run 39).
+- **1.64M NPS** measured single-threaded Release throughput (`134,848` nodes to depth 9 in `82 ms` on Apple Silicon).
+- **514 Automated Tests Passing:** **489 / 489** C++20 GoogleTest + Lichess integration tests (`ctest`, 9.66s) + **25 / 25** Python analytics telemetry tests (`pytest`).
+- **Interactive Browser Lab:** Explore Rookie's 64-bit magic bitboard attack masks and 9-feature continuous tapered evaluation live at **[malikarpit.github.io/rookie-chess-engine](https://malikarpit.github.io/rookie-chess-engine/)**.
+
+---
+
+## Engine Architecture
+
+```mermaid
+flowchart TB
+    UCI["Universal Chess Interface (src/uci)<br/>stdin/stdout · Hash · Threads · OwnBook · BookPath"] --> SEARCH
+
+    subgraph SEARCH["Adversarial Search Controller (src/search)"]
+        direction LR
+        PVS["Iterative Deepening + PVS<br/>Aspiration Windows · LMR · RFP · NMP"]
+        TT["16B Packed Zobrist TT<br/>Exact / Lower / Upper Bounds"]
+        QS["Quiescence + SEE Pruning<br/>MVV-LVA · Killers · History"]
+        BOOK["Opening Book<br/>Embedded + Polyglot .bin"]
+        PVS <--> TT
+        PVS <--> QS
+        PVS --- BOOK
+    end
+
+    SEARCH --> EVAL["9-Feature Tapered Evaluator (src/eval)<br/>Continuous Phase 0..24 Interpolation<br/>Material · PST · Pawns · King Safety · Mobility"]
+    SEARCH --> BOARD["64-Bit Bitboard Core (src/board)<br/>Magic Bitboard Sliding Attacks<br/>Pin-Aware Legal Movegen · Incremental Zobrist"]
+    UCI -. "Live Game Stream" .-> DEPLOY["Lichess BOT Adapter &amp; Telemetry<br/>deployment/ · analytics/ (Zero-Dep Python)"]
+
+    classDef uci fill:#1e1b4b,stroke:#818cf8,color:#e0e7ff
+    classDef search fill:#0c4a6e,stroke:#38bdf8,color:#e0f2fe
+    classDef eval fill:#064e3b,stroke:#34d399,color:#d1fae5
+    classDef board fill:#451a03,stroke:#f59e0b,color:#fef3c7
+    classDef deploy fill:#1e293b,stroke:#94a3b8,color:#f1f5f9
+
+    class UCI uci
+    class PVS,TT,QS,BOOK search
+    class EVAL eval
+    class BOARD board
+    class DEPLOY deploy
 ```
 
-### 1. Board Representation & Move Generation (`src/board/`)
-* **64-bit Bitboards**: Full representation of piece placements, occupancies, and attack rays using bitwise primitives.
-* **Magic Bitboards**: Rapid $O(1)$ attack lookup for sliding pieces (Rooks, Bishops, Queens) using precomputed magic multiplier hash tables.
-* **Legal Move Generation**: Pin-aware, check-evading legal move generator avoiding illegal position rollbacks.
-* **Zobrist Hashing**: Incremental 64-bit hash key updates per make/unmake step for fast transposition table lookups and three-fold repetition detection.
+### Key Subsystems
 
-### 2. Adversarial Search Engine (`src/search/`)
-* **Principal Variation Search (PVS)**: Enhanced Alpha-Beta searching that assumes the first move is best, searching subsequent candidate moves with a null window ($[\alpha, \alpha+1]$) for maximum branch cutoffs.
-* **Iterative Deepening**: Escalates search depth incrementally from depth 1 upwards, guaranteeing valid move selection under strict clock constraints.
-* **Aspiration Windows**: Narrow search windows ($\alpha = \text{score} - \delta$, $\beta = \text{score} + \delta$) centered on prior depth results, reducing node counts in stable positions.
-* **Transposition Table (TT)**: Packed 16-byte entries with 64-bit verification keys, depth, score bounds (Exact, Lowerbound, Upperbound), and best moves to guide move ordering.
-* **Pruning & Reductions**:
-  * **Reverse Futility Pruning (RFP)**: Prunes non-critical leaf positions when static evaluation exceeds $\beta$ by a calculated safety margin.
-  * **Null Move Pruning**: Detects overwhelming tactical advantages by granting the opponent a free consecutive move.
-  * **Late Move Reductions (LMR)**: Dynamically reduces search depth for quiet, non-tactical moves ordered late in the move list.
-* **Quiescence Search**: Extends search on noisy capture chains to eliminate the horizon effect, utilizing Stand-Pat evaluation, Delta Pruning, and MVV-LVA move ordering.
-
-### 3. Static Evaluation Engine (`src/eval/`)
-Rookie evaluates static positions using a **9-feature continuous phase-tapered evaluation**. Rather than hardcoding separate opening and endgame phases, the game phase is computed continuously ($\text{Phase} \in [0, 24]$) based on remaining non-pawn material:
+1. **Board Representation & Move Generation ([`src/board/`](src/board/)):** 64-bit bitboards, precomputed $O(1)$ magic bitboard sliding attacks, pin-aware legal move generation, and incremental Zobrist hashing for TT lookup and 3-fold repetition detection.
+2. **Adversarial Search ([`src/search/`](src/search/)):** Negamax with Principal Variation Search (PVS), iterative deepening, aspiration windows, 16-byte packed Zobrist transposition table, Reverse Futility Pruning (RFP), Null Move Pruning (NMP), Late Move Reductions (LMR), Static Exchange Evaluation (SEE) pruning, and quiescence search with MVV-LVA move ordering.
+3. **Continuous Tapered Evaluation ([`src/eval/`](src/eval/)):** Strict isolation (`evaluate(const Position&)`) combining 9 features—Material, Piece-Square Tables, Pawn Structure (passed/isolated/doubled), King Safety (shield/storm/open files), Piece Mobility, Rook File Alignment, Bishop Pair, Center Control, and King Tropism—interpolated continuously over remaining non-pawn material ($\text{Phase} \in [0, 24]$):
 
 $$\text{Score} = \frac{(\text{Score}_{\text{MG}} \times \text{Phase}) + (\text{Score}_{\text{EG}} \times (24 - \text{Phase}))}{24}$$
 
-* **Features Evaluated**:
-  1. **Material Balance**: Calibrated piece values for both opening and endgame.
-  2. **Piece-Square Tables (PST)**: Square preferences encouraging central control, knight outposts, and king centralization in endgames.
-  3. **Pawn Structure**: Doubled pawns, isolated pawns, and passed pawn bonuses scaled by rank advancement.
-  4. **King Safety**: Pawn shield integrity, semi-open file vulnerability, and storm detection.
-  5. **Piece Mobility**: Safe reachable squares for Knights, Bishops, Rooks, and Queens.
-  6. **Rook File Alignment**: Bonuses for rooks on fully open and semi-open files.
-  7. **Bishop Pair**: Positional bonus for preserving both diagonal rakers.
-  8. **Center Control**: Pawn and piece pressure exerted on $d4, e4, d5, e5$.
-  9. **King Tropism**: Enemy piece proximity penalties during middlegames.
-
-### 4. Opening Book Integration (`src/search/book.cpp` & `books/`)
-* **Embedded Master Repertoire**: Hardcoded opening lines compiled directly into the binary for zero-latency book replies.
-* **Polyglot Binary Loader**: Reads standard Polyglot `.bin` opening books (`books/web_book.bin`) supporting weighted master move distributions.
+4. **Polyglot Books & Live Telemetry ([`books/`](books/), [`deployment/`](deployment/), [`analytics/`](analytics/)):** Standard Polyglot binary book loader (`books/web_book.bin`), zero-dependency Python Lichess BOT bridge, ACPL/accuracy post-game reports, and interactive local web telemetry dashboard (`analytics/web_dashboard.py`).
 
 ---
 
-## Quick Start Guide
+## Benchmarks & Stockfish Calibration
+
+### 1. Multi-Tier 50-Game Stockfish Verification Matches
+
+| Calibration Tier | Opponent | Result / Score | Calibrated Strength | Reference Log |
+| :--- | :--- | :---: | :---: | :--- |
+| **Tier 1 (Club)** | Stockfish 2000 | **53.0%** | **~2021 Elo** | [`MASTER_CAMPAIGN_TRACKER.md`](tournament_logs/MASTER_CAMPAIGN_TRACKER.md) |
+| **Tier 2 (NM)** | Stockfish 2200 | **61.0%** (`+77.7` Elo, Run 34) | **~2278 Elo** | [`stockfish_2200/`](tournament_logs/stockfish_2200/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md) |
+| **Tier 3 (IM)** | Stockfish 2400 | **60.0%** (`20` wins / 50, Run 39) | **~2470 Elo** | [`stockfish_2400/`](tournament_logs/stockfish_2400/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md) |
+
+### 2. Automated Verification & Throughput
+
+| Check | Command | Observed Result |
+| :--- | :--- | :--- |
+| **C++20 Core + Lichess Integration** | `ctest --test-dir build --output-on-failure` | **489 / 489 passed (100%)** in `9.66s` |
+| **Python Analytics Telemetry** | `pytest tests/test_analytics.py -v` | **25 / 25 passed (100%)** in `1.77s` |
+| **Single-Threaded Release Search** | `position startpos` → `go depth 9` (Apple Silicon) | **1,644,487 NPS** (`134,848` nodes in `82 ms`) |
+
+---
+
+## UCI Protocol & Measured Throughput
+
+Actual verbatim output from `./build/chess_bot` (Release build):
+
+```text
+$ printf "uci\nisready\nposition startpos\ngo depth 9\nquit\n" | ./build/chess_bot
+id name Rookie
+id author Arpit
+option name Hash type spin default 16 min 1 max 1024
+option name Threads type spin default 1 min 1 max 2
+option name OwnBook type check default true
+option name BookPath type string default <empty>
+uciok
+readyok
+info depth 1 score cp 112 nodes 48 time 0 nps 48000 pv e2e4
+info depth 5 score cp 79 nodes 10195 time 6 nps 1699166 pv g1f3 d7d5 d2d4 g8f6 b1c3
+info depth 7 score cp 65 nodes 37170 time 23 nps 1616086 pv d2d4 b8c6 g1f3 d7d5 b1c3 g8f6 c1f4
+info depth 9 score cp 46 nodes 134848 time 82 nps 1644487 pv d2d4 d7d5 b1c3 b8c6 c1f4 e7e6 e2e3 f8d6 g1h3
+bestmove d2d4
+```
+
+---
+
+## Quick Start
 
 ### Prerequisites
-* **C++20 Compliant Compiler**: Clang 14+ or GCC 11+
-* **Build System**: CMake 3.20+
-* **Python (Optional for Lichess / CLI Play)**: Python 3.8+ (no `pip` packages required)
-
----
-
-### 1. Build Rookie
-
-Clone the repository and compile the optimized release executable:
+- C++20 compiler (`Clang 14+` or `GCC 11+`), `CMake 3.20+`, and optional `Python 3.11+` (`pytest` for analytics tests).
 
 ```bash
+git clone https://github.com/malikarpit/rookie-chess-engine.git
+cd rookie-chess-engine
+
+# 1. Build Release binary & GoogleTest suite
 cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --target chess_bot --parallel
-```
+cmake --build build --target chess_bot chess_tests --parallel
 
-The compiled binary will be located at `./build/chess_bot`.
-
----
-
-### 2. Run the Test Suite
-
-Execute the complete automated test harness (487 tests covering bitboards, movegen, Polyglot books, search depth, and tactical regressions):
-
-```bash
+# 2. Run all 489 C++20 / integration tests & 25 analytics tests
 ctest --test-dir build --output-on-failure
-```
+pytest tests/test_analytics.py -v
 
----
-
-### 3. Play Interactively in Terminal
-
-Rookie includes an interactive terminal chess interface where you can play directly against the engine:
-
-```bash
+# 3. Play interactively against Rookie in your terminal
 python3 play.py
 ```
 
-* Choose your color (White or Black).
-* Enter moves in standard coordinate notation (e.g. `e2e4`, `g1f3`, `e7e8q`).
-
----
-
-### 4. Deploy to Lichess as an Official BOT
-
-To connect Rookie directly to Lichess:
-
-1. Copy the environment template:
-   ```bash
-   cp .env.example .env
-   ```
-2. Open `.env` and add your Lichess API token (with `bot:play` permission):
-   ```bash
-   LICHESS_TOKEN=lip_your_personal_token_here
-   ```
-3. Run the automated tournament launcher:
-   ```bash
-   ./deployment/launch.sh
-   ```
-   Rookie will connect to Lichess, log in, and begin listening for challenges.
-
----
-
-## UCI Protocol Interface
-
-Rookie communicates via standard UCI protocol over `stdin` and `stdout`. You can run it directly in a terminal or link it to any chess GUI:
-
-```text
-$ ./build/chess_bot
-uci
-id name Rookie
-id author Arpit
-option name Hash type spin default 64 min 1 max 2048
-option name BookPath type string default books/web_book.bin
-uciok
-
-isready
-readyok
-
-position startpos moves e2e4 c7c5
-go wtime 300000 btime 300000 winc 2000 binc 2000
-info depth 8 score cp 32 nodes 4192 nps 312000 pv g1f3 d7d6 d2d4 c5d4
-bestmove g1f3
-```
-
----
-
-## Benchmarks & Verification
-
-* **Automated Unit Tests**: **487 / 487 passed (100%)** in under 15 seconds.
-* **Calibrated Multi-Tier Tournament Performance**:
-  * **Tier 1 (Stockfish 2000 / Strong Club)**: Conquered at **~2021 Elo** (53.0% score).
-  * **Tier 2 (Stockfish 2200 / National Master)**: Conquered at **~2278 Elo peak** (+77.7 Elo over SF2200, 61.0% score in Run 34).
-  * **Tier 3 (Stockfish 2400 / International Master)**: Peaked at **~2470 Elo** (+70.4 Elo over SF2400, 60.0% score, 20 wins record in Run 39).
-* **Node Throughput**: ~300,000 to 500,000 NPS (Nodes Per Second) in single-threaded evaluation on modern Apple Silicon / x86_64 architectures.
-
----
-
-## Directory Structure
-
-```text
-rookie/
-├── CMakeLists.txt               # Modern CMake C++20 build configuration
-├── README.md                    # Project overview & architectural guide
-├── LICENSE                      # MIT Open Source License
-├── CHANGELOG.md                 # Version evolution & tournament records
-├── play.py                      # Interactive terminal chess client
-│
-├── .env.example                 # Credentials template for Lichess deployment
-├── .gitignore                   # Strict rules keeping local notes/dumps off git
-│
-├── books/                       # Opening book binaries
-│   └── web_book.bin             # Polyglot tournament opening book
-│
-├── src/                         # Core C++20 engine source
-│   ├── board/                   # Bitboard core, movegen, types, and positions
-│   ├── eval/                    # Tapered static evaluation heuristic
-│   ├── search/                  # Negamax, PVS, transposition table, and Polyglot
-│   ├── uci/                     # Universal Chess Interface protocol parser
-│   └── main.cpp                 # Main executable entrypoint
-│
-├── tests/                       # GoogleTest unit & integration test suites
-│   ├── test_bitboard.cpp
-│   ├── test_movegen.cpp
-│   ├── test_search.cpp
-│   ├── test_heuristic.cpp
-│   ├── test_polyglot.cpp
-│   └── test_lichess_adapter.py
-│
-├── deployment/                  # Zero-dependency Lichess deployment bridge
-│   ├── lichess_adapter.py       # Async HTTPS event stream adapter
-│   ├── launch.sh                # Automated production startup script
-│   └── config.example.json      # Safe configuration template
-│
-└── docs/                        # Authoritative 20-part engineering specifications
+### Deploy to Lichess as an Official BOT
+```bash
+cp .env.example .env      # Set LICHESS_TOKEN=lip_...
+./deployment/launch.sh
 ```
 
 ---
 
 ## Engineering Specifications (Source of Truth)
 
-The complete engineering documentation and mathematical derivations are maintained in [`docs/`](docs/):
+The complete 20-part engineering specification and mathematical derivations live in [`docs/`](docs/):
 
-| Group | Document | Description |
-| :--- | :--- | :--- |
-| **Foundation** | [`00_PROJECT_CHARTER.md`](docs/00_PROJECT_CHARTER.md) | Executive vision, terminology, and tournament constraints |
-| | [`01_PROJECT_REQUIREMENTS.md`](docs/01_PROJECT_REQUIREMENTS.md) | Functional, performance, and interface requirements |
-| | [`02_SCOPE_CONSTRAINTS_AND_ASSUMPTIONS.md`](docs/02_SCOPE_CONSTRAINTS_AND_ASSUMPTIONS.md) | Operational boundaries and system assumptions |
-| | [`03_DESIGN_DECISIONS.md`](docs/03_DESIGN_DECISIONS.md) | Architectural tradeoffs and rationale |
-| **Chess Core** | [`04_SYSTEM_ARCHITECTURE.md`](docs/04_SYSTEM_ARCHITECTURE.md) | Component lifecycles and control flow diagrams |
-| | [`05_DATA_MODEL_AND_POSITION_REPRESENTATION.md`](docs/05_DATA_MODEL_AND_POSITION_REPRESENTATION.md) | Bitboards, square encodings, and board invariants |
-| | [`06_MOVE_REPRESENTATION_AND_MOVE_GENERATION.md`](docs/06_MOVE_REPRESENTATION_AND_MOVE_GENERATION.md) | Ray attacks, magic bitboards, legal movegen |
-| | [`07_MAKE_UNMAKE_FEN_AND_GAME_STATE.md`](docs/07_MAKE_UNMAKE_FEN_AND_GAME_STATE.md) | State undo stack, repetition tables, and FEN parsing |
-| **Search Engine** | [`08_SEARCH_ENGINE_ARCHITECTURE.md`](docs/08_SEARCH_ENGINE_ARCHITECTURE.md) | Search controller structure and limit management |
-| | [`09_NEGAMAX_ALPHA_BETA_AND_ITERATIVE_DEEPENING.md`](docs/09_NEGAMAX_ALPHA_BETA_AND_ITERATIVE_DEEPENING.md) | Negamax mathematical proofs and checkmate scoring |
-| | [`10_QUIESCENCE_TRANSPOSITION_AND_HASHING.md`](docs/10_QUIESCENCE_TRANSPOSITION_AND_HASHING.md) | Horizon stabilization and Zobrist TT replacement policies |
-| | [`11_MOVE_ORDERING_AND_SEARCH_OPTIMIZATIONS.md`](docs/11_MOVE_ORDERING_AND_SEARCH_OPTIMIZATIONS.md) | MVV-LVA, killer moves, history tables, RFP, LMR |
-| **Heuristic System**| [`12_HEURISTIC_SYSTEM_SPECIFICATION.md`](docs/12_HEURISTIC_SYSTEM_SPECIFICATION.md) | Feature extraction normalization and scoring contracts |
-| | [`13_HEURISTIC_FEATURE_DEFINITIONS.md`](docs/13_HEURISTIC_FEATURE_DEFINITIONS.md) | Formulas for king safety, pawn structure, and mobility |
-| | [`14_GAME_PHASE_AND_TAPERED_EVALUATION.md`](docs/14_GAME_PHASE_AND_TAPERED_EVALUATION.md) | Game phase calculation and continuous linear interpolation |
-| | [`15_HEURISTIC_TUNING_AND_EXPERIMENTATION.md`](docs/15_HEURISTIC_TUNING_AND_EXPERIMENTATION.md) | Parameter tuning methodology and match verification |
-| **Deployment** | [`16_UCI_LICHESS_TESTING_AND_DEPLOYMENT.md`](docs/16_UCI_LICHESS_TESTING_AND_DEPLOYMENT.md) | UCI protocol handler and Lichess stream integration |
-| | [`17_DEVELOPMENT_ROADMAP_AND_RELEASE_PROCESS.md`](docs/17_DEVELOPMENT_ROADMAP_AND_RELEASE_PROCESS.md) | Release gates and milestone exit criteria |
-| | [`18_TESTING_PLAYING_AND_BENCHMARKING_GUIDE.md`](docs/18_TESTING_PLAYING_AND_BENCHMARKING_GUIDE.md) | Complete benchmarking manual and matchmaking guide |
-| | [`19_OFFICIAL_CHANGES_AND_TUNING_LOG.md`](docs/19_OFFICIAL_CHANGES_AND_TUNING_LOG.md) | Historical tuning register tracking architectural milestones |
+| Group | Documents |
+| :--- | :--- |
+| **Foundation** | [`00_PROJECT_CHARTER.md`](docs/00_PROJECT_CHARTER.md) · [`01_PROJECT_REQUIREMENTS.md`](docs/01_PROJECT_REQUIREMENTS.md) · [`02_SCOPE_CONSTRAINTS_AND_ASSUMPTIONS.md`](docs/02_SCOPE_CONSTRAINTS_AND_ASSUMPTIONS.md) · [`03_DESIGN_DECISIONS.md`](docs/03_DESIGN_DECISIONS.md) |
+| **Chess Core** | [`04_SYSTEM_ARCHITECTURE.md`](docs/04_SYSTEM_ARCHITECTURE.md) · [`05_DATA_MODEL_AND_POSITION_REPRESENTATION.md`](docs/05_DATA_MODEL_AND_POSITION_REPRESENTATION.md) · [`06_MOVE_REPRESENTATION_AND_MOVE_GENERATION.md`](docs/06_MOVE_REPRESENTATION_AND_MOVE_GENERATION.md) · [`07_MAKE_UNMAKE_FEN_AND_GAME_STATE.md`](docs/07_MAKE_UNMAKE_FEN_AND_GAME_STATE.md) |
+| **Search Engine** | [`08_SEARCH_ENGINE_ARCHITECTURE.md`](docs/08_SEARCH_ENGINE_ARCHITECTURE.md) · [`09_NEGAMAX_ALPHA_BETA_AND_ITERATIVE_DEEPENING.md`](docs/09_NEGAMAX_ALPHA_BETA_AND_ITERATIVE_DEEPENING.md) · [`10_QUIESCENCE_TRANSPOSITION_AND_HASHING.md`](docs/10_QUIESCENCE_TRANSPOSITION_AND_HASHING.md) · [`11_MOVE_ORDERING_AND_SEARCH_OPTIMIZATIONS.md`](docs/11_MOVE_ORDERING_AND_SEARCH_OPTIMIZATIONS.md) |
+| **Evaluation** | [`12_HEURISTIC_SYSTEM_SPECIFICATION.md`](docs/12_HEURISTIC_SYSTEM_SPECIFICATION.md) · [`13_HEURISTIC_FEATURE_DEFINITIONS.md`](docs/13_HEURISTIC_FEATURE_DEFINITIONS.md) · [`14_GAME_PHASE_AND_TAPERED_EVALUATION.md`](docs/14_GAME_PHASE_AND_TAPERED_EVALUATION.md) · [`15_HEURISTIC_TUNING_AND_EXPERIMENTATION.md`](docs/15_HEURISTIC_TUNING_AND_EXPERIMENTATION.md) |
+| **Deployment** | [`16_UCI_LICHESS_TESTING_AND_DEPLOYMENT.md`](docs/16_UCI_LICHESS_TESTING_AND_DEPLOYMENT.md) · [`17_DEVELOPMENT_ROADMAP_AND_RELEASE_PROCESS.md`](docs/17_DEVELOPMENT_ROADMAP_AND_RELEASE_PROCESS.md) · [`18_TESTING_PLAYING_AND_BENCHMARKING_GUIDE.md`](docs/18_TESTING_PLAYING_AND_BENCHMARKING_GUIDE.md) · [`19_OFFICIAL_CHANGES_AND_TUNING_LOG.md`](docs/19_OFFICIAL_CHANGES_AND_TUNING_LOG.md) |
 
 ---
 
-## License
+## Security, Contributing & License
 
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+- **Security & Contributing:** See [`SECURITY.md`](SECURITY.md), [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), and [`SUPPORT.md`](SUPPORT.md).
+- **License:** Released under the [MIT License](LICENSE).

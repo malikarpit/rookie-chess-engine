@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Advisory (Private)
+    url: https://github.com/malikarpit/rookie-chess-engine/security/advisories/new
+    about: Report security concerns privately.
