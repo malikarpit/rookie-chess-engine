@@ -3,19 +3,19 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Rookie — Grandmaster Broadcast &amp; C++20 Chess Engine Studio</title>
+  <title>Rookie — Classical C++20 Chess Engine Studio</title>
   <meta
     name="description"
-    content="Interactive warm alabaster and walnut analysis studio for Rookie (~2470 Elo C++20 UCI chess engine): live BigInt 64-bit magic bitboard board, 9-feature continuous tapered eval radar & broadcast bar, 4,220-game Stockfish Elo chart, and 16-byte TTEntry layout."
+    content="Interactive chess monograph and analysis studio for Rookie (~2470 Elo C++20 UCI chess engine): live BigInt 64-bit magic bitboard board, 9-feature tapered eval radar, 4,220-game Stockfish Elo chart, and 16-byte TTEntry layout."
   />
   <meta name="color-scheme" content="light" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23fbf8f1' stroke='%23e4dccb' stroke-width='2'/%3E%3Cpath d='M20 50h24v-6H20v6zm3-10h18l-2-18h4v-8h-5v4h-4v-4h-4v4h-4v-4h-5v8h4l-2 18z' fill='%233b281c'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23211712'/%3E%3Cpath d='M20 50h24v-6H20v6zm3-10h18l-2-18h4v-8h-5v4h-4v-4h-4v4h-4v-4h-5v8h4l-2 18z' fill='%23e5be78'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to studio</a>
 
-  <!-- Tournament Broadcast Masthead -->
+  <!-- Crisp Editorial Masthead -->
   <header class="masthead" role="banner">
     <div class="shell mast-inner">
       <a class="brand" href="#top" aria-label="Rookie Home">
@@ -30,21 +30,22 @@
         <a href="#bitboard">Bitboard Lab</a>
         <a href="#tapered">Tapered Eval</a>
         <a href="#elo">Elo &amp; NPS</a>
-        <a href="#architecture">TT &amp; Quick Start</a>
+        <a href="#architecture">TT &amp; Build</a>
       </nav>
 
       <div class="mast-actions">
-        <button type="button" class="btn-brass-ghost" popovertarget="harnessPop">Audit Harness</button>
-        <button type="button" class="btn-brass-ghost" id="openNnueBtn">Phase II: NNUE</button>
-        <a class="btn-brass" href="https://github.com/malikarpit/rookie-chess-engine" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <button type="button" class="btn-outline" popovertarget="harnessPop">Audit Harness</button>
+        <button type="button" class="btn-outline" id="openNnueBtn">Phase II: NNUE</button>
+        <a class="btn-walnut" href="https://github.com/malikarpit/rookie-chess-engine" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
       </div>
     </div>
+    <div class="read-progress" id="readProgress" aria-hidden="true"></div>
   </header>
 
   <!-- Native Popover API: Match Harness & Audit Trail -->
   <div id="harnessPop" popover="auto" class="brass-popover">
     <div class="pop-head">
-      <span class="kicker">CONTROLLED MATCH HARNESS</span>
+      <span class="sec-kicker mono">CONTROLLED MATCH HARNESS</span>
       <button type="button" class="pop-close" popovertarget="harnessPop" popovertargetaction="hide" aria-label="Close">×</button>
     </div>
     <p>Every 50-game Stockfish tier run uses identical fixed conditions to eliminate color bias and opening memorization:</p>
@@ -57,59 +58,69 @@
   </div>
 
   <main id="main">
-    <!-- Hero Broadcast Strip -->
+    <!-- Hero: Subtle Bone Paper Left + Deep Espresso Scorecard Slab Right -->
     <section id="top" class="hero">
       <div class="shell hero-grid">
-        <div>
-          <span class="kicker">ZERO-DEPENDENCY CLASSICAL C++20 UCI ENGINE</span>
-          <h1>Pure search discipline.<br /><span class="brass-text">~2470 Elo</span> without a neural net.</h1>
+        <div class="hero-copy">
+          <p class="eyebrow mono">ZERO-DEPENDENCY CLASSICAL C++20 UCI ENGINE</p>
+          <h1>Pure search discipline. ~2470 Elo without a neural net.</h1>
           <p class="hero-lead">
-            Built from first principles with 64-bit magic bitboards, Principal Variation Search, a 16-byte packed Zobrist transposition table, and a 9-feature continuous phase-tapered heuristic—validated across <strong>4,220+ calibrated Stockfish games</strong>.
+            Built from first principles with 64-bit magic bitboards, Principal Variation Search, a 16-byte packed Zobrist transposition table, and a 9-feature continuous phase-tapered heuristic — validated across <strong>4,220+ calibrated Stockfish games</strong>.
           </p>
           <div class="hero-cta">
-            <a class="btn-brass btn-lg" href="#bitboard">Play the Bitboard Lab</a>
-            <button type="button" class="btn-brass-ghost btn-lg" id="heroNnueBtn">Read Phase II: NNUE Plan</button>
+            <a class="btn-walnut btn-lg" href="#bitboard">Play the Bitboard Lab</a>
+            <button type="button" class="btn-outline btn-lg" id="heroNnueBtn">Read Phase II: NNUE Plan</button>
           </div>
         </div>
 
+        <!-- Deep Anchor Island: Empirical Match Scorecard -->
         <aside class="scorecard" aria-label="Verified engine benchmarks">
-          <a class="sc-cell" href="https://github.com/malikarpit/rookie-chess-engine/blob/main/tournament_logs/stockfish_2400/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md" target="_blank" rel="noopener noreferrer">
-            <span class="kicker">SF 2400 PEAK</span>
-            <strong class="mono">~2470</strong>
-            <span>21/24 runs ≥ 50% · Runs 34 &amp; 39 ↗</span>
-          </a>
-          <a class="sc-cell" href="https://github.com/malikarpit/rookie-chess-engine/blob/main/tournament_logs/realtime_eval_60s/match_10g_60s_run2.md" target="_blank" rel="noopener noreferrer">
-            <span class="kicker">60S REAL-TIME</span>
-            <strong class="mono">70.0%</strong>
-            <span>11W–3L–6D · full PGNs ↗</span>
-          </a>
-          <a class="sc-cell" href="https://github.com/malikarpit/rookie-chess-engine/actions/runs/50342567809" target="_blank" rel="noopener noreferrer">
-            <span class="kicker">RELEASE NPS</span>
-            <strong class="mono">3.16M</strong>
-            <span>1.64M startpos D9 · R+P 3.16M ↗</span>
-          </a>
-          <a class="sc-cell" href="https://github.com/malikarpit/rookie-chess-engine/actions/runs/50342567809" target="_blank" rel="noopener noreferrer">
-            <span class="kicker">CI SUITE</span>
-            <strong class="mono">514</strong>
-            <span>489 CTest + 25 Pytest ✓ ↗</span>
-          </a>
+          <div class="sc-head mono">
+            <span>VERIFIED BENCHMARKS</span>
+            <span class="sc-meta">CI #50342567809 ✓</span>
+          </div>
+          <div class="sc-grid">
+            <a class="sc-cell" href="https://github.com/malikarpit/rookie-chess-engine/blob/main/tournament_logs/stockfish_2400/TOURNAMENT_EVOLUTION_AND_ITERATION_ANALYSIS.md" target="_blank" rel="noopener noreferrer">
+              <span class="sc-lbl mono">SF 2400 PEAK</span>
+              <strong class="mono">~2470</strong>
+              <span class="sc-sub">21/24 runs ≥ 50% · Runs 34 &amp; 39 ↗</span>
+            </a>
+            <a class="sc-cell" href="https://github.com/malikarpit/rookie-chess-engine/blob/main/tournament_logs/realtime_eval_60s/match_10g_60s_run2.md" target="_blank" rel="noopener noreferrer">
+              <span class="sc-lbl mono">60S REAL-TIME</span>
+              <strong class="mono sc-accent">70.0%</strong>
+              <span class="sc-sub">11W–3L–6D · full PGNs ↗</span>
+            </a>
+            <a class="sc-cell" href="https://github.com/malikarpit/rookie-chess-engine/actions/runs/50342567809" target="_blank" rel="noopener noreferrer">
+              <span class="sc-lbl mono">RELEASE NPS</span>
+              <strong class="mono">3.16M</strong>
+              <span class="sc-sub">1.64M startpos D9 · R+P 3.16M ↗</span>
+            </a>
+            <a class="sc-cell" href="https://github.com/malikarpit/rookie-chess-engine/actions/runs/50342567809" target="_blank" rel="noopener noreferrer">
+              <span class="sc-lbl mono">CI SUITE</span>
+              <strong class="mono">514</strong>
+              <span class="sc-sub">489 CTest + 25 Pytest ✓ ↗</span>
+            </a>
+          </div>
         </aside>
       </div>
     </section>
 
-    <!-- 01: Tactile 8x8 Magic Bitboard Board + Live 64-Bit Register -->
-    <section id="bitboard" class="band reveal-band">
+    <!-- 01: Subtle Light Surface — Tactile 8x8 Magic Bitboard Board + 64-Bit Register -->
+    <section id="bitboard" class="band">
       <div class="shell">
         <div class="band-head">
           <div>
-            <span class="kicker">01 · INTERACTIVE BITWISE ENGINE</span>
+            <span class="sec-kicker mono">01 / INTERACTIVE BITWISE ENGINE</span>
             <h2>Tactile 8×8 Magic Bitboard &amp; 64-Bit Register</h2>
-            <p>Click squares to move the piece or toggle blockers (<code>Shift+click</code> toggles blockers directly). Attack rays compute live with native <code>BigInt</code> 64-bit arithmetic.</p>
+            <p>Click squares to move the piece or toggle blockers (<code>Shift+click</code> toggles directly). Hover to track rank/file coordinates while <code>BigInt</code> 64-bit arithmetic updates live.</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn-outline btn-sm" id="autoTourBtn" aria-pressed="false">Auto-Tour</button>
           </div>
         </div>
 
-        <div class="felt-panel board-layout">
-          <!-- Left: 8x8 Board -->
+        <div class="panel board-layout reveal-card">
+          <!-- Left: Walnut-Framed 8x8 Board -->
           <div class="board-col">
             <div class="board-toolbar">
               <div class="seg-group" role="group" aria-label="Piece selector">
@@ -131,10 +142,11 @@
 
             <div class="board-footer">
               <div class="seg-group">
-                <button type="button" class="btn-brass-ghost btn-sm" id="presetKiwipete">Kiwipete Blockers</button>
-                <button type="button" class="btn-brass-ghost btn-sm" id="clearBlockers">Clear Blockers</button>
+                <button type="button" class="btn-outline btn-sm" id="presetKiwipete">Kiwipete Bishop</button>
+                <button type="button" class="btn-outline btn-sm" id="clearBlockers">Clear Blockers</button>
               </div>
               <div class="board-legend mono">
+                <span id="hoverCoord">hover: —</span>
                 <span><i class="lg-atk"></i>Attack</span>
                 <span><i class="lg-blk"></i>Blocker</span>
               </div>
@@ -150,11 +162,11 @@
               </div>
               <div class="rstat">
                 <span>POPCOUNT (ATTACKS)</span>
-                <strong id="bbPop">11 squares</strong>
+                <strong id="bbPop">9 squares</strong>
               </div>
               <div class="rstat">
                 <span>BLOCKERS HIT</span>
-                <strong id="bbHits">3 rays stopped</strong>
+                <strong id="bbHits">3 blockers hit</strong>
               </div>
             </div>
 
@@ -185,13 +197,13 @@
       </div>
     </section>
 
-    <!-- 02: 9-Feature Continuous Tapered Eval Studio + Broadcast Eval Bar + Polar Radar SVG -->
-    <section id="tapered" class="band band-tint reveal-band">
+    <!-- 02: Subtle Warm Tint Surface — 9-Feature Continuous Tapered Eval Studio -->
+    <section id="tapered" class="band band-subtle">
       <div class="shell">
         <div class="band-head">
           <div>
-            <span class="kicker">02 · CONTINUOUS PHASE INTERPOLATION</span>
-            <h2>9-Feature Tapered Evaluation &amp; Broadcast Eval Bar</h2>
+            <span class="sec-kicker mono">02 / CONTINUOUS PHASE INTERPOLATION</span>
+            <h2>9-Feature Tapered Evaluation &amp; Eval Bar</h2>
             <p>Mirrors Rookie's exact linear taper across remaining non-pawn material: <code>Score = (MG × Phase + EG × (24 − Phase)) / 24</code>.</p>
           </div>
           <div class="seg-group" role="group" aria-label="Evaluation presets">
@@ -201,13 +213,13 @@
           </div>
         </div>
 
-        <div class="felt-panel eval-layout">
-          <!-- Left: Live Broadcast Eval Bar + Controls -->
+        <div class="panel eval-layout reveal-card">
+          <!-- Left: Broadcast Eval Bar + Controls -->
           <div class="eval-controls">
             <div class="broadcast-bar-wrap">
               <div class="bb-head mono">
                 <span>WHITE</span>
-                <strong id="evalHeadline">+0.46 (46 cp)</strong>
+                <strong id="evalHeadline">+0.46 (+46 cp)</strong>
                 <span>BLACK</span>
               </div>
               <div class="eval-bar" role="progressbar" aria-label="White versus Black evaluation balance">
@@ -231,7 +243,7 @@
             <div id="featureSliders" class="feature-sliders"></div>
           </div>
 
-          <!-- Right: 9-Axis Polar / Radar SVG -->
+          <!-- Right: 9-Axis Polar Radar SVG -->
           <div class="radar-col">
             <svg id="radarSvg" viewBox="0 0 420 380" width="420" height="380" role="img" aria-label="9-axis tapered evaluation radar chart"></svg>
             <div class="radar-legend mono">
@@ -243,28 +255,28 @@
       </div>
     </section>
 
-    <!-- 03: 4,220-Game Stockfish Elo Progression & Release NPS Charts -->
-    <section id="elo" class="band reveal-band">
+    <!-- 03: FULL-BLEED DEEP WALNUT BAND — Empirical Stockfish Elo & Release NPS -->
+    <section id="elo" class="band band-deep">
       <div class="shell">
         <div class="band-head">
           <div>
-            <span class="kicker">03 · REPEATED EMPIRICAL EVIDENCE</span>
+            <span class="sec-kicker-dark mono">03 / EMPIRICAL MATCH DATA ROOM</span>
             <h2>4,220+ Stockfish Games &amp; Single-Threaded Release NPS</h2>
-            <p>Hover any milestone on the calibration curve to inspect exact <code>W–L–D</code> records, score %, and Elo deltas from the repository audit logs.</p>
+            <p>Hover or click any milestone on the calibration curve to lock the crosshair guide and inspect exact <code>W–L–D</code> records and Elo deltas from the repository PGN logs.</p>
           </div>
         </div>
 
-        <div class="charts-grid">
-          <div class="felt-panel chart-box">
+        <div class="charts-grid reveal-card">
+          <div class="deep-panel chart-box">
             <div class="cb-head">
-              <h3>Elo Progression (SF 2000 → SF 2400 → 60s Real-Time)</h3>
-              <span class="mono cb-meta">12 verified milestones</span>
+              <h3>Elo Progression (SF 2000 → SF 2400 → 60s RT)</h3>
+              <span class="mono cb-meta">13 verified milestones</span>
             </div>
             <svg id="eloSvg" viewBox="0 0 600 280" width="600" height="280" role="img" aria-label="Stockfish Elo calibration progression line chart"></svg>
             <div id="eloTooltip" class="chart-tip mono">Hover any point to inspect exact W–L–D &amp; milestone</div>
           </div>
 
-          <div class="felt-panel chart-box">
+          <div class="deep-panel chart-box">
             <div class="cb-head">
               <h3>Release Throughput (Nodes / Second)</h3>
               <span class="mono cb-meta">-O3 · Apple Silicon</span>
@@ -276,37 +288,37 @@
       </div>
     </section>
 
-    <!-- 04: 16-Byte Packed Zobrist TTEntry + Quick Start -->
-    <section id="architecture" class="band band-tint reveal-band">
+    <!-- 04: Subtle Light Surface — 16-Byte TTEntry + Deep Terminal -->
+    <section id="architecture" class="band">
       <div class="shell">
         <div class="band-head">
           <div>
-            <span class="kicker">04 · CACHE-ALIGNED STORAGE &amp; REPRODUCIBILITY</span>
+            <span class="sec-kicker mono">04 / CACHE-ALIGNED STORAGE &amp; REPRODUCIBILITY</span>
             <h2>16-Byte Packed <code>TTEntry</code> (4 entries per 64B cache line)</h2>
           </div>
           <a class="src-link mono" href="https://github.com/malikarpit/rookie-chess-engine/blob/main/src/search/tt.hpp#L42-L52" target="_blank" rel="noopener noreferrer">src/search/tt.hpp#L42 ↗</a>
         </div>
 
-        <div class="felt-panel tt-panel">
+        <div class="panel tt-panel reveal-card">
           <div class="tt-strip mono">
-            <div class="tt-cell tt-8"><span>bytes 0..7 (8B)</span><strong>key</strong><small>uint64_t Zobrist</small></div>
-            <div class="tt-cell tt-2"><span>8..9 (2B)</span><strong>best_move</strong><small>Move</small></div>
-            <div class="tt-cell tt-2"><span>10..11 (2B)</span><strong>score</strong><small>int16_t</small></div>
-            <div class="tt-cell tt-1"><span>12 (1B)</span><strong>depth</strong><small>int8_t</small></div>
-            <div class="tt-cell tt-1"><span>13 (1B)</span><strong>bound</strong><small>Bound</small></div>
-            <div class="tt-cell tt-1"><span>14 (1B)</span><strong>age</strong><small>uint8_t</small></div>
-            <div class="tt-cell tt-1"><span>15 (1B)</span><strong>pad</strong><small>uint8_t</small></div>
+            <div class="tt-cell"><span>bytes 0..7 (8B)</span><strong>key</strong><small>uint64_t Zobrist</small></div>
+            <div class="tt-cell"><span>8..9 (2B)</span><strong>best_move</strong><small>Move</small></div>
+            <div class="tt-cell"><span>10..11 (2B)</span><strong>score</strong><small>int16_t</small></div>
+            <div class="tt-cell"><span>12 (1B)</span><strong>depth</strong><small>int8_t</small></div>
+            <div class="tt-cell"><span>13 (1B)</span><strong>bound</strong><small>Bound</small></div>
+            <div class="tt-cell"><span>14 (1B)</span><strong>age</strong><small>uint8_t</small></div>
+            <div class="tt-cell"><span>15 (1B)</span><strong>pad</strong><small>uint8_t</small></div>
           </div>
           <div class="tt-assert mono">static_assert(sizeof(TTEntry) == 16, "TTEntry must be exactly 16 bytes for optimal cache alignment");</div>
         </div>
 
-        <div class="felt-panel qs-panel">
+        <div class="qs-terminal reveal-card">
           <div class="qs-head">
-            <div class="seg-group" role="tablist" aria-label="Quick start tabs">
-              <button type="button" class="seg-btn is-active" data-qs="build" role="tab" aria-selected="true">Build &amp; Test</button>
-              <button type="button" class="seg-btn" data-qs="uci" role="tab" aria-selected="false">UCI Benchmark</button>
+            <div class="qs-tabs" role="tablist" aria-label="Quick start tabs">
+              <button type="button" class="qs-tab is-active" data-qs="build" role="tab" aria-selected="true">Build &amp; Test</button>
+              <button type="button" class="qs-tab" data-qs="uci" role="tab" aria-selected="false">UCI Benchmark</button>
             </div>
-            <button type="button" class="btn-brass-ghost btn-sm" id="copyQsBtn">Copy</button>
+            <button type="button" class="btn-ghost-dark btn-sm" id="copyQsBtn">Copy</button>
           </div>
           <pre id="qsCode" class="qs-pre mono" tabindex="0"></pre>
         </div>
@@ -330,10 +342,10 @@
   <dialog id="nnueDialog" closedby="any" class="nnue-dialog" aria-labelledby="nnueTitle">
     <div class="dlg-head">
       <div>
-        <span class="kicker">PHASE II ROADMAP</span>
+        <span class="sec-kicker mono">PHASE II ROADMAP</span>
         <h2 id="nnueTitle">Hybrid Neural Evaluation (NNUE)</h2>
       </div>
-      <form method="dialog"><button type="submit" class="btn-brass-ghost btn-sm">Close ×</button></form>
+      <form method="dialog"><button type="submit" class="btn-outline btn-sm">Close ×</button></form>
     </div>
     <div class="dlg-body">
       <p>Having mapped the linear evaluation ceiling in <code>STRATEGIC_PIVOT_RUN51_TO_RUN52.md</code>, Phase II brings machine learning directly into leaf evaluation without surrendering million-NPS speed:</p>
@@ -354,6 +366,6 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=5" defer></script>
+  <script src="./app.js?v=6" defer></script>
 </body>
 </html>

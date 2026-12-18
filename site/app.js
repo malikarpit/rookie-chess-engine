@@ -1,24 +1,30 @@
-/* Rookie Grandmaster Broadcast Studio — Interactive Client Engine (BigInt 64-bit) */
+/* Rookie v6 — Interactive Chess Studio Engine (BigInt 64-bit) */
 (function () {
   "use strict";
 
   const $ = (id) => document.getElementById(id);
+  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
   const PIECE_GLYPHS = { rook: "\u265C", bishop: "\u265D", queen: "\u265B", knight: "\u265E", king: "\u265A" };
   const sqName = (sq) => `${FILES[sq & 7]}${(sq >> 3) + 1}`;
 
-  const runTransition = (fn) => {
-    if (typeof document.startViewTransition === "function") document.startViewTransition(fn);
-    else fn();
-  };
-
   /* =========================================================================
-     01: Tactile 8x8 Magic Bitboard Board (True BigInt 64-bit)
+     01: Tactile 8x8 Magic Bitboard Board (True BigInt 64-bit + Auto-Tour)
      ========================================================================= */
   let activePiece = "rook";
   let clickMode = "move";
   let pieceSq = 27; // d4
-  let blockers = new Set([29, 30, 51, 19, 11]); // f4, g4, d7, d3, d2
+  let blockers = new Set([29, 30, 51, 19, 11]);
+  let tourTimer = null;
+  let tourIdx = 0;
+
+  const TOUR_STOPS = [
+    { piece: "rook", sq: 27, blk: [29, 30, 51, 19, 11] },
+    { piece: "bishop", sq: 28, blk: [10, 12, 19, 37, 42, 46, 51, 52] },
+    { piece: "queen", sq: 35, blk: [19, 38, 49, 53, 33] },
+    { piece: "knight", sq: 0, blk: [10, 17] },
+    { piece: "king", sq: 36, blk: [27, 44, 37] },
+  ];
 
   function computeAttacks(piece, sq, blockerSet) {
     const r0 = sq >> 3;
@@ -68,13 +74,23 @@
     return { mask, hits };
   }
 
+  function stopTour() {
+    if (!tourTimer) return;
+    clearInterval(tourTimer);
+    tourTimer = null;
+    const btn = $("autoTourBtn");
+    btn.setAttribute("aria-pressed", "false");
+    btn.textContent = "Auto-Tour";
+  }
+
   function renderBitboard() {
     const { mask, hits } = computeAttacks(activePiece, pieceSq, blockers);
     const board = $("chessBoard");
     board.innerHTML = "";
     const attacked = [];
+    const pr = pieceSq >> 3;
+    const pf = pieceSq & 7;
 
-    // Render rank 8 down to rank 1
     for (let r = 7; r >= 0; r--) {
       for (let f = 0; f < 8; f++) {
         const sq = (r << 3) | f;
@@ -87,9 +103,15 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = `sq ${isLight ? "sq-l" : "sq-d"}`;
+        btn.dataset.r = String(r);
+        btn.dataset.f = String(f);
         if (isPiece) btn.classList.add("is-piece");
         if (isBlk) { btn.classList.add("is-blk"); if (isAtk) btn.classList.add("is-blk-hit"); }
-        else if (isAtk && !isPiece) btn.classList.add("is-atk");
+        else if (isAtk && !isPiece) {
+          btn.classList.add("is-atk");
+          const dist = Math.max(Math.abs(r - pr), Math.abs(f - pf));
+          btn.style.setProperty("--d", String(dist));
+        }
 
         btn.setAttribute("role", "gridcell");
         btn.setAttribute("aria-label", `${sqName(sq)}${isPiece ? " piece" : isBlk ? " blocker" : isAtk ? " attacked" : ""}`);
@@ -109,7 +131,15 @@
           btn.appendChild(fc);
         }
 
+        btn.addEventListener("pointerenter", () => {
+          $("hoverCoord").textContent = `hover: ${sqName(sq)} (bit ${sq})`;
+          board.querySelectorAll(".sq").forEach((c) => {
+            c.classList.toggle("is-cross", c.dataset.r === String(r) || c.dataset.f === String(f));
+          });
+        });
+
         btn.addEventListener("click", (e) => {
+          stopTour();
           const toggleBlk = e.shiftKey || clickMode === "blocker";
           if (toggleBlk) {
             if (sq === pieceSq) return;
@@ -125,13 +155,17 @@
       }
     }
 
+    board.onpointerleave = () => {
+      $("hoverCoord").textContent = "hover: —";
+      board.querySelectorAll(".sq.is-cross").forEach((c) => c.classList.remove("is-cross"));
+    };
+
     $("bbSq").textContent = `${sqName(pieceSq)} (bit ${pieceSq})`;
     $("bbPop").textContent = `${attacked.length} squares`;
     $("bbHits").textContent = `${hits} blocker${hits === 1 ? "" : "s"} hit`;
     $("bbHex").textContent = `0x${mask.toString(16).padStart(16, "0").toUpperCase()}ULL`;
     $("bbList").textContent = attacked.length ? attacked.join(" · ") : "(none)";
 
-    // Live 64-bit register (bit 63 -> bit 0)
     const reg = $("bitRegister");
     reg.innerHTML = "";
     for (let bit = 63; bit >= 0; bit--) {
@@ -146,41 +180,62 @@
     }
   }
 
+  $("autoTourBtn").addEventListener("click", () => {
+    if (tourTimer) { stopTour(); return; }
+    const btn = $("autoTourBtn");
+    btn.setAttribute("aria-pressed", "true");
+    btn.textContent = "Stop Tour";
+    const stepTour = () => {
+      tourIdx = (tourIdx + 1) % TOUR_STOPS.length;
+      const stop = TOUR_STOPS[tourIdx];
+      activePiece = stop.piece;
+      pieceSq = stop.sq;
+      blockers = new Set(stop.blk);
+      document.querySelectorAll("[data-piece]").forEach((x) => x.classList.toggle("is-active", x.dataset.piece === activePiece));
+      renderBitboard();
+    };
+    stepTour();
+    tourTimer = setInterval(stepTour, 2200);
+  });
+
   document.querySelectorAll("[data-piece]").forEach((b) => {
-    b.addEventListener("click", () => runTransition(() => {
+    b.addEventListener("click", () => {
+      stopTour();
       activePiece = b.dataset.piece;
       document.querySelectorAll("[data-piece]").forEach((x) => x.classList.toggle("is-active", x === b));
       renderBitboard();
-    }));
+    });
   });
   document.querySelectorAll("[data-mode]").forEach((b) => {
     b.addEventListener("click", () => {
+      stopTour();
       clickMode = b.dataset.mode;
       document.querySelectorAll("[data-mode]").forEach((x) => x.classList.toggle("is-active", x === b));
     });
   });
   $("presetKiwipete").addEventListener("click", () => {
+    stopTour();
     activePiece = "bishop";
-    pieceSq = 28; // e4
+    pieceSq = 28;
     blockers = new Set([10, 12, 19, 37, 42, 46, 51, 52]);
     document.querySelectorAll("[data-piece]").forEach((x) => x.classList.toggle("is-active", x.dataset.piece === "bishop"));
     renderBitboard();
   });
-  $("clearBlockers").addEventListener("click", () => { blockers.clear(); renderBitboard(); });
+  $("clearBlockers").addEventListener("click", () => { stopTour(); blockers.clear(); renderBitboard(); });
 
   /* =========================================================================
      02: 9-Feature Continuous Tapered Evaluation + Radar SVG
      ========================================================================= */
   const FEATURES = [
-    { key: "mat", label: "Material", mg: 0, eg: 0 },
-    { key: "pst", label: "PST", mg: 18, eg: 8 },
-    { key: "pawn", label: "Pawns", mg: 10, eg: 34 },
-    { key: "king", label: "King Safety", mg: 26, eg: -6 },
-    { key: "mob", label: "Mobility", mg: 22, eg: 14 },
-    { key: "rook", label: "Rook Files", mg: 14, eg: 24 },
-    { key: "bp", label: "Bishop Pair", mg: 24, eg: 32 },
-    { key: "ctr", label: "Center", mg: 16, eg: 4 },
-    { key: "trop", label: "Tropism", mg: 12, eg: 10 },
+    { key: "mat", label: "Material" },
+    { key: "pst", label: "PST" },
+    { key: "pawn", label: "Pawns" },
+    { key: "king", label: "King Safety" },
+    { key: "mob", label: "Mobility" },
+    { key: "rook", label: "Rook Files" },
+    { key: "bp", label: "Bishop Pair" },
+    { key: "ctr", label: "Center" },
+    { key: "trop", label: "Tropism" },
   ];
   const EVAL_PRESETS = {
     opening: { phase: 22, vals: { mat: 0, pst: 18, pawn: 6, king: 10, mob: 14, rook: 4, bp: 0, ctr: 20, trop: 0 } },
@@ -220,7 +275,6 @@
     $("evalHeadline").textContent = `${score >= 0 ? "+" : ""}${(score / 100).toFixed(2)} (${score >= 0 ? "+" : ""}${score} cp)`;
     $("evalWhiteFill").style.width = `${pctW}%`;
 
-    // 9-axis Polar Radar SVG
     const svg = $("radarSvg");
     const NS = "http://www.w3.org/2000/svg";
     svg.innerHTML = "";
@@ -237,17 +291,17 @@
         const ang = (Math.PI * 2 * i) / FEATURES.length - Math.PI / 2;
         return `${(cx + Math.cos(ang) * R * rFrac).toFixed(1)},${(cy + Math.sin(ang) * R * rFrac).toFixed(1)}`;
       }).join(" ");
-      svg.appendChild(mk("polygon", { points: pts, fill: "none", stroke: "rgba(28,25,23,0.14)", "stroke-width": 1 }));
+      svg.appendChild(mk("polygon", { points: pts, fill: "none", stroke: "rgba(27,22,19,0.14)", "stroke-width": 1 }));
     });
 
     FEATURES.forEach((f, i) => {
       const ang = (Math.PI * 2 * i) / FEATURES.length - Math.PI / 2;
       const x2 = cx + Math.cos(ang) * R;
       const y2 = cy + Math.sin(ang) * R;
-      svg.appendChild(mk("line", { x1: cx, y1: cy, x2, y2, stroke: "rgba(28,25,23,0.12)" }));
+      svg.appendChild(mk("line", { x1: cx, y1: cy, x2, y2, stroke: "rgba(27,22,19,0.12)" }));
       const lx = cx + Math.cos(ang) * (R + 24);
       const ly = cy + Math.sin(ang) * (R + 18) + 4;
-      svg.appendChild(mk("text", { x: lx, y: ly, "text-anchor": "middle", fill: "#57534e", "font-family": "JetBrains Mono, monospace", "font-size": 9.5 }, f.label));
+      svg.appendChild(mk("text", { x: lx, y: ly, "text-anchor": "middle", fill: "#5c534a", "font-family": "JetBrains Mono, monospace", "font-size": 9.5 }, f.label));
     });
 
     const poly = (scaleFn, stroke, fill) => {
@@ -276,7 +330,7 @@
   });
 
   /* =========================================================================
-     03: Verified 4,220-Game Elo Progression & Release NPS SVG Charts
+     03: Deep Walnut Empirical Data Room — Elo Line & Release NPS Bars
      ========================================================================= */
   const ELO_POINTS = [
     { lbl: "SF2000 R1", elo: 2021, wld: "21W–18L–11D (53%)", note: "+20.9 Elo · Club tier breakout" },
@@ -294,6 +348,8 @@
     { lbl: "60s RT", elo: 2547, wld: "11W–3L–6D (70%)", note: "20 full-PGN 60s clock games" },
   ];
 
+  let eloPathEl = null;
+
   function renderEloChart() {
     const svg = $("eloSvg");
     const NS = "http://www.w3.org/2000/svg";
@@ -310,34 +366,49 @@
 
     [2000, 2200, 2400, 2550].forEach((e) => {
       const y = mapY(e);
-      svg.appendChild(mk("line", { x1: x0, y1: y, x2: x1, y2: y, stroke: "rgba(28,25,23,0.1)", "stroke-dasharray": "3 4" }));
-      svg.appendChild(mk("text", { x: x0 - 8, y: y + 4, "text-anchor": "end", fill: "#57534e", "font-family": "JetBrains Mono, monospace", "font-size": 10 }, String(e)));
+      svg.appendChild(mk("line", { x1: x0, y1: y, x2: x1, y2: y, stroke: "rgba(248,243,233,0.12)", "stroke-dasharray": "3 4" }));
+      svg.appendChild(mk("text", { x: x0 - 8, y: y + 4, "text-anchor": "end", fill: "#cec2b0", "font-family": "JetBrains Mono, monospace", "font-size": 10 }, String(e)));
     });
 
+    const guideLine = mk("line", { x1: x0, y1: y1, x2: x0, y2: y0, stroke: "rgba(229,190,120,0.4)", "stroke-width": 1.2, "stroke-dasharray": "3 3", opacity: 0 });
+    svg.appendChild(guideLine);
+
     const d = ELO_POINTS.map((p, i) => `${i === 0 ? "M" : "L"} ${mapX(i).toFixed(1)} ${mapY(p.elo).toFixed(1)}`).join(" ");
-    svg.appendChild(mk("path", { d, fill: "none", stroke: "#b45309", "stroke-width": 2.4 }));
+    eloPathEl = mk("path", { d, fill: "none", stroke: "#e5be78", "stroke-width": 2.4, class: "elo-line-path" });
+    svg.appendChild(eloPathEl);
+
+    const ring = mk("circle", { cx: 0, cy: 0, r: 9, fill: "none", stroke: "#e5be78", "stroke-width": 1.5, opacity: 0 });
+    svg.appendChild(ring);
 
     ELO_POINTS.forEach((p, i) => {
       const cx = mapX(i), cy = mapY(p.elo);
       const isPeak = p.elo >= 2470;
-      const dot = mk("circle", { cx, cy, r: isPeak ? 6 : 4.5, fill: isPeak ? "#1f6f4a" : "#b45309", stroke: "#ffffff", "stroke-width": 1.6, style: "cursor:pointer" });
-      dot.addEventListener("mouseenter", () => {
+      const dot = mk("circle", { cx, cy, r: isPeak ? 6 : 4.5, fill: isPeak ? "#4ade80" : "#e5be78", stroke: "#211712", "stroke-width": 1.8, style: "cursor:pointer" });
+      const select = () => {
+        guideLine.setAttribute("x1", cx.toFixed(1));
+        guideLine.setAttribute("x2", cx.toFixed(1));
+        guideLine.setAttribute("opacity", "1");
+        ring.setAttribute("cx", cx.toFixed(1));
+        ring.setAttribute("cy", cy.toFixed(1));
+        ring.setAttribute("opacity", "1");
         $("eloTooltip").textContent = `${p.lbl}: ~${p.elo} Elo · ${p.wld} — ${p.note}`;
-      });
+      };
+      dot.addEventListener("mouseenter", select);
+      dot.addEventListener("click", select);
       svg.appendChild(dot);
       if (i === 0 || i === 2 || i === 6 || i === 12) {
-        svg.appendChild(mk("text", { x: cx, y: 258, "text-anchor": i === 12 ? "end" : "middle", fill: "#57534e", "font-family": "JetBrains Mono, monospace", "font-size": 9 }, p.lbl));
+        svg.appendChild(mk("text", { x: cx, y: 258, "text-anchor": i === 12 ? "end" : "middle", fill: "#cec2b0", "font-family": "JetBrains Mono, monospace", "font-size": 9 }, p.lbl));
       }
     });
   }
 
   function renderNpsChart() {
     const data = [
-      { lbl: "Rook Endgame (P3)", nps: 3.16, col: "#1f6f4a" },
-      { lbl: "Startpos Depth 8", nps: 1.71, col: "#b45309" },
-      { lbl: "Startpos Depth 9", nps: 1.64, col: "#b45309" },
-      { lbl: "Italian Pin D8", nps: 1.63, col: "#b45309" },
-      { lbl: "Kiwipete Tactical", nps: 1.25, col: "#7c583c" },
+      { lbl: "Rook Endgame (P3)", nps: 3.16, col: "#4ade80" },
+      { lbl: "Startpos Depth 8", nps: 1.71, col: "#e5be78" },
+      { lbl: "Startpos Depth 9", nps: 1.64, col: "#e5be78" },
+      { lbl: "Italian Pin D8", nps: 1.63, col: "#e5be78" },
+      { lbl: "Kiwipete Tactical", nps: 1.25, col: "#c49a6c" },
     ];
     const svg = $("npsSvg");
     const NS = "http://www.w3.org/2000/svg";
@@ -350,9 +421,11 @@
     data.forEach((d, i) => {
       const y = 26 + i * 48;
       const w = (d.nps / 3.4) * 320;
-      svg.appendChild(mk("text", { x: 16, y: y + 14, fill: "#1c1917", "font-family": "Inter, sans-serif", "font-size": 12, "font-weight": 600 }, d.lbl));
-      svg.appendChild(mk("rect", { x: 16, y: y + 20, width: 320, height: 18, rx: 3, fill: "#f4efe3", stroke: "rgba(28,25,23,0.12)" }));
-      svg.appendChild(mk("rect", { x: 16, y: y + 20, width: w.toFixed(1), height: 18, rx: 3, fill: d.col }));
+      svg.appendChild(mk("text", { x: 16, y: y + 14, fill: "#f8f3e9", "font-family": "Inter, sans-serif", "font-size": 12, "font-weight": 600 }, d.lbl));
+      svg.appendChild(mk("rect", { x: 16, y: y + 20, width: 320, height: 18, rx: 3, fill: "#17100c", stroke: "rgba(248,243,233,0.12)" }));
+      const bar = mk("rect", { x: 16, y: y + 20, width: w.toFixed(1), height: 18, rx: 3, fill: d.col, class: "nps-bar-fill" });
+      bar.style.setProperty("--bd", `${i * 75}ms`);
+      svg.appendChild(bar);
       svg.appendChild(mk("text", { x: 348, y: y + 34, fill: d.col, "font-family": "JetBrains Mono, monospace", "font-size": 12, "font-weight": 700 }, `${d.nps.toFixed(2)}M NPS`));
     });
   }
@@ -398,6 +471,49 @@ ctest --test-dir build --output-on-failure && pytest tests/test_analytics.py -v`
     setTimeout(() => { b.textContent = "Copy"; }, 1300);
   });
 
+  /* =========================================================================
+     05: Modern Motion & Chrome (Zero Scroll-Height Mutation!)
+     ========================================================================= */
+  const barEl = $("readProgress");
+  let scrollRaf = 0;
+  const updateScrollChrome = () => {
+    scrollRaf = 0;
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    if (barEl) barEl.style.transform = `scaleX(${Math.min(1, Math.max(0, window.scrollY / max)).toFixed(4)})`;
+    const probe = window.scrollY + 140;
+    let activeId = "";
+    document.querySelectorAll("main section[id]").forEach((sec) => {
+      if (sec.offsetTop <= probe) activeId = sec.id;
+    });
+    document.querySelectorAll(".mast-nav a[href^='#']").forEach((a) => {
+      a.classList.toggle("is-current", a.getAttribute("href") === `#${activeId}`);
+    });
+  };
+  window.addEventListener("scroll", () => {
+    if (!scrollRaf) scrollRaf = requestAnimationFrame(updateScrollChrome);
+  }, { passive: true });
+  window.addEventListener("resize", updateScrollChrome, { passive: true });
+
+  document.querySelectorAll("a[href^='#']").forEach((a) => {
+    a.addEventListener("click", (e) => {
+      const id = a.getAttribute("href").slice(1);
+      const target = id ? document.getElementById(id) : null;
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+      history.replaceState(null, "", `#${id}`);
+    });
+  });
+
+  // Pointer spotlight tracking on dark scorecard cells
+  document.querySelectorAll(".sc-cell").forEach((el) => {
+    el.addEventListener("pointermove", (e) => {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(0)}px`);
+      el.style.setProperty("--my", `${(e.clientY - r.top).toFixed(0)}px`);
+    });
+  });
+
   /* Initial Render */
   renderBitboard();
   buildFeatureSliders();
@@ -405,4 +521,42 @@ ctest --test-dir build --output-on-failure && pytest tests/test_analytics.py -v`
   renderEloChart();
   renderNpsChart();
   renderQs();
+  updateScrollChrome();
+
+  // One-shot IntersectionObserver reveals (never hides on scroll up!)
+  if (!reducedMotion && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        en.target.classList.add("is-visible");
+        en.target.classList.remove("reveal-wait");
+        io.unobserve(en.target);
+      });
+    }, { threshold: 0.08 });
+    document.querySelectorAll(".reveal-card").forEach((c) => {
+      if (c.getBoundingClientRect().top > window.innerHeight * 0.95) c.classList.add("reveal-wait");
+      io.observe(c);
+    });
+
+    // Elo line stroke-draw + NPS bar grow when Section 03 enters view
+    const eloSec = $("elo");
+    if (eloSec && eloPathEl) {
+      const len = eloPathEl.getTotalLength();
+      const bars = document.querySelectorAll(".nps-bar-fill");
+      if (eloSec.getBoundingClientRect().top > window.innerHeight) {
+        eloPathEl.style.strokeDasharray = String(len);
+        eloPathEl.style.strokeDashoffset = String(len);
+        bars.forEach((b) => b.classList.add("pre-grow"));
+      }
+      const cio = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (!en.isIntersecting) return;
+          eloPathEl.style.strokeDashoffset = "0";
+          bars.forEach((b) => b.classList.remove("pre-grow"));
+          cio.unobserve(en.target);
+        });
+      }, { threshold: 0.15 });
+      cio.observe(eloSec);
+    }
+  }
 })();
