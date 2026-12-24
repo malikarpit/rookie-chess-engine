@@ -20,10 +20,10 @@ jobs:
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
@@ -36,10 +36,10 @@ jobs:
       - name: Build Engine & GoogleTest Suite
         run: cmake --build build --target chess_bot chess_tests --parallel
 
-      - name: Run C++20 CTest & Lichess Integration Suite (489 tests)
+      - name: Run C++20 CTest & Lichess Integration Suite
         run: ctest --test-dir build --output-on-failure
 
-      - name: Run Python Analytics Telemetry Suite (25 tests)
+      - name: Run Python Analytics Telemetry Suite
         run: pytest tests/test_analytics.py -v
 
       - name: Live UCI Smoke Benchmark
