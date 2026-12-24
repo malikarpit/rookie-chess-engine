@@ -55,6 +55,7 @@ add_executable(chess_tests
     tests/test_movegen.cpp
     tests/test_search.cpp
     tests/test_heuristic.cpp
+    tests/test_eval_interface.cpp
     tests/test_quiescence.cpp
     tests/test_tt.cpp
     tests/test_order.cpp

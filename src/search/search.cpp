@@ -13,7 +13,7 @@
 #include "search/search.hpp"
 #include "search/book.hpp"
 #include "search/see.hpp"
-#include "eval/heuristic.hpp"
+#include "eval/evaluator.hpp"
 #include "board/movegen.hpp"
 #include "board/bitboard.hpp"
 
@@ -22,10 +22,10 @@
 
 namespace chess {
 
-// ── Evaluator: delegates to full tapered heuristic ──────────────────────────
+// ── Evaluator: delegates to active Evaluator (default: classical heuristic) ─
 
 Score evaluate(const Position& pos) {
-    return heuristic_evaluate(pos);
+    return active_evaluator().evaluate(pos);
 }
 
 // ── Quiescence search (docs/10 §2–§8) ──────────────────────────────────────
